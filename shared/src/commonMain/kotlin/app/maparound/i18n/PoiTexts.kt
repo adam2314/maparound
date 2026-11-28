@@ -47,6 +47,8 @@ open class PoiTexts {
         "shop=supermarket" to "Supermarket", "shop=bakery" to "Bakery", "shop=convenience" to "Shop",
         "railway=station" to "Railway station", "railway=halt" to "Railway halt", "railway=tram_stop" to "Tram stop",
         "aerialway=station" to "Cable car station", "highway=bus_stop" to "Bus stop",
+        "amenity=bus_station" to "Bus station", "highway=traffic_signals" to "Traffic lights",
+        "railway=level_crossing" to "Level crossing",
         "emergency=phone" to "Emergency phone", "emergency=defibrillator" to "Defibrillator",
         "barrier=gate" to "Gate", "barrier=stile" to "Stile", "barrier=lift_gate" to "Barrier",
     )
@@ -138,6 +140,8 @@ object PoiTextsHe : PoiTexts() {
         "shop=supermarket" to "סופרמרקט", "shop=bakery" to "מאפייה", "shop=convenience" to "מכולת",
         "railway=station" to "תחנת רכבת", "railway=halt" to "תחנת רכבת קטנה", "railway=tram_stop" to "תחנת רכבת קלה",
         "aerialway=station" to "תחנת רכבל", "highway=bus_stop" to "תחנת אוטובוס",
+        "amenity=bus_station" to "תחנה מרכזית", "highway=traffic_signals" to "רמזור",
+        "railway=level_crossing" to "מפגש מסילה",
         "emergency=phone" to "טלפון חירום", "emergency=defibrillator" to "דפיברילטור",
         "barrier=gate" to "שער", "barrier=stile" to "מדרגת מעבר", "barrier=lift_gate" to "מחסום",
         // Hebrew has words for some that English reads as their values ("Stream", "Historic").

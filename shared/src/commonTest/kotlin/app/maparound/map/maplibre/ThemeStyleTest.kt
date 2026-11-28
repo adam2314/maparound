@@ -87,6 +87,14 @@ class ThemeStyleTest {
         assertTrue(drawing("line", track, 14.0).any { lineColour(it, track) == "rgb(59,46,36)" })
         val bike = mapOf("highway" to "cycleway")
         assertTrue(drawing("line", bike, 14.0).any { lineColour(it, bike) == "rgb(30,99,214)" })
+        // Flash-flood rivers dashed here too.
+        val zin = mapOf("waterway" to "river", "intermittent" to "yes")
+        assertTrue(layers.any { it.type == "line" && matches(it, zin) && it["paint"]?.jsonObject?.containsKey("line-dasharray") == true })
+        // Where roads meet, the bigger one is drawn over the smaller (OpenStreetMap Carto's order):
+        // the last layer drawing each class at zoom 17, a link under its streets.
+        fun top(v: String) = layers.indexOfLast { it.type == "line" && at(it, 17.0) && matches(it, mapOf("highway" to v)) }
+        val order = listOf("service", "secondary_link", "residential", "tertiary", "secondary", "primary", "trunk", "motorway")
+        assertTrue(order.zipWithNext().all { (a, b) -> top(a) in 0 until top(b) }, order.map { it to top(it) }.toString())
         // Its own peak icon, and Topo's bike signs.
         assertTrue(layers.any { it.toString().contains(ThemeStyle.SYMBOL_PREFIX + "symbols/tracestrack/mountain.svg") })
         assertTrue(layers.any { it.toString().contains(ThemeStyle.SYMBOL_PREFIX + "symbols/maparound/bicycle.svg") })
@@ -294,10 +302,33 @@ class ThemeStyleTest {
         // Paths by difficulty come from the map's own paths: a path's trail_visibility (an
         // OpenStreetMap tag) isn't a marked trail's key, whatever the rule's other conditions.
         fun colours(props: Map<String, String>) = drawn(props, "line", "line").map { lineColour(it, props) }
-        val green = "rgb(46,158,62)"
-        assertTrue(green in colours(mapOf("highway" to "path", "sac_scale" to "hiking")))
-        assertTrue(green in colours(mapOf("highway" to "path", "bicycle" to "designated", "mtb:scale" to "0")))
-        assertTrue("rgb(34,34,34)" in colours(mapOf("highway" to "path", "trail_visibility" to "bad")))
+        // Black, told apart by their dashes, not by colour: marked trails are the colours on paths.
+        val black = "rgb(34,34,34)"
+        val easy = mapOf("highway" to "path", "sac_scale" to "hiking")
+        val plain = mapOf("highway" to "path")
+        val hard = mapOf("highway" to "path", "sac_scale" to "demanding_mountain_hiking")
+        val sand = mapOf("highway" to "path", "surface" to "sand")
+        for (p in listOf(easy, plain, hard, sand)) {
+            assertTrue(black in colours(p), "$p: ${colours(p)}")
+            assertTrue(colours(p).none { it == "rgb(46,158,62)" || it == "rgb(30,99,214)" || it == "rgb(224,123,0)" }, "$p: ${colours(p)}")
+        }
+        // A bike trail: its difficulty the same way, with its blue line along.
+        assertTrue(black in colours(mapOf("highway" to "path", "bicycle" to "designated", "mtb:scale" to "0")))
+        assertTrue(black in colours(mapOf("highway" to "path", "trail_visibility" to "bad")))
+        // A flash-flood river (intermittent or seasonal) dashed like a dry stream; one flowing all year solid.
+        fun dashed(props: Map<String, String>) =
+            layers.filter { it.type == "line" && matches(it, props) }.map { it["paint"]?.jsonObject?.containsKey("line-dasharray") == true }
+        assertTrue(true in dashed(mapOf("waterway" to "river", "intermittent" to "yes", "name" to "Zin")))
+        assertTrue(true in dashed(mapOf("waterway" to "river", "seasonal" to "yes")))
+        assertTrue(dashed(mapOf("waterway" to "river")).let { it.isNotEmpty() && true !in it })
+        // Sand: on a pale sand band.
+        assertTrue("rgb(232,201,122)" in colours(sand), colours(sand).toString())
+        fun dashes(props: Map<String, String>) =
+            drawn(props, "line", "line").mapNotNull { it["paint"]?.jsonObject?.get("line-dasharray")?.toString() }.toSet()
+        assertTrue(dashes(easy).isNotEmpty() && dashes(plain).isNotEmpty() && dashes(hard).isNotEmpty())
+        assertTrue((dashes(easy) intersect dashes(plain)).isEmpty(), "easy and plain dashed alike")
+        assertTrue((dashes(plain) intersect dashes(hard)).isEmpty(), "plain and hard dashed alike")
+        assertTrue((dashes(easy) intersect dashes(hard)).isEmpty(), "easy and hard dashed alike")
 
         // Town names on points; peaks' names above the (later) symbol.
         assertTrue(drawn(mapOf("place" to "town", "name" to "Vaduz"), "symbol", "poi").isNotEmpty())

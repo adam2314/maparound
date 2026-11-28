@@ -33,6 +33,7 @@ open class LegendTexts {
     open val minorRoad = "Minor road"
     open val street = "Street"
     open val serviceRoad = "Service road"
+    open val oneWay = "One-way street"
 
     // ---- tracks ----
     open val track = "Track"
@@ -103,6 +104,7 @@ open class LegendTexts {
 
     // ---- water ----
     open val river = "River"
+    open val riverSeasonal = "River, seasonal (flash floods)"
     open val stream = "Stream"
     open val streamSeasonal = "Stream, seasonal"
     open val canal = "Canal, ditch"
@@ -192,6 +194,7 @@ object LegendTextsHe : LegendTexts() {
     override val minorRoad = "כביש מקומי"
     override val street = "רחוב"
     override val serviceRoad = "דרך שירות"
+    override val oneWay = "רחוב חד־סטרי"
 
     override val track = "דרך עפר"
     override fun trackGrade(grade: Int) = when (grade) {
@@ -248,6 +251,7 @@ object LegendTextsHe : LegendTexts() {
     override val ferry = "מעבורת"
 
     override val river = "נהר"
+    override val riverSeasonal = "נחל אכזב גדול (שיטפונות)"
     override val stream = "נחל"
     override val streamSeasonal = "נחל אכזב"
     override val canal = "תעלה"

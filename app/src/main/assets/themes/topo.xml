@@ -220,8 +220,20 @@
         <rule e="way" k="waterway" v="canal">
             <line stroke="#8EBDF0" stroke-width="1.5" />
         </rule>
+        <!-- rivers the same way: a dry riverbed (the desert's flash-flood rivers, intermittent or
+             seasonal) dashed, as wide as a river -->
         <rule e="way" k="waterway" v="river">
-            <line stroke="#8EBDF0" stroke-width="1.95" />
+            <rule e="way" k="intermittent" v="yes">
+                <line stroke="#86B6EA" stroke-dasharray="12,6" stroke-linecap="butt" stroke-width="1.95" />
+            </rule>
+            <rule e="way" k="intermittent" v="~|no">
+                <rule e="way" k="seasonal" v="yes">
+                    <line stroke="#86B6EA" stroke-dasharray="12,6" stroke-linecap="butt" stroke-width="1.95" />
+                </rule>
+                <rule e="way" k="seasonal" v="~|no">
+                    <line stroke="#8EBDF0" stroke-width="1.95" />
+                </rule>
+            </rule>
         </rule>
         <rule e="way" k="waterway" v="river" zoom-min="12">
             <pathText display="always" fill="#125595" font-size="15" font-style="bold_italic" k="name"
@@ -566,11 +578,13 @@
             </rule>
 
             <!-- ===== paths & trails: the line by difficulty, on the ground (no casing; as Israeli hiking maps show them) =====
-                 paved or compacted: green; cycle path: blue; easy (SAC T1, mtb 0-1): green dashes;
-                 medium (T2, mtb 2, or nothing known): blue dashes; hard (T3, mtb 3): black dashes;
-                 very hard (T4+, mtb 4+): red with ticks; hard to see (visibility bad or worse): black
-                 dots; sand: orange dashes. Bike paths (and paved paths for bikes too): blue with a
-                 white dashed centre; bike trails in the open: their difficulty with a blue line along. -->
+                 black and thin, told apart by the dashes, not by colour: the marked trails are drawn on
+                 the paths in colours, and bolder. Paved or compacted: green; cycle path: blue; easy (SAC
+                 T1, mtb 0-1): long dashes; medium (T2, mtb 2, or nothing known): dashes; hard (T3, mtb
+                 3): dash-dot; very hard (T4+, mtb 4+): red with ticks; hard to see (visibility bad or
+                 worse): dots; sand: dashes on a pale sand band. Bike paths (and paved paths for bikes
+                 too): blue with a white dashed centre; bike trails in the open: their difficulty with a
+                 blue line along. -->
             <rule e="way" k="highway" v="path|footway|cycleway|bridleway|steps">
                 <rule e="any" k="*" v="*" zoom-max="12">
                     <line stroke="#AA8166" stroke-width="1.2" scale="none" />
@@ -637,35 +651,37 @@
                                     <rule e="way" k="trail_visibility" v="~|excellent|good|intermediate">
                                         <rule e="way" k="surface" v="sand">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#E07B00" stroke-dasharray="6,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#E8C97A" stroke-width="5.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#E07B00" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#E8C97A" stroke-width="6.75" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="surface" v="~|unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                             <rule e="way" k="sac_scale" v="hiking">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="sac_scale" v="mountain_hiking">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="sac_scale" v="demanding_mountain_hiking">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="sac_scale" v="alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking">
@@ -681,26 +697,26 @@
                                             <rule e="way" k="sac_scale" v="~">
                                                 <rule e="way" k="mtb:scale" v="0|1">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="mtb:scale" v="2">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="mtb:scale" v="3">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="mtb:scale" v="4|5|6">
@@ -726,19 +742,19 @@
                                                         </rule>
                                                         <rule e="way" k="surface" v="unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                                <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                                <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                             </rule>
                                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                                <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                                <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                             </rule>
                                                         </rule>
                                                     </rule>
                                                     <rule e="way" k="highway" v="path|bridleway">
                                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                                            <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                         </rule>
                                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                                            <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                         </rule>
                                                     </rule>
                                                 </rule>
@@ -775,35 +791,37 @@
                                 <rule e="way" k="trail_visibility" v="~|excellent|good|intermediate">
                                     <rule e="way" k="surface" v="sand">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#E07B00" stroke-dasharray="6,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#E8C97A" stroke-width="5.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#E07B00" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#E8C97A" stroke-width="6.75" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="surface" v="~|unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                         <rule e="way" k="sac_scale" v="hiking">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="sac_scale" v="mountain_hiking">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="sac_scale" v="demanding_mountain_hiking">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="sac_scale" v="alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking">
@@ -819,26 +837,26 @@
                                         <rule e="way" k="sac_scale" v="~">
                                             <rule e="way" k="mtb:scale" v="0|1">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="mtb:scale" v="2">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="mtb:scale" v="3">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="mtb:scale" v="4|5|6">
@@ -864,19 +882,19 @@
                                                     </rule>
                                                     <rule e="way" k="surface" v="unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                                            <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                         </rule>
                                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                                            <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                         </rule>
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="highway" v="path|bridleway">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                             </rule>
@@ -913,35 +931,37 @@
                             <rule e="way" k="trail_visibility" v="~|excellent|good|intermediate">
                                 <rule e="way" k="surface" v="sand">
                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                        <line stroke="#E07B00" stroke-dasharray="6,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                        <line stroke="#E8C97A" stroke-width="5.25" scale="none" />
+                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                     </rule>
                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                        <line stroke="#E07B00" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                        <line stroke="#E8C97A" stroke-width="6.75" scale="none" />
+                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                     </rule>
                                 </rule>
                                 <rule e="way" k="surface" v="~|unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                     <rule e="way" k="sac_scale" v="hiking">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="sac_scale" v="mountain_hiking">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="sac_scale" v="demanding_mountain_hiking">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="sac_scale" v="alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking">
@@ -957,26 +977,26 @@
                                     <rule e="way" k="sac_scale" v="~">
                                         <rule e="way" k="mtb:scale" v="0|1">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="mtb:scale" v="2">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="mtb:scale" v="3">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="mtb:scale" v="4|5|6">
@@ -1002,19 +1022,19 @@
                                                 </rule>
                                                 <rule e="way" k="surface" v="unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="highway" v="path|bridleway">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                         </rule>

@@ -237,6 +237,10 @@ internal object LegendCatalog {
                 way({ l.minorRoad }, "highway" to "unclassified"),
                 way({ l.street }, "highway" to "residential"),
                 way({ l.serviceRoad }, "highway" to "service"),
+                way({ l.oneWay }, "highway" to "residential", "oneway" to "yes"),
+                poi("highway" to "traffic_signals"),
+                poi("highway" to "bus_stop"),
+                poi("amenity" to "bus_station"),
             )),
             SectionSpec({ l.tracks }, listOf(
                 // By how passable they are (smoothness, else tracktype), as Israeli hiking maps show them;
@@ -286,9 +290,13 @@ internal object LegendCatalog {
                 way({ l.gondola }, "aerialway" to "gondola"),
                 way({ l.chairLift }, "aerialway" to "chair_lift"),
                 way({ l.ferry }, "route" to "ferry", zoom = 14),
+                poi("railway" to "station"),
+                poi("railway" to "tram_stop"),
+                poi("railway" to "level_crossing"),
             )),
             SectionSpec({ l.water }, listOf(
-                way({ l.river }, "waterway" to "river", zoom = 15),
+                way({ l.river }, "waterway" to "river", zoom = 15, group = "river"),
+                way({ l.riverSeasonal }, "waterway" to "river", "intermittent" to "yes", zoom = 15, group = "river"),
                 way({ l.stream }, "waterway" to "stream", group = "stream"),
                 way({ l.streamSeasonal }, "waterway" to "stream", "intermittent" to "yes", group = "stream"),
                 way({ l.canal }, "waterway" to "canal"),

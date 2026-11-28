@@ -209,133 +209,125 @@
             <line stroke="#99AA8166" stroke-dasharray="9,6" stroke-linecap="butt" stroke-width="2.4"
                 scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="2" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="0.9" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.8" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="2" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="0.8" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3.5" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2.3" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="8.5" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="6.9" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="11" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="9.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="20">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="33" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="31" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="20">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.8" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="1.9" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5.8" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.3" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.8" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5.6" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.3" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="9" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="7.6" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
+        <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.9" scale="none" />
+        <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2.8" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="9" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="7.8" scale="none" />
+        <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7.8" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="6.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.8" scale="none" />
+        <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16.4" scale="none" />
+        <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19.4" scale="none" />
+        <rule e="way" k="highway" v="primary_link" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25.4" scale="none" />
+        <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2.8" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7.8" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="6.4" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14" scale="none" />
         </rule>
         <rule e="way" k="highway" v="motorway_link" zoom-min="13" zoom-max="13">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
@@ -365,123 +357,27 @@
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="17" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="15" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2.8" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7.8" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="6.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2.8" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7.8" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="6.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.3" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5.6" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="1.9" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5.8" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="16" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="14.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="2.5" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="1.9" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.8" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.8" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="19">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="17" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="15.4" scale="none" />
         </rule>
@@ -537,57 +433,161 @@
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="11" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="9.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="2" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="0.9" scale="none" />
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="2.5" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="2" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="0.8" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3.5" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="2.3" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="7" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="8.5" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="6.9" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="11" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="9.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="20">
-            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
-            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10.4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="3" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="1.9" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.8" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.8" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="12" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="10.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="13" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="11.4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="19">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
             <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="17" scale="none" />
             <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="15.4" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="4" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.9" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="9" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="7.8" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.8" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16.4" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19.4" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25.4" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.3" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="9" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="7.6" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="5" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="3.8" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.8" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="6" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="4.8" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="10" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="8.6" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="18" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="16" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="21" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="19" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="27" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="25" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="20">
+            <line stroke="#808080" stroke-dasharray="4,2" stroke-linecap="butt" stroke-width="33" scale="none" />
+            <line stroke="#F3F3F3" stroke-linecap="butt" stroke-width="31" scale="none" />
         </rule>
         <rule e="way" k="railway" v="rail|tram|subway|light_rail|narrow_gauge|funicular">
             <line stroke="#80707070" stroke-dasharray="5,3" stroke-linecap="butt"
@@ -630,8 +630,20 @@
         <rule e="way" k="waterway" v="canal">
             <line stroke="#99D4F2" stroke-width="1.5" />
         </rule>
+        <!-- rivers the same way: a dry riverbed (the desert's flash-flood rivers, intermittent or
+             seasonal) dashed, as wide as a river -->
         <rule e="way" k="waterway" v="river">
-            <line stroke="#99D4F2" stroke-width="1.95" />
+            <rule e="way" k="intermittent" v="yes">
+                <line stroke="#86B6EA" stroke-dasharray="12,6" stroke-linecap="butt" stroke-width="1.95" />
+            </rule>
+            <rule e="way" k="intermittent" v="~|no">
+                <rule e="way" k="seasonal" v="yes">
+                    <line stroke="#86B6EA" stroke-dasharray="12,6" stroke-linecap="butt" stroke-width="1.95" />
+                </rule>
+                <rule e="way" k="seasonal" v="~|no">
+                    <line stroke="#99D4F2" stroke-width="1.95" />
+                </rule>
+            </rule>
         </rule>
         <rule e="way" k="waterway" v="river" zoom-min="12">
             <pathText display="always" fill="#4D80B3" font-size="14" font-style="italic" k="name"
@@ -854,101 +866,95 @@
         <rule e="way" k="highway" v="track" zoom-min="14">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="11.25" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="3.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="3.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="8.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="10" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="12.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="motorway" zoom-min="20">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="34.5" scale="none" />
+        <rule e="way" k="highway" v="service" zoom-min="20">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="4.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="4.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="8.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="10.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
+        <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="8.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="10.5" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        <rule e="way" k="highway" v="secondary_link" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="9.3" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary_link" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="9.3" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk_link" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
         </rule>
         <rule e="way" k="highway" v="motorway_link" zoom-min="13" zoom-max="13">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
@@ -971,94 +977,22 @@
         <rule e="way" k="highway" v="motorway_link" zoom-min="20">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="18.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="9.3" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="trunk_link" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="9.3" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="primary_link" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="8.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="secondary_link" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="4.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="4.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="8.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="17.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="4" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="4.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
+        <rule e="way" k="highway" v="pedestrian" zoom-min="19">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="18.5" scale="none" />
         </rule>
         <rule e="way" k="highway" v="living_street" zoom-min="13" zoom-max="13">
@@ -1100,44 +1034,122 @@
         <rule e="way" k="highway" v="road" zoom-min="19">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="12.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="3.5" scale="none" />
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="4" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="3.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="8.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="10" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="12.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="service" zoom-min="20">
-            <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
-        </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="4.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="13.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="14.5" scale="none" />
         </rule>
-        <rule e="way" k="highway" v="pedestrian" zoom-min="19">
+        <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
             <line stroke="#000000" stroke-linecap="butt" stroke-width="18.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="5.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="10.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="tertiary" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="10.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="secondary" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="6.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="primary" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="trunk" zoom-min="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="7.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="11.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="19.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="22.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="28.5" scale="none" />
+        </rule>
+        <rule e="way" k="highway" v="motorway" zoom-min="20">
+            <line stroke="#000000" stroke-linecap="butt" stroke-width="34.5" scale="none" />
         </rule>
     </rule>
 
@@ -1149,155 +1161,107 @@
         <rule e="way" k="area" v="~|no|false">
 
             <!-- ===== road casings: each road's whole width at Tracestrack's (roads.mss), zoom by zoom ===== -->
-            <rule e="way" k="highway" v="motorway" zoom-min="6" zoom-max="6">
-                <line stroke="#C24E6B" stroke-width="1" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
+                <line stroke="#BBBBBB" stroke-width="2" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="7" zoom-max="7">
-                <line stroke="#C24E6B" stroke-width="2.2" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
+                <line stroke="#BBBBBB" stroke-width="2" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="8" zoom-max="10">
-                <line stroke="#C24E6B" stroke-width="2.6" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
+                <line stroke="#BBBBBB" stroke-width="3.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="11" zoom-max="11">
-                <line stroke="#C24E6B" stroke-width="3.1" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
+                <line stroke="#BBBBBB" stroke-width="7" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="12" zoom-max="12">
-                <line stroke="#DC2A67" stroke-width="3.5" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
+                <line stroke="#BBBBBB" stroke-width="8.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
-                <line stroke="#DC2A67" stroke-width="6" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
+                <line stroke="#BBBBBB" stroke-width="11" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
-                <line stroke="#DC2A67" stroke-width="6" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="20">
+                <line stroke="#BBBBBB" stroke-width="12" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
-                <line stroke="#DC2A67" stroke-width="10" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="12" zoom-max="12">
+                <line stroke="#8F8F8F" stroke-width="1.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
-                <line stroke="#DC2A67" stroke-width="18" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
+                <line stroke="#8F8F8F" stroke-width="3" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
-                <line stroke="#DC2A67" stroke-width="21" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
+                <line stroke="#8F8F8F" stroke-width="3" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
-                <line stroke="#DC2A67" stroke-width="27" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
+                <line stroke="#8F8F8F" stroke-width="7" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="20">
-                <line stroke="#DC2A67" stroke-width="33" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
+                <line stroke="#8F8F8F" stroke-width="12" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="6" zoom-max="6">
-                <line stroke="#D1684A" stroke-width="1" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
+                <line stroke="#8F8F8F" stroke-width="13" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="7" zoom-max="7">
-                <line stroke="#D1684A" stroke-width="1.8" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
+                <line stroke="#8F8F8F" stroke-width="16" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="8" zoom-max="10">
-                <line stroke="#D1684A" stroke-width="2.6" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="12" zoom-max="12">
+                <line stroke="#707D05" stroke-width="1.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="11" zoom-max="11">
-                <line stroke="#D1684A" stroke-width="2.9" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
+                <line stroke="#707D05" stroke-width="4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="12" zoom-max="12">
-                <line stroke="#C84E2F" stroke-width="3.5" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
+                <line stroke="#707D05" stroke-width="7" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
-                <line stroke="#C84E2F" stroke-width="6" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
+                <line stroke="#707D05" stroke-width="12" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
-                <line stroke="#C84E2F" stroke-width="6" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
+                <line stroke="#707D05" stroke-width="13" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
-                <line stroke="#C84E2F" stroke-width="10" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="19">
+                <line stroke="#707D05" stroke-width="16" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
-                <line stroke="#C84E2F" stroke-width="18" scale="none" />
+            <rule e="way" k="highway" v="primary_link" zoom-min="12" zoom-max="12">
+                <line stroke="#A06B00" stroke-width="1.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
-                <line stroke="#C84E2F" stroke-width="21" scale="none" />
+            <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
+                <line stroke="#A06B00" stroke-width="4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="19">
-                <line stroke="#C84E2F" stroke-width="27" scale="none" />
+            <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
+                <line stroke="#A06B00" stroke-width="4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="8" zoom-max="9">
-                <line stroke="#C78D2B" stroke-width="2.6" scale="none" />
+            <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
+                <line stroke="#A06B00" stroke-width="7.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="10" zoom-max="10">
-                <line stroke="#C78D2B" stroke-width="2.4" scale="none" />
+            <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
+                <line stroke="#A06B00" stroke-width="12" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="11" zoom-max="11">
-                <line stroke="#C78D2B" stroke-width="2.7" scale="none" />
+            <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
+                <line stroke="#A06B00" stroke-width="13" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="12" zoom-max="12">
-                <line stroke="#A06B00" stroke-width="3.5" scale="none" />
+            <rule e="way" k="highway" v="primary_link" zoom-min="19">
+                <line stroke="#A06B00" stroke-width="16" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
-                <line stroke="#A06B00" stroke-width="5" scale="none" />
+            <rule e="way" k="highway" v="trunk_link" zoom-min="12" zoom-max="12">
+                <line stroke="#C84E2F" stroke-width="1.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
-                <line stroke="#A06B00" stroke-width="5" scale="none" />
+            <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
+                <line stroke="#C84E2F" stroke-width="4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
-                <line stroke="#A06B00" stroke-width="10" scale="none" />
+            <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
+                <line stroke="#C84E2F" stroke-width="4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
-                <line stroke="#A06B00" stroke-width="18" scale="none" />
+            <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
+                <line stroke="#C84E2F" stroke-width="7.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
-                <line stroke="#A06B00" stroke-width="21" scale="none" />
+            <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
+                <line stroke="#C84E2F" stroke-width="12" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="19">
-                <line stroke="#A06B00" stroke-width="27" scale="none" />
+            <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
+                <line stroke="#C84E2F" stroke-width="13" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="9" zoom-max="10">
-                <line stroke="#A4B329" stroke-width="2.1" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="11" zoom-max="11">
-                <line stroke="#A4B329" stroke-width="2.3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="12" zoom-max="12">
-                <line stroke="#707D05" stroke-width="3.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
-                <line stroke="#707D05" stroke-width="5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
-                <line stroke="#707D05" stroke-width="9" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
-                <line stroke="#707D05" stroke-width="10" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
-                <line stroke="#707D05" stroke-width="18" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
-                <line stroke="#707D05" stroke-width="21" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="19">
-                <line stroke="#707D05" stroke-width="27" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="12" zoom-max="12">
-                <line stroke="#8F8F8F" stroke-width="2.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
-                <line stroke="#8F8F8F" stroke-width="4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
-                <line stroke="#8F8F8F" stroke-width="5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
-                <line stroke="#8F8F8F" stroke-width="9" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
-                <line stroke="#8F8F8F" stroke-width="10" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
-                <line stroke="#8F8F8F" stroke-width="18" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
-                <line stroke="#8F8F8F" stroke-width="21" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="19">
-                <line stroke="#8F8F8F" stroke-width="27" scale="none" />
+            <rule e="way" k="highway" v="trunk_link" zoom-min="19">
+                <line stroke="#C84E2F" stroke-width="16" scale="none" />
             </rule>
             <rule e="way" k="highway" v="motorway_link" zoom-min="12" zoom-max="12">
                 <line stroke="#DC2A67" stroke-width="1.5" scale="none" />
@@ -1323,107 +1287,23 @@
             <rule e="way" k="highway" v="motorway_link" zoom-min="20">
                 <line stroke="#DC2A67" stroke-width="17" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="12" zoom-max="12">
-                <line stroke="#C84E2F" stroke-width="1.5" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
+                <line stroke="#999999" stroke-width="3" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
-                <line stroke="#C84E2F" stroke-width="4" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
+                <line stroke="#999999" stroke-width="5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
-                <line stroke="#C84E2F" stroke-width="4" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
+                <line stroke="#999999" stroke-width="6" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
-                <line stroke="#C84E2F" stroke-width="7.8" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
+                <line stroke="#999999" stroke-width="12" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
-                <line stroke="#C84E2F" stroke-width="12" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
+                <line stroke="#999999" stroke-width="13" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
-                <line stroke="#C84E2F" stroke-width="13" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="19">
-                <line stroke="#C84E2F" stroke-width="16" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="12" zoom-max="12">
-                <line stroke="#A06B00" stroke-width="1.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
-                <line stroke="#A06B00" stroke-width="4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
-                <line stroke="#A06B00" stroke-width="4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
-                <line stroke="#A06B00" stroke-width="7.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
-                <line stroke="#A06B00" stroke-width="12" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
-                <line stroke="#A06B00" stroke-width="13" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="19">
-                <line stroke="#A06B00" stroke-width="16" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="12" zoom-max="12">
-                <line stroke="#707D05" stroke-width="1.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
-                <line stroke="#707D05" stroke-width="4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
-                <line stroke="#707D05" stroke-width="7" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
-                <line stroke="#707D05" stroke-width="12" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
-                <line stroke="#707D05" stroke-width="13" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="19">
-                <line stroke="#707D05" stroke-width="16" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="12" zoom-max="12">
-                <line stroke="#8F8F8F" stroke-width="1.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
-                <line stroke="#8F8F8F" stroke-width="3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
-                <line stroke="#8F8F8F" stroke-width="3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
-                <line stroke="#8F8F8F" stroke-width="7" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
-                <line stroke="#8F8F8F" stroke-width="12" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
-                <line stroke="#8F8F8F" stroke-width="13" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
-                <line stroke="#8F8F8F" stroke-width="16" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
-                <line stroke="#BBBBBB" stroke-width="2.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
-                <line stroke="#BBBBBB" stroke-width="3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
-                <line stroke="#BBBBBB" stroke-width="5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
-                <line stroke="#BBBBBB" stroke-width="6" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
-                <line stroke="#BBBBBB" stroke-width="12" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
-                <line stroke="#BBBBBB" stroke-width="13" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
-                <line stroke="#BBBBBB" stroke-width="17" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="19">
+                <line stroke="#999999" stroke-width="17" scale="none" />
             </rule>
             <rule e="way" k="highway" v="living_street" zoom-min="13" zoom-max="13">
                 <line stroke="#BBBBBB" stroke-width="2" scale="none" />
@@ -1464,44 +1344,176 @@
             <rule e="way" k="highway" v="road" zoom-min="19">
                 <line stroke="#BBBBBB" stroke-width="11" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
-                <line stroke="#BBBBBB" stroke-width="2" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
+                <line stroke="#BBBBBB" stroke-width="2.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
-                <line stroke="#BBBBBB" stroke-width="2" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
+                <line stroke="#BBBBBB" stroke-width="3" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
-                <line stroke="#BBBBBB" stroke-width="3.5" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
+                <line stroke="#BBBBBB" stroke-width="5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
-                <line stroke="#BBBBBB" stroke-width="7" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
+                <line stroke="#BBBBBB" stroke-width="6" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
-                <line stroke="#BBBBBB" stroke-width="8.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
-                <line stroke="#BBBBBB" stroke-width="11" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="service" zoom-min="20">
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
                 <line stroke="#BBBBBB" stroke-width="12" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
-                <line stroke="#999999" stroke-width="3" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
+                <line stroke="#BBBBBB" stroke-width="13" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
-                <line stroke="#999999" stroke-width="5" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
+                <line stroke="#BBBBBB" stroke-width="17" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
-                <line stroke="#999999" stroke-width="6" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="12" zoom-max="12">
+                <line stroke="#8F8F8F" stroke-width="2.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
-                <line stroke="#999999" stroke-width="12" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
+                <line stroke="#8F8F8F" stroke-width="4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
-                <line stroke="#999999" stroke-width="13" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
+                <line stroke="#8F8F8F" stroke-width="5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="19">
-                <line stroke="#999999" stroke-width="17" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
+                <line stroke="#8F8F8F" stroke-width="9" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
+                <line stroke="#8F8F8F" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
+                <line stroke="#8F8F8F" stroke-width="18" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
+                <line stroke="#8F8F8F" stroke-width="21" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="19">
+                <line stroke="#8F8F8F" stroke-width="27" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="9" zoom-max="10">
+                <line stroke="#A4B329" stroke-width="2.1" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="11" zoom-max="11">
+                <line stroke="#A4B329" stroke-width="2.3" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="12" zoom-max="12">
+                <line stroke="#707D05" stroke-width="3.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
+                <line stroke="#707D05" stroke-width="5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
+                <line stroke="#707D05" stroke-width="9" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
+                <line stroke="#707D05" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
+                <line stroke="#707D05" stroke-width="18" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
+                <line stroke="#707D05" stroke-width="21" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="19">
+                <line stroke="#707D05" stroke-width="27" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="8" zoom-max="9">
+                <line stroke="#C78D2B" stroke-width="2.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="10" zoom-max="10">
+                <line stroke="#C78D2B" stroke-width="2.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="11" zoom-max="11">
+                <line stroke="#C78D2B" stroke-width="2.7" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="12" zoom-max="12">
+                <line stroke="#A06B00" stroke-width="3.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
+                <line stroke="#A06B00" stroke-width="5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
+                <line stroke="#A06B00" stroke-width="5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
+                <line stroke="#A06B00" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
+                <line stroke="#A06B00" stroke-width="18" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
+                <line stroke="#A06B00" stroke-width="21" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="19">
+                <line stroke="#A06B00" stroke-width="27" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="6" zoom-max="6">
+                <line stroke="#D1684A" stroke-width="1" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="7" zoom-max="7">
+                <line stroke="#D1684A" stroke-width="1.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="8" zoom-max="10">
+                <line stroke="#D1684A" stroke-width="2.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="11" zoom-max="11">
+                <line stroke="#D1684A" stroke-width="2.9" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="12" zoom-max="12">
+                <line stroke="#C84E2F" stroke-width="3.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
+                <line stroke="#C84E2F" stroke-width="6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
+                <line stroke="#C84E2F" stroke-width="6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
+                <line stroke="#C84E2F" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
+                <line stroke="#C84E2F" stroke-width="18" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
+                <line stroke="#C84E2F" stroke-width="21" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="19">
+                <line stroke="#C84E2F" stroke-width="27" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="6" zoom-max="6">
+                <line stroke="#C24E6B" stroke-width="1" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="7" zoom-max="7">
+                <line stroke="#C24E6B" stroke-width="2.2" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="8" zoom-max="10">
+                <line stroke="#C24E6B" stroke-width="2.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="11" zoom-max="11">
+                <line stroke="#C24E6B" stroke-width="3.1" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="12" zoom-max="12">
+                <line stroke="#DC2A67" stroke-width="3.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
+                <line stroke="#DC2A67" stroke-width="6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
+                <line stroke="#DC2A67" stroke-width="6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
+                <line stroke="#DC2A67" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
+                <line stroke="#DC2A67" stroke-width="18" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
+                <line stroke="#DC2A67" stroke-width="21" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
+                <line stroke="#DC2A67" stroke-width="27" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="20">
+                <line stroke="#DC2A67" stroke-width="33" scale="none" />
             </rule>
 
             <!-- ===== dirt roads by how passable they are (as Israeli hiking maps show them) =====
@@ -1600,11 +1612,13 @@
             </rule>
 
             <!-- ===== paths & trails: the line by difficulty, on the ground (no casing; as Israeli hiking maps show them) =====
-                 paved or compacted: green; cycle path: blue; easy (SAC T1, mtb 0-1): green dashes;
-                 medium (T2, mtb 2, or nothing known): blue dashes; hard (T3, mtb 3): black dashes;
-                 very hard (T4+, mtb 4+): red with ticks; hard to see (visibility bad or worse): black
-                 dots; sand: orange dashes. Bike paths (and paved paths for bikes too): blue with a
-                 white dashed centre; bike trails in the open: their difficulty with a blue line along. -->
+                 black and thin, told apart by the dashes, not by colour: the marked trails are drawn on
+                 the paths in colours, and bolder. Paved or compacted: green; cycle path: blue; easy (SAC
+                 T1, mtb 0-1): long dashes; medium (T2, mtb 2, or nothing known): dashes; hard (T3, mtb
+                 3): dash-dot; very hard (T4+, mtb 4+): red with ticks; hard to see (visibility bad or
+                 worse): dots; sand: dashes on a pale sand band. Bike paths (and paved paths for bikes
+                 too): blue with a white dashed centre; bike trails in the open: their difficulty with a
+                 blue line along. -->
             <rule e="way" k="highway" v="path|footway|cycleway|bridleway|steps">
                 <rule e="any" k="*" v="*" zoom-max="12">
                     <line stroke="#AA8166" stroke-width="1.2" scale="none" />
@@ -1671,35 +1685,37 @@
                                     <rule e="way" k="trail_visibility" v="~|excellent|good|intermediate">
                                         <rule e="way" k="surface" v="sand">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#E07B00" stroke-dasharray="6,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#E8C97A" stroke-width="5.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#E07B00" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#E8C97A" stroke-width="6.75" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="surface" v="~|unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                             <rule e="way" k="sac_scale" v="hiking">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="sac_scale" v="mountain_hiking">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="sac_scale" v="demanding_mountain_hiking">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="sac_scale" v="alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking">
@@ -1715,26 +1731,26 @@
                                             <rule e="way" k="sac_scale" v="~">
                                                 <rule e="way" k="mtb:scale" v="0|1">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="mtb:scale" v="2">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="mtb:scale" v="3">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="mtb:scale" v="4|5|6">
@@ -1760,19 +1776,19 @@
                                                         </rule>
                                                         <rule e="way" k="surface" v="unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                                <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                                <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                             </rule>
                                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                                <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                                <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                             </rule>
                                                         </rule>
                                                     </rule>
                                                     <rule e="way" k="highway" v="path|bridleway">
                                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                                            <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                         </rule>
                                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                                            <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                         </rule>
                                                     </rule>
                                                 </rule>
@@ -1809,35 +1825,37 @@
                                 <rule e="way" k="trail_visibility" v="~|excellent|good|intermediate">
                                     <rule e="way" k="surface" v="sand">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#E07B00" stroke-dasharray="6,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#E8C97A" stroke-width="5.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#E07B00" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#E8C97A" stroke-width="6.75" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="surface" v="~|unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                         <rule e="way" k="sac_scale" v="hiking">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="sac_scale" v="mountain_hiking">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="sac_scale" v="demanding_mountain_hiking">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="sac_scale" v="alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking">
@@ -1853,26 +1871,26 @@
                                         <rule e="way" k="sac_scale" v="~">
                                             <rule e="way" k="mtb:scale" v="0|1">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="mtb:scale" v="2">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="mtb:scale" v="3">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="mtb:scale" v="4|5|6">
@@ -1898,19 +1916,19 @@
                                                     </rule>
                                                     <rule e="way" k="surface" v="unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                                            <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                         </rule>
                                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                                            <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                            <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                         </rule>
                                                     </rule>
                                                 </rule>
                                                 <rule e="way" k="highway" v="path|bridleway">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                             </rule>
@@ -1947,35 +1965,37 @@
                             <rule e="way" k="trail_visibility" v="~|excellent|good|intermediate">
                                 <rule e="way" k="surface" v="sand">
                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                        <line stroke="#E07B00" stroke-dasharray="6,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                        <line stroke="#E8C97A" stroke-width="5.25" scale="none" />
+                                        <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                     </rule>
                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                        <line stroke="#E07B00" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                        <line stroke="#E8C97A" stroke-width="6.75" scale="none" />
+                                        <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                     </rule>
                                 </rule>
                                 <rule e="way" k="surface" v="~|unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                     <rule e="way" k="sac_scale" v="hiking">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="sac_scale" v="mountain_hiking">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="sac_scale" v="demanding_mountain_hiking">
                                         <rule e="any" k="*" v="*" zoom-max="14">
-                                            <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                         </rule>
                                         <rule e="any" k="*" v="*" zoom-min="15">
-                                            <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                            <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                         </rule>
                                     </rule>
                                     <rule e="way" k="sac_scale" v="alpine_hiking|demanding_alpine_hiking|difficult_alpine_hiking">
@@ -1991,26 +2011,26 @@
                                     <rule e="way" k="sac_scale" v="~">
                                         <rule e="way" k="mtb:scale" v="0|1">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="mtb:scale" v="2">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="mtb:scale" v="3">
                                             <rule e="any" k="*" v="*" zoom-max="14">
-                                                <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="7.5,3,1.5,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                             </rule>
                                             <rule e="any" k="*" v="*" zoom-min="15">
-                                                <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                <line stroke="#222222" stroke-dasharray="9,3.75,1.8,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                             </rule>
                                         </rule>
                                         <rule e="way" k="mtb:scale" v="4|5|6">
@@ -2036,19 +2056,19 @@
                                                 </rule>
                                                 <rule e="way" k="surface" v="unpaved|fine_gravel|gravel|pebblestone|rock|ground|dirt|earth|grass|mud|snow|ice|salt">
                                                     <rule e="any" k="*" v="*" zoom-max="14">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="15,3" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                     </rule>
                                                     <rule e="any" k="*" v="*" zoom-min="15">
-                                                        <line stroke="#2E9E3E" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                        <line stroke="#222222" stroke-dasharray="18,3.75" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                     </rule>
                                                 </rule>
                                             </rule>
                                             <rule e="way" k="highway" v="path|bridleway">
                                                 <rule e="any" k="*" v="*" zoom-max="14">
-                                                    <line stroke="#1E63D6" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="2.25" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="7.5,4.5" stroke-linecap="butt" stroke-width="1.5" scale="none" />
                                                 </rule>
                                                 <rule e="any" k="*" v="*" zoom-min="15">
-                                                    <line stroke="#1E63D6" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="3" scale="none" />
+                                                    <line stroke="#222222" stroke-dasharray="9,4.5" stroke-linecap="butt" stroke-width="1.8" scale="none" />
                                                 </rule>
                                             </rule>
                                         </rule>
@@ -2064,161 +2084,107 @@
             <rule e="way" k="highway" v="construction" zoom-min="14">
                 <line stroke="#AAAAAA" stroke-dasharray="6,4" stroke-linecap="butt" stroke-width="3" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="6" zoom-max="6">
-                <line stroke="#E66E89" stroke-width="0.4" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
+                <line stroke="#FFFFFF" stroke-width="0.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="7" zoom-max="7">
-                <line stroke="#E66E89" stroke-width="1.6" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
+                <line stroke="#FFFFFF" stroke-width="0.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="8" zoom-max="10">
-                <line stroke="#E66E89" stroke-width="2" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
+                <line stroke="#FFFFFF" stroke-width="2.3" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="11" zoom-max="11">
-                <line stroke="#E66E89" stroke-width="2.5" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
+                <line stroke="#FFFFFF" stroke-width="5.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="12" zoom-max="12">
-                <line stroke="#E892A2" stroke-width="2.5" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
+                <line stroke="#FFFFFF" stroke-width="6.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
-                <line stroke="#E892A2" stroke-width="5" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
+                <line stroke="#FFFFFF" stroke-width="9.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
-                <line stroke="#E892A2" stroke-width="4.8" scale="none" />
+            <rule e="way" k="highway" v="service" zoom-min="20">
+                <line stroke="#FFFFFF" stroke-width="10.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
-                <line stroke="#E892A2" stroke-width="8.6" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="12" zoom-max="12">
+                <line stroke="#FFFFFF" stroke-width="0.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
-                <line stroke="#E892A2" stroke-width="16" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
+                <line stroke="#FFFFFF" stroke-width="2" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
-                <line stroke="#E892A2" stroke-width="19" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
-                <line stroke="#E892A2" stroke-width="25" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="motorway" zoom-min="20">
-                <line stroke="#E892A2" stroke-width="31" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="6" zoom-max="6">
-                <line stroke="#F6967A" stroke-width="0.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="7" zoom-max="7">
-                <line stroke="#F6967A" stroke-width="1.2" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="8" zoom-max="10">
-                <line stroke="#F6967A" stroke-width="2" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="11" zoom-max="11">
-                <line stroke="#F6967A" stroke-width="2.3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="12" zoom-max="12">
-                <line stroke="#F9B29C" stroke-width="2.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
-                <line stroke="#F9B29C" stroke-width="5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
-                <line stroke="#F9B29C" stroke-width="4.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
-                <line stroke="#F9B29C" stroke-width="8.6" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
-                <line stroke="#F9B29C" stroke-width="16" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
-                <line stroke="#F9B29C" stroke-width="19" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk" zoom-min="19">
-                <line stroke="#F9B29C" stroke-width="25" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="8" zoom-max="9">
-                <line stroke="#F4C37D" stroke-width="2" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="10" zoom-max="10">
-                <line stroke="#F4C37D" stroke-width="1.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="11" zoom-max="11">
-                <line stroke="#F4C37D" stroke-width="2.1" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="12" zoom-max="12">
-                <line stroke="#FCD6A4" stroke-width="2.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
-                <line stroke="#FCD6A4" stroke-width="4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
-                <line stroke="#FCD6A4" stroke-width="3.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
-                <line stroke="#FCD6A4" stroke-width="8.6" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
-                <line stroke="#FCD6A4" stroke-width="16" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
-                <line stroke="#FCD6A4" stroke-width="19" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary" zoom-min="19">
-                <line stroke="#FCD6A4" stroke-width="25" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="9" zoom-max="10">
-                <line stroke="#E7ED9D" stroke-width="1.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="11" zoom-max="11">
-                <line stroke="#E7ED9D" stroke-width="1.7" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="12" zoom-max="12">
-                <line stroke="#F7FABF" stroke-width="2.9" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
-                <line stroke="#F7FABF" stroke-width="4.3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
-                <line stroke="#F7FABF" stroke-width="7.6" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
-                <line stroke="#F7FABF" stroke-width="8.6" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
-                <line stroke="#F7FABF" stroke-width="16" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
-                <line stroke="#F7FABF" stroke-width="19" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary" zoom-min="19">
-                <line stroke="#F7FABF" stroke-width="25" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="10" zoom-max="10">
-                <line stroke="#A0A0A0" stroke-width="1" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="11" zoom-max="11">
-                <line stroke="#A0A0A0" stroke-width="1.2" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="12" zoom-max="12">
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
                 <line stroke="#FFFFFF" stroke-width="1.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
-                <line stroke="#FFFFFF" stroke-width="3" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
+                <line stroke="#FFFFFF" stroke-width="5.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
-                <line stroke="#FFFFFF" stroke-width="3.9" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
+                <line stroke="#FFFFFF" stroke-width="10.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
-                <line stroke="#FFFFFF" stroke-width="7.8" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
+                <line stroke="#FFFFFF" stroke-width="11.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
-                <line stroke="#FFFFFF" stroke-width="8.8" scale="none" />
+            <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
+                <line stroke="#FFFFFF" stroke-width="14.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
-                <line stroke="#FFFFFF" stroke-width="16.4" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="12" zoom-max="12">
+                <line stroke="#F7FABF" stroke-width="0.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
-                <line stroke="#FFFFFF" stroke-width="19.4" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
+                <line stroke="#F7FABF" stroke-width="3.3" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="tertiary" zoom-min="19">
-                <line stroke="#FFFFFF" stroke-width="25.4" scale="none" />
+            <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
+                <line stroke="#F7FABF" stroke-width="5.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
+                <line stroke="#F7FABF" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
+                <line stroke="#F7FABF" stroke-width="11" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary_link" zoom-min="19">
+                <line stroke="#F7FABF" stroke-width="14" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary_link" zoom-min="12" zoom-max="12">
+                <line stroke="#FCD6A4" stroke-width="0.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
+                <line stroke="#FCD6A4" stroke-width="3" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
+                <line stroke="#FCD6A4" stroke-width="2.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
+                <line stroke="#FCD6A4" stroke-width="6.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
+                <line stroke="#FCD6A4" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
+                <line stroke="#FCD6A4" stroke-width="11" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary_link" zoom-min="19">
+                <line stroke="#FCD6A4" stroke-width="14" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk_link" zoom-min="12" zoom-max="12">
+                <line stroke="#F9B29C" stroke-width="0.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
+                <line stroke="#F9B29C" stroke-width="3" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
+                <line stroke="#F9B29C" stroke-width="2.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
+                <line stroke="#F9B29C" stroke-width="6.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
+                <line stroke="#F9B29C" stroke-width="10" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
+                <line stroke="#F9B29C" stroke-width="11" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk_link" zoom-min="19">
+                <line stroke="#F9B29C" stroke-width="14" scale="none" />
             </rule>
             <rule e="way" k="highway" v="motorway_link" zoom-min="12" zoom-max="12">
                 <line stroke="#E892A2" stroke-width="0.5" scale="none" />
@@ -2244,110 +2210,23 @@
             <rule e="way" k="highway" v="motorway_link" zoom-min="20">
                 <line stroke="#E892A2" stroke-width="15" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="12" zoom-max="12">
-                <line stroke="#F9B29C" stroke-width="0.5" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
+                <line stroke="#EBEBF7" stroke-width="1.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="13" zoom-max="13">
-                <line stroke="#F9B29C" stroke-width="3" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
+                <line stroke="#EBEBF7" stroke-width="3.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="14" zoom-max="14">
-                <line stroke="#F9B29C" stroke-width="2.8" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
+                <line stroke="#EBEBF7" stroke-width="4.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="15" zoom-max="16">
-                <line stroke="#F9B29C" stroke-width="6.4" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
+                <line stroke="#EBEBF7" stroke-width="10.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="17" zoom-max="17">
-                <line stroke="#F9B29C" stroke-width="10" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
+                <line stroke="#EBEBF7" stroke-width="11.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="18" zoom-max="18">
-                <line stroke="#F9B29C" stroke-width="11" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="trunk_link" zoom-min="19">
-                <line stroke="#F9B29C" stroke-width="14" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="12" zoom-max="12">
-                <line stroke="#FCD6A4" stroke-width="0.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="13" zoom-max="13">
-                <line stroke="#FCD6A4" stroke-width="3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="14" zoom-max="14">
-                <line stroke="#FCD6A4" stroke-width="2.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="15" zoom-max="16">
-                <line stroke="#FCD6A4" stroke-width="6.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="17" zoom-max="17">
-                <line stroke="#FCD6A4" stroke-width="10" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="18" zoom-max="18">
-                <line stroke="#FCD6A4" stroke-width="11" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="primary_link" zoom-min="19">
-                <line stroke="#FCD6A4" stroke-width="14" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="12" zoom-max="12">
-                <line stroke="#F7FABF" stroke-width="0.9" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="13" zoom-max="14">
-                <line stroke="#F7FABF" stroke-width="3.3" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="15" zoom-max="16">
-                <line stroke="#F7FABF" stroke-width="5.6" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="17" zoom-max="17">
-                <line stroke="#F7FABF" stroke-width="10" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="18" zoom-max="18">
-                <line stroke="#F7FABF" stroke-width="11" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="secondary_link" zoom-min="19">
-                <line stroke="#F7FABF" stroke-width="14" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="12" zoom-max="12">
-                <line stroke="#FFFFFF" stroke-width="0.9" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="13" zoom-max="13">
-                <line stroke="#FFFFFF" stroke-width="2" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="14" zoom-max="14">
-                <line stroke="#FFFFFF" stroke-width="1.9" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="15" zoom-max="16">
-                <line stroke="#FFFFFF" stroke-width="5.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="17" zoom-max="17">
-                <line stroke="#FFFFFF" stroke-width="10.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="18" zoom-max="18">
-                <line stroke="#FFFFFF" stroke-width="11.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="tertiary_link" zoom-min="19">
-                <line stroke="#FFFFFF" stroke-width="14.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="12" zoom-max="12">
-                <line stroke="#BBBBBB" stroke-width="0.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
-                <line stroke="#FFFFFF" stroke-width="1.5" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
-                <line stroke="#FFFFFF" stroke-width="1.9" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
-                <line stroke="#FFFFFF" stroke-width="3.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
-                <line stroke="#FFFFFF" stroke-width="4.8" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
-                <line stroke="#FFFFFF" stroke-width="10.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
-                <line stroke="#FFFFFF" stroke-width="11.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
-                <line stroke="#FFFFFF" stroke-width="15.4" scale="none" />
+            <rule e="way" k="highway" v="pedestrian" zoom-min="19">
+                <line stroke="#EBEBF7" stroke-width="15.4" scale="none" />
             </rule>
             <rule e="way" k="highway" v="living_street" zoom-min="13" zoom-max="13">
                 <line stroke="#FEFEFE" stroke-width="1" scale="none" />
@@ -2388,44 +2267,185 @@
             <rule e="way" k="highway" v="road" zoom-min="19">
                 <line stroke="#DDDDDD" stroke-width="9.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="14" zoom-max="14">
-                <line stroke="#FFFFFF" stroke-width="0.9" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="12" zoom-max="12">
+                <line stroke="#BBBBBB" stroke-width="0.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="15" zoom-max="15">
-                <line stroke="#FFFFFF" stroke-width="0.8" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="13" zoom-max="13">
+                <line stroke="#FFFFFF" stroke-width="1.5" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="16" zoom-max="16">
-                <line stroke="#FFFFFF" stroke-width="2.3" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="14" zoom-max="14">
+                <line stroke="#FFFFFF" stroke-width="1.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="17" zoom-max="17">
-                <line stroke="#FFFFFF" stroke-width="5.4" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="15" zoom-max="15">
+                <line stroke="#FFFFFF" stroke-width="3.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="18" zoom-max="18">
-                <line stroke="#FFFFFF" stroke-width="6.9" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="16" zoom-max="16">
+                <line stroke="#FFFFFF" stroke-width="4.8" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="service" zoom-min="19" zoom-max="19">
-                <line stroke="#FFFFFF" stroke-width="9.4" scale="none" />
-            </rule>
-            <rule e="way" k="highway" v="service" zoom-min="20">
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="17" zoom-max="17">
                 <line stroke="#FFFFFF" stroke-width="10.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="14" zoom-max="14">
-                <line stroke="#EBEBF7" stroke-width="1.9" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="18" zoom-max="18">
+                <line stroke="#FFFFFF" stroke-width="11.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="15" zoom-max="15">
-                <line stroke="#EBEBF7" stroke-width="3.8" scale="none" />
+            <rule e="way" k="highway" v="residential|unclassified" zoom-min="19">
+                <line stroke="#FFFFFF" stroke-width="15.4" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="16" zoom-max="16">
-                <line stroke="#EBEBF7" stroke-width="4.8" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="10" zoom-max="10">
+                <line stroke="#A0A0A0" stroke-width="1" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="17" zoom-max="17">
-                <line stroke="#EBEBF7" stroke-width="10.4" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="11" zoom-max="11">
+                <line stroke="#A0A0A0" stroke-width="1.2" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="18" zoom-max="18">
-                <line stroke="#EBEBF7" stroke-width="11.4" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="12" zoom-max="12">
+                <line stroke="#FFFFFF" stroke-width="1.9" scale="none" />
             </rule>
-            <rule e="way" k="highway" v="pedestrian" zoom-min="19">
-                <line stroke="#EBEBF7" stroke-width="15.4" scale="none" />
+            <rule e="way" k="highway" v="tertiary" zoom-min="13" zoom-max="13">
+                <line stroke="#FFFFFF" stroke-width="3" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="14" zoom-max="14">
+                <line stroke="#FFFFFF" stroke-width="3.9" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="15" zoom-max="15">
+                <line stroke="#FFFFFF" stroke-width="7.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="16" zoom-max="16">
+                <line stroke="#FFFFFF" stroke-width="8.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="17" zoom-max="17">
+                <line stroke="#FFFFFF" stroke-width="16.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="18" zoom-max="18">
+                <line stroke="#FFFFFF" stroke-width="19.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="tertiary" zoom-min="19">
+                <line stroke="#FFFFFF" stroke-width="25.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="9" zoom-max="10">
+                <line stroke="#E7ED9D" stroke-width="1.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="11" zoom-max="11">
+                <line stroke="#E7ED9D" stroke-width="1.7" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="12" zoom-max="12">
+                <line stroke="#F7FABF" stroke-width="2.9" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="13" zoom-max="14">
+                <line stroke="#F7FABF" stroke-width="4.3" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="15" zoom-max="15">
+                <line stroke="#F7FABF" stroke-width="7.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="16" zoom-max="16">
+                <line stroke="#F7FABF" stroke-width="8.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="17" zoom-max="17">
+                <line stroke="#F7FABF" stroke-width="16" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="18" zoom-max="18">
+                <line stroke="#F7FABF" stroke-width="19" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="secondary" zoom-min="19">
+                <line stroke="#F7FABF" stroke-width="25" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="8" zoom-max="9">
+                <line stroke="#F4C37D" stroke-width="2" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="10" zoom-max="10">
+                <line stroke="#F4C37D" stroke-width="1.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="11" zoom-max="11">
+                <line stroke="#F4C37D" stroke-width="2.1" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="12" zoom-max="12">
+                <line stroke="#FCD6A4" stroke-width="2.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="13" zoom-max="13">
+                <line stroke="#FCD6A4" stroke-width="4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="14" zoom-max="14">
+                <line stroke="#FCD6A4" stroke-width="3.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="15" zoom-max="16">
+                <line stroke="#FCD6A4" stroke-width="8.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="17" zoom-max="17">
+                <line stroke="#FCD6A4" stroke-width="16" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="18" zoom-max="18">
+                <line stroke="#FCD6A4" stroke-width="19" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="primary" zoom-min="19">
+                <line stroke="#FCD6A4" stroke-width="25" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="6" zoom-max="6">
+                <line stroke="#F6967A" stroke-width="0.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="7" zoom-max="7">
+                <line stroke="#F6967A" stroke-width="1.2" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="8" zoom-max="10">
+                <line stroke="#F6967A" stroke-width="2" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="11" zoom-max="11">
+                <line stroke="#F6967A" stroke-width="2.3" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="12" zoom-max="12">
+                <line stroke="#F9B29C" stroke-width="2.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="13" zoom-max="13">
+                <line stroke="#F9B29C" stroke-width="5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="14" zoom-max="14">
+                <line stroke="#F9B29C" stroke-width="4.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="15" zoom-max="16">
+                <line stroke="#F9B29C" stroke-width="8.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="17" zoom-max="17">
+                <line stroke="#F9B29C" stroke-width="16" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="18" zoom-max="18">
+                <line stroke="#F9B29C" stroke-width="19" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="trunk" zoom-min="19">
+                <line stroke="#F9B29C" stroke-width="25" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="6" zoom-max="6">
+                <line stroke="#E66E89" stroke-width="0.4" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="7" zoom-max="7">
+                <line stroke="#E66E89" stroke-width="1.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="8" zoom-max="10">
+                <line stroke="#E66E89" stroke-width="2" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="11" zoom-max="11">
+                <line stroke="#E66E89" stroke-width="2.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="12" zoom-max="12">
+                <line stroke="#E892A2" stroke-width="2.5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="13" zoom-max="13">
+                <line stroke="#E892A2" stroke-width="5" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="14" zoom-max="14">
+                <line stroke="#E892A2" stroke-width="4.8" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="15" zoom-max="16">
+                <line stroke="#E892A2" stroke-width="8.6" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="17" zoom-max="17">
+                <line stroke="#E892A2" stroke-width="16" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="18" zoom-max="18">
+                <line stroke="#E892A2" stroke-width="19" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="19" zoom-max="19">
+                <line stroke="#E892A2" stroke-width="25" scale="none" />
+            </rule>
+            <rule e="way" k="highway" v="motorway" zoom-min="20">
+                <line stroke="#E892A2" stroke-width="31" scale="none" />
             </rule>
             <!-- bike paths once more, over the roads: in town they run a few metres beside the street,
                  whose wide line would hide them -->
