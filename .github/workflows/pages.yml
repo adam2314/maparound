@@ -32,19 +32,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       # The Kotlin web build uses the system's Node.js.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Web app
         run: ./gradlew :webApp:wasmJsBrowserDistribution --console=plain
@@ -62,9 +62,11 @@ jobs:
           sudo chown -R "$USER" _site
           du -sh _site _site/app
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          # .well-known (the Android app links) is a dot-folder: left out unless asked for.
+          include-hidden-files: true
 
   deploy:
     needs: build
@@ -74,4 +76,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
