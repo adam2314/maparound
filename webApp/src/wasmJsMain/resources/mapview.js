@@ -6,6 +6,7 @@
   'use strict';
   const SEP = '\u001F';
   const SYMBOL = 'sym:';
+  const FLAG = 'flag:';
   let map = null;
   let container = null;
   let tileHandler = null;
@@ -312,10 +313,30 @@
     img.src = symbolBase + id.slice(SYMBOL.length);
   }
 
+  /**
+   * A country's flag over its name (the data view): "flag:" + its picture's address, 14 points
+   * high in a thin frame (white flags on a light map), with a little room below for the name.
+   */
+  function flag(id) {
+    const img = new Image();
+    img.onload = () => {
+      if (!map || map.hasImage(id) || !img.naturalWidth || !img.naturalHeight) return;
+      const h = 14;
+      const w = Math.min(h * 2.6, Math.max(h * 0.8, h * img.naturalWidth / img.naturalHeight));
+      const k = canvas(w + 2, h + 4);
+      k.g.fillStyle = 'rgba(0,0,0,0.35)';
+      k.g.fillRect(0, 0, w + 2, h + 2);
+      k.g.drawImage(img, 1, 1, w, h);
+      addCanvas(id, k.c);
+    };
+    img.src = id.slice(FLAG.length);
+  }
+
   function onMissingImage(e) {
     const id = e.id;
     if (!id || map.hasImage(id)) return;
     if (id.startsWith(SYMBOL)) symbol(id);
+    else if (id.startsWith(FLAG)) flag(id);
     else addCanvas(id, marker(id));
   }
 

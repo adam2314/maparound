@@ -432,7 +432,8 @@ class MapStyle(
             ))
             put("paint", obj("text-color" to "#1B1B1B", "text-halo-color" to "rgba(255,255,255,0.95)", "text-halo-width" to 1.8))
         },
-        // The countries' names (in the app's language), each from the zoom its size allows.
+        // The countries' names (in the app's language), each from the zoom its size allows, with
+        // its flag above the name where it has one (the image "flag": the web map loads it).
         layer("data-countries-label", "symbol") {
             put("source", DATA_COUNTRIES)
             put("maxzoom", 7)
@@ -444,6 +445,10 @@ class MapStyle(
                 "text-size" to arr("interpolate", arr("linear"), arr("zoom"), 1, 10, 6, 14),
                 "text-max-width" to 7,
                 "text-padding" to 4,
+                "text-anchor" to arr("case", arr("has", "flag"), "top", "center"),
+                "icon-image" to arr("coalesce", arr("get", "flag"), ""),
+                "icon-anchor" to "bottom",
+                "icon-size" to arr("interpolate", arr("linear"), arr("zoom"), 1, 0.7, 6, 1.0),
             ))
             put("paint", obj(
                 "text-color" to "#1B1B1B",

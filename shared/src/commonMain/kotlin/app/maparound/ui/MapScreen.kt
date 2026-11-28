@@ -723,7 +723,7 @@ fun MapScreen(
             val countriesJson = countryIndicator?.let { indicator ->
                 statsCountries?.let { cs ->
                     withContext(Dispatchers.Default) {
-                        StatsLayers.countries(cs, indicator, statsFigures[indicator].orEmpty(), hiddenCountryClasses, he = app.maparound.i18n.I18n.language == app.maparound.i18n.Language.HE)
+                        StatsLayers.countries(cs, indicator, statsFigures[indicator].orEmpty(), hiddenCountryClasses, he = app.maparound.i18n.I18n.language == app.maparound.i18n.Language.HE, flag = { stats?.flagUrl(it) })
                     }
                 }
             }

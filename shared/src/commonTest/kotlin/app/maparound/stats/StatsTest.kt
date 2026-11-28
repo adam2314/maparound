@@ -125,6 +125,10 @@ class StatsTest {
         // Its name at its label point, in the app's language, from its zoom.
         assertTrue("\"coordinates\":[34.85,30.91]},\"properties\":{\"role\":\"label\",\"name\":\"Israel\",\"minz\":2.0" in countries, countries)
         assertTrue("\"name\":\"ישראל\"" in StatsLayers.countries(mapOf("ISR" to israel), CountryIndicator.POPULATION, emptyMap(), emptySet(), he = true))
+        // Its flag above its name where it has one: the image named for its address.
+        assertFalse("\"flag\"" in countries)
+        val flagged = StatsLayers.countries(mapOf("ISR" to israel), CountryIndicator.POPULATION, emptyMap(), emptySet(), flag = { "https://x/flags/${it.iso}.png" })
+        assertTrue("\"rank\":2.0,\"flag\":\"flag:https://x/flags/ISR.png\"}" in flagged, flagged)
         // Hidden with its colour; none without a label point; a name with quotes stays JSON.
         assertFalse("ISR" in StatsLayers.countries(mapOf("ISR" to israel), CountryIndicator.POPULATION, mapOf("ISR" to Figure(9.8e6, 2023)), setOf(CountryIndicator.POPULATION.classOf(9.8e6))))
         assertFalse("\"label\"" in StatsLayers.countries(mapOf("ISR" to Country("ISR", "Israel", "", "{}")), CountryIndicator.POPULATION, emptyMap(), emptySet()))

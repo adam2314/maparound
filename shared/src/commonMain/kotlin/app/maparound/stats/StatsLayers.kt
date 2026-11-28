@@ -121,6 +121,8 @@ object StatsLayers {
     /** The tap key of a country ("ISR") or a locality (its code). */
     const val TAP_COUNTRY = "data:c:"
     const val TAP_LOCALITY = "data:l:"
+    /** A country's flag on the map: the image named this and its picture's address (the web map loads it). */
+    const val FLAG = "flag:"
 
     /** A locality's circle: bigger with more people (by the square root, so areas follow the counts). */
     fun radius(population: Int): Double = (3 + sqrt(population.toDouble()) / 14).coerceIn(3.0, 30.0)
@@ -148,9 +150,17 @@ object StatsLayers {
     /**
      * The countries coloured by [values] of [indicator] ("role": "country"), without the classes in
      * [hidden] (unknown: -1), and each one's name at its label point ("role": "label", "name", in
-     * Hebrew when [he], from zoom "minz", the big ones placed first by "rank").
+     * Hebrew when [he], from zoom "minz", the big ones placed first by "rank"), with its flag above
+     * it where [flag] has its picture's address ("flag": "flag:" + the address, the image's name).
      */
-    fun countries(countries: Map<String, Country>, indicator: CountryIndicator, values: Map<String, Figure>, hidden: Set<Int>, he: Boolean = false): String {
+    fun countries(
+        countries: Map<String, Country>,
+        indicator: CountryIndicator,
+        values: Map<String, Figure>,
+        hidden: Set<Int>,
+        he: Boolean = false,
+        flag: (Country) -> String? = { null },
+    ): String {
         val classes = indicator.classes
         val sb = StringBuilder("""{"type":"FeatureCollection","features":[""")
         var first = true
@@ -165,7 +175,9 @@ object StatsLayers {
             sb.append(""",{"type":"Feature","geometry":{"type":"Point","coordinates":[""")
                 .append(round6(lon)).append(',').append(round6(lat))
                 .append("""]},"properties":{"role":"label","name":""").append(kotlinx.serialization.json.JsonPrimitive(country.name(he)).toString())
-                .append(""","minz":""").append(country.labelZoom).append(""","rank":""").append(country.labelZoom).append("}}")
+                .append(""","minz":""").append(country.labelZoom).append(""","rank":""").append(country.labelZoom)
+            flag(country)?.let { sb.append(""","flag":""").append(kotlinx.serialization.json.JsonPrimitive("$FLAG$it").toString()) }
+            sb.append("}}")
         }
         return sb.append("]}").toString()
     }
