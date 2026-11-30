@@ -1,7 +1,7 @@
 # Drainage basins in the data view (plan)
 
-Status (2026-11-30): step 1, the engine, is built and tested (see [Steps](#steps)); nothing shows
-in the app yet. For the web app only, like the rest of the data view ([data-view.md](data-view.md));
+Status (2026-11-30): step 1 (the engine) and step 2 (30 m in the web app) are built and tested
+(see [Steps](#steps)); no basin shows in the app yet. For the web app only, like the rest of the data view ([data-view.md](data-view.md));
 the engine is common code.
 
 ## Goal
@@ -43,8 +43,10 @@ land: which valleys join, and where the divides run.
 ## What there is to build on
 
 - **Elevation:** `terrain/DemIndex.kt` (`DemIndex`, `HgtTile`) reads 1° `.hgt` tiles. The web app
-  keeps them at 3″ (`WebTerrain.kt`): 1201 × 1201 samples, about 93 m north–south and 79 m east–west
-  in Israel, so about 136 cells to the km². A tile is about 12 MB to download and 2.9 MB kept.
+  (`WebTerrain.kt`) keeps them at 3″ with its files, in memory: 1201 × 1201 samples, about 93 m
+  north–south and 79 m east–west in Israel, about 136 cells to the km², 2.9 MB a tile. Since step
+  2 it also keeps them at 1″ (30 m, 25 MB a tile) in the browser's file storage. A tile is about
+  12 MB to download either way.
 - **Fetching:** `TerrainData.ensure` gets up to six missing tiles without asking, with progress.
   `ToolsSession` shows how a tool waits for them and tries again (`fetchTerrain`, `triedCells`).
   The web app sets `ToolsSession.terrainSource` and `terrainData` (`WebApp.kt`).
@@ -218,7 +220,7 @@ The card marks a basin "rough" when it's under that size or has an average slope
 |---|---|---|
 | Grid | `shared/.../terrain/DemGrid.kt` (built) | The heights of a rectangle from `DemIndex`'s tiles, one sample at a time (`DemIndex.tile`, `HgtTile.sample`); `DemGrid.from` makes one from a function, for tests. |
 | Engine | `shared/.../tools/Drainage.kt` (built) | Plain Kotlin like `Sight.kt`. `FlowGrid`: Priority-Flood, upstream areas, `snap`, `pathFrom`, `basin`. `Basin`: the figures, the outline, the streams. `Drainage`: the growing window (`firstWindow`, `grow`, `delineate`). `GridLines`: tracing and simplifying. |
-| Session | `shared/.../stats/Basins.kt` (new) | The tapped basin: the growing window, getting the terrain (through `ToolsSession.terrainSource` and `terrainData`), working in slices, cancelling, the GeoJSON. |
+| Session | `shared/.../stats/Basins.kt` (new) | The tapped basin: the growing window, getting the terrain (downloads through `ToolsSession.terrainData`; the heights through `WebTerrain.readGrid`, handed in by `WebApp.kt`), working in slices, cancelling, the GeoJSON. |
 | Rain | `shared/.../stats/Weather.kt` | Open-Meteo's hourly precipitation for a set of points. `RainRadar`'s picture read over a mask, through a small browser helper that `WebApp.kt` hands in. |
 | Map | `MapStyle.overlayLayers` | The source `data-basin`: the fill, the outline (dashed where cut), the streams, the outlet and the highest point, the paths. Tapped through `tap-basin`. |
 | Screen | `ui/DataBasinUi.kt` (new), `ui/DataViewUi.kt` | The card and the panel's notes; the Land branch and `DataLayers.basins`. Only the tap's line goes into `MapScreen.kt`, which has to stay small for Android's verifier. |
@@ -234,7 +236,7 @@ Each step is useful on its own.
    within 0.0–1.3 %, except West Fork Oak Creek (+7.8 %); two with rough positions within 1 %; and
    the Dead Sea's Darga and Teqoa within 3 %, their tops within 8 m. Compiles for the web app.
    Downstream's end (sea, closed basins) waits for step 4.
-2. **30 m in the web app.** See [below](#30-m-in-the-web-app).
+2. **30 m in the web app: done (2026-11-30).** See [below](#30-m-in-the-web-app).
 3. **The basin in the data view.** The branch, the tap, the growing window, the outline, the
    streams, the card, the address, the texts, and the section in `data-view.md`. Done when it's
    checked in headless Chrome, in English and Hebrew.
@@ -306,7 +308,7 @@ Each step is useful on its own.
 
 ## 30 m in the web app
 
-Decided 2026-11-30; step 2. The web app works at 90 m today. `WebTerrain` already downloads each
+Decided 2026-11-30; step 2, done the same day. Before it, the web app worked at 90 m only. `WebTerrain` already downloads each
 tile at 1″ (30 m, about 12 MB gzipped), then keeps only every third height in each direction: a
 ninth of them. Keeping all of them:
 
@@ -315,19 +317,47 @@ ninth of them. Keeping all of them:
 - **Area:** nine times the cells for the same ground. At the same cap (4 million cells), a basin
   can be about 3,300 km² instead of 29,000 km² in Israel.
 - **Gains:** small side wadis, and points near a confluence, come out right (the West Fork test
-  above). Line of sight and the viewshed in the web app get sharper too, as on phones with high
-  detail.
+  above).
 
-How:
-- `WebTerrain` keeps 1″, with the setting phones have (Offline maps → Terrain: High detail or
-  Standard), High detail by default in the web app. Tiles kept at 3″ stay until deleted. `DemIndex`
-  already reads both; the tools sample as finely as the finest tile.
-- The basin works at 30 m up to its cap, then at 90 m (`DemGrid.read` at 1200 takes every third
-  sample) for basins bigger than that. The 90 m windows keep the 30 m outlet: the cell there that
-  drains at least what the 30 m basin did, nearest to it. That way a big river's basin doesn't
-  jump to a tributary or the other way.
-- Check the browser's storage quota with a few 25 MB tiles, and memory while `DemGrid.read` copies
-  a window out of them.
+**As built.** The web app's files live in memory and are all loaded at every visit (`WebFiles`,
+saved to IndexedDB), and `mapFile` copies a tile again. That suits a 2.9 MB tile, not a 25 MB one.
+So the 1″ tiles go to the browser's file storage instead (OPFS, folder `dem`, beside the tile
+worker's `maps`), and are read a window at a time:
+- **`dem.js`** (`MapAroundDem`): `available`, `list`, `write` (flattening the sea floor as
+  `HgtProcessor` does), `readBlock` (only the samples a window needs, every third for 90 m),
+  `remove`, `clear`. It writes from the page, so it needs `createWritable`; without it the web app
+  stays at 3″ only, as before.
+- **`WebTerrain`**:
+  - At high detail (the setting phones have, High by default), the tile it downloads anyway is
+    kept whole in `dem`, beside its 3″ copy. The download dialog now offers High detail or
+    Standard on the web too, with what each keeps.
+  - **`readGrid(bounds, perDegree)`** is the basin's reader: 1″ blocks where they're kept,
+    else the 3″ tiles.
+  - The Terrain section counts both copies, and **Delete all terrain data** empties both.
+  - A write that fails (no room) stops 1″ for the rest of the visit, so the app doesn't
+    download again and again for nothing.
+- **Shared:** `HeightTile` (what `HgtTile` and a `SampleBlock` both are). `DemGrid.read` takes any
+  of them, and `DemGrid.spans` names the samples a window needs from each tile, for the loader.
+- **Unchanged:** contours, hill shading, line of sight and the viewshed still work from the 3″
+  copies, in memory. Giving them 30 m would need them to read through `readGrid` (async). Later,
+  if wanted.
+
+Checked:
+- **Unit test:** a grid from blocks equals the grid from whole tiles, across four tiles' corner, at
+  30 m and 90 m.
+- **Headless Chrome, a made-up tile:** written in 0.5 s, listed at its size, 11,753 samples read
+  back right (blocks at step 1 and 3, the sea floor flattened, a void kept), a quarter-tile block
+  read in 0.12 s, cleared. The quota there: 10.8 GB.
+- **Headless Chrome, through the app:** a viewshed west of the Dead Sea downloaded `N31E035`; the
+  30 m copy landed in `dem` (25,934,402 bytes). Offline maps → Terrain showed 1 tile, 29 MB, and
+  deleting emptied `dem`. No errors in the console.
+- **Still to check in step 3,** when something calls it: `readGrid`'s path from `dem.js` into
+  Kotlin.
+
+For step 3: the basin works at 30 m up to its cap, then at 90 m for basins bigger than that.
+`readGrid` at 1200 takes every third sample. The 90 m windows keep the 30 m outlet: the cell
+there that drains at least what the 30 m basin did, nearest to it. That way a big river's basin
+doesn't jump to a tributary, or the other way round.
 
 The other way would have been the 3D view's Terrarium image tiles at zoom 12, about 33 m a pixel
 in Israel (`three/Relief.kt` decodes them): small downloads for just the window, but online only,

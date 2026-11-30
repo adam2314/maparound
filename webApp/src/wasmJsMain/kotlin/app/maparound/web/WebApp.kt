@@ -110,8 +110,11 @@ class WebApp(
         mapList = { MapAroundCatalog(useMapsforge = false).fetchText() },
         regionOutlines = { app.maparound.shared.net.httpGetAsync("${base}regions.bin", 60_000) },
     )
-    /** Elevation data for line of sight and viewshed, fetched as they need it. */
-    val terrain = WebTerrain(demDir) { prefs.elevationSource.value }
+    /**
+     * Elevation data, fetched as it's needed: 3″ for line of sight, the viewshed, contours and
+     * hill shading; 1″ too, kept in the browser's file storage, for drainage basins.
+     */
+    val terrain = WebTerrain(demDir, prefs, keepFine = !embedded) { prefs.elevationSource.value }
 
     val offline = OfflineData(
         maps = maps,

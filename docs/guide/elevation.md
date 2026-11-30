@@ -57,9 +57,12 @@ before it starts.
 
 ## In the web app
 
-The web app fetches the same tiles through the browser and keeps them at standard detail (every
-third sample, about 90 m), in the browser's storage for the site. Its 3D view reads separate
-online image tiles of the relief.
+The web app fetches the same tiles through the browser. It always keeps them at standard detail
+(every third sample, about 90 m) in the browser's storage for the site, for contour lines, hill
+shading, line of sight and the viewshed. At **High detail** (the choice in the download dialog,
+and the default), it also keeps each tile whole (30 m, about 25 MB) in the browser's file storage.
+Browsers without that storage keep standard detail only. Its 3D view reads separate online image
+tiles of the relief.
 
 ## Using another source
 

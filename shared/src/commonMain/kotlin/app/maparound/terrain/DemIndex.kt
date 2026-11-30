@@ -12,12 +12,23 @@ import kotlin.math.sqrt
 
 // Plain Kotlin (Android and iOS); files through Okio, tiles memory-mapped.
 
+/** A 1° tile's heights, however they're kept. */
+interface HeightTile {
+    /** Samples per side: 3601 (1 arc-second, ~30 m) or 1201 (3 arc-second, ~90 m). */
+    val size: Int
+
+    /** The height at a sample (row 0 = north), as stored: whole metres, or [HgtTile.VOID]. */
+    fun sample(row: Int, col: Int): Int
+
+    /** Interpolated height in metres, or NaN where there's none. */
+    fun elevation(lat: Double, lon: Double): Float
+}
+
 /** One SRTM-style .hgt file: a square grid of big-endian 16-bit heights covering 1°×1°. */
-class HgtTile(path: String, val south: Int, val west: Int) {
+class HgtTile(path: String, val south: Int, val west: Int) : HeightTile {
     private val heights: MappedFile = mapFile(path)
 
-    /** Samples per side: 3601 (1 arc-second, ~30 m) or 1201 (3 arc-second, ~90 m). */
-    val size: Int = sqrt((heights.size / 2).toDouble()).toInt()
+    override val size: Int = sqrt((heights.size / 2).toDouble()).toInt()
 
     init {
         require(size.toLong() * size * 2 == heights.size && size >= 2) { "Not an HGT file: $path" }
@@ -25,11 +36,10 @@ class HgtTile(path: String, val south: Int, val west: Int) {
 
     private fun raw(row: Int, col: Int): Int = heights.shortBE(2L * (row * size + col)).toInt()
 
-    /** The height at a sample (row 0 = north), as stored: whole metres, or [VOID]. */
-    fun sample(row: Int, col: Int): Int = raw(row, col)
+    override fun sample(row: Int, col: Int): Int = raw(row, col)
 
     /** Bilinearly interpolated height in metres, or NaN over data voids. */
-    fun elevation(lat: Double, lon: Double): Float {
+    override fun elevation(lat: Double, lon: Double): Float {
         val n = size - 1
         val fy = (south + 1 - lat) * n // rows run north -> south
         val fx = (lon - west) * n

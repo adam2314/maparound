@@ -65,13 +65,53 @@ class DemGrid(
             (top(bounds, perDegree) - bottom(bounds, perDegree) + 1).toLong() *
                 (right(bounds, perDegree) - left(bounds, perDegree) + 1)
 
+        /** The 1° tiles (south-west corners) a grid of [bounds] at [perDegree] reaches into. */
+        private fun tilesOf(bounds: GeoBounds, pd: Int): List<Pair<Int, Int>> {
+            val out = ArrayList<Pair<Int, Int>>()
+            for (tLat in bottom(bounds, pd).floorDiv(pd)..top(bounds, pd).floorDiv(pd)) {
+                for (tLon in left(bounds, pd).floorDiv(pd)..right(bounds, pd).floorDiv(pd)) out += tLat to tLon
+            }
+            return out
+        }
+
         /**
-         * The heights of [bounds] from [dem]'s tiles, on the lattice of [perDegree]. A tile at that
-         * detail gives its samples as they are; a finer one every second or third; a coarser one
-         * is interpolated between its samples. Neighbouring tiles share their edge row and column,
-         * taken from the first that has it. No tile, or a void: [NO_DATA].
+         * Which samples of each tile a grid of [bounds] at [perDegree] needs, for tiles of [tileSize]
+         * samples a side at least as fine as the grid (none for a coarser one): enough to fetch
+         * only those ([SampleBlock]).
          */
-        fun read(dem: DemIndex, bounds: GeoBounds, perDegree: Int): DemGrid {
+        fun spans(bounds: GeoBounds, perDegree: Int, tileSize: Int): List<TileSpan> {
+            val pd = perDegree
+            val n = tileSize - 1
+            if (n % pd != 0) return emptyList()
+            val step = n / pd
+            val top = top(bounds, pd)
+            val bottom = bottom(bounds, pd)
+            val left = left(bounds, pd)
+            val right = right(bounds, pd)
+            return tilesOf(bounds, pd).mapNotNull { (tLat, tLon) ->
+                val gi0 = minOf(top, (tLat + 1) * pd)
+                val gi1 = maxOf(bottom, tLat * pd)
+                val gj0 = maxOf(left, tLon * pd)
+                val gj1 = minOf(right, (tLon + 1) * pd)
+                if (gi0 < gi1 || gj0 > gj1) {
+                    null
+                } else {
+                    TileSpan(tLat, tLon, tileSize, ((tLat + 1) * pd - gi0) * step, gi0 - gi1 + 1, (gj0 - tLon * pd) * step, gj1 - gj0 + 1, step)
+                }
+            }
+        }
+
+        /** [read] from [dem]'s tiles. */
+        fun read(dem: DemIndex, bounds: GeoBounds, perDegree: Int): DemGrid = read(bounds, perDegree, dem::tile)
+
+        /**
+         * The heights of [bounds] from the tiles [tile] gives (south-west corner → tile, or null),
+         * on the lattice of [perDegree]. A tile at that detail gives its samples as they are; a
+         * finer one every second or third; a coarser one is interpolated between its samples.
+         * Neighbouring tiles share their edge row and column, taken from the first that has it. No
+         * tile, or a void: [NO_DATA].
+         */
+        fun read(bounds: GeoBounds, perDegree: Int, tile: (lat: Int, lon: Int) -> HeightTile?): DemGrid {
             val pd = perDegree
             val top = top(bounds, pd)
             val bottom = bottom(bounds, pd)
@@ -80,29 +120,27 @@ class DemGrid(
             val rows = top - bottom + 1
             val cols = right - left + 1
             val h = ShortArray(rows * cols) { NO_DATA }
-            for (tLat in bottom.floorDiv(pd)..top.floorDiv(pd)) {
-                for (tLon in left.floorDiv(pd)..right.floorDiv(pd)) {
-                    val tile = dem.tile(tLat, tLon) ?: continue
-                    val n = (tile.size - 1).toLong() // the tile's samples per degree
-                    val gi0 = minOf(top, (tLat + 1) * pd)
-                    val gi1 = maxOf(bottom, tLat * pd)
-                    val gj0 = maxOf(left, tLon * pd)
-                    val gj1 = minOf(right, (tLon + 1) * pd)
-                    for (gi in gi0 downTo gi1) {
-                        val rowBase = (top - gi) * cols - left
-                        val tr = ((tLat + 1) * pd - gi) * n // the tile's row, times pd
-                        for (gj in gj0..gj1) {
-                            val idx = rowBase + gj
-                            if (h[idx] != NO_DATA) continue
-                            val tc = (gj - tLon * pd) * n
-                            val v = if (tr % pd == 0L && tc % pd == 0L) {
-                                tile.sample((tr / pd).toInt(), (tc / pd).toInt())
-                            } else {
-                                val e = tile.elevation(gi.toDouble() / pd, gj.toDouble() / pd)
-                                if (e.isNaN()) HgtTile.VOID else e.roundToInt()
-                            }
-                            if (v != HgtTile.VOID) h[idx] = v.toShort()
+            for ((tLat, tLon) in tilesOf(bounds, pd)) {
+                val t = tile(tLat, tLon) ?: continue
+                val n = (t.size - 1).toLong() // the tile's samples per degree
+                val gi0 = minOf(top, (tLat + 1) * pd)
+                val gi1 = maxOf(bottom, tLat * pd)
+                val gj0 = maxOf(left, tLon * pd)
+                val gj1 = minOf(right, (tLon + 1) * pd)
+                for (gi in gi0 downTo gi1) {
+                    val rowBase = (top - gi) * cols - left
+                    val tr = ((tLat + 1) * pd - gi) * n // the tile's row, times pd
+                    for (gj in gj0..gj1) {
+                        val idx = rowBase + gj
+                        if (h[idx] != NO_DATA) continue
+                        val tc = (gj - tLon * pd) * n
+                        val v = if (tr % pd == 0L && tc % pd == 0L) {
+                            t.sample((tr / pd).toInt(), (tc / pd).toInt())
+                        } else {
+                            val e = t.elevation(gi.toDouble() / pd, gj.toDouble() / pd)
+                            if (e.isNaN()) HgtTile.VOID else e.roundToInt()
                         }
+                        if (v != HgtTile.VOID) h[idx] = v.toShort()
                     }
                 }
             }
@@ -124,4 +162,45 @@ class DemGrid(
             return DemGrid(rows, cols, pd, top, left, h)
         }
     }
+}
+
+/**
+ * The samples of tile ([lat], [lon]) a grid needs: rows [rowFrom], [rowFrom] + [step]… ([rows] of
+ * them), and likewise columns, counted in the tile's own samples ([size] a side).
+ */
+class TileSpan(
+    val lat: Int,
+    val lon: Int,
+    val size: Int,
+    val rowFrom: Int,
+    val rows: Int,
+    val colFrom: Int,
+    val cols: Int,
+    val step: Int,
+)
+
+/**
+ * Some of a tile's samples, those [span] names, as big-endian shorts row by row: what a grid needs
+ * from a tile too big to hold whole (the web app's 1″ tiles in the browser's file storage).
+ */
+class SampleBlock(private val span: TileSpan, private val data: ByteArray) : HeightTile {
+    init {
+        require(data.size == span.rows * span.cols * 2) { "${data.size} bytes for ${span.rows} × ${span.cols}" }
+    }
+
+    override val size: Int get() = span.size
+
+    override fun sample(row: Int, col: Int): Int {
+        val r = row - span.rowFrom
+        val c = col - span.colFrom
+        if (r < 0 || c < 0 || r % span.step != 0 || c % span.step != 0) return HgtTile.VOID
+        val i = r / span.step
+        val j = c / span.step
+        if (i >= span.rows || j >= span.cols) return HgtTile.VOID
+        val p = 2 * (i * span.cols + j)
+        return ((data[p].toInt() shl 8) or (data[p + 1].toInt() and 0xFF)).toShort().toInt()
+    }
+
+    /** Only its own samples: a grid as fine as the tile, or coarser, needs nothing between them. */
+    override fun elevation(lat: Double, lon: Double): Float = Float.NaN
 }

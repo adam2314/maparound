@@ -53,6 +53,40 @@ class DemGridTest {
         assertTrue(withData > 0)
     }
 
+    /** A 1″ tile from a formula of the sample's place (in 1″ samples from the equator and Greenwich). */
+    private class FormulaTile(val south: Int, val west: Int) : HeightTile {
+        override val size = 3601
+        override fun sample(row: Int, col: Int) = formula((south + 1) * 3600 - row, west * 3600 + col)
+        override fun elevation(lat: Double, lon: Double) = Float.NaN
+        companion object {
+            fun formula(gi: Int, gj: Int) = gj % 3000 + 7 * (gi % 1000)
+        }
+    }
+
+    @Test
+    fun blocksOfATileGiveTheSameGridAsTheTile() {
+        // Across four tiles' corner, at 30 m and at 90 m (every third sample).
+        val bounds = GeoBounds(31.93, 34.94, 32.06, 35.07)
+        for (pd in listOf(3600, 1200)) {
+            val whole = DemGrid.read(bounds, pd) { lat, lon -> FormulaTile(lat, lon) }
+            val blocks = DemGrid.spans(bounds, pd, 3601).associate { s ->
+                val t = FormulaTile(s.lat, s.lon)
+                // What the browser's loader does (dem.js, readBlock): the samples the span names.
+                val w = ByteWriter(s.rows * s.cols * 2)
+                for (i in 0 until s.rows) for (j in 0 until s.cols) w.short(t.sample(s.rowFrom + i * s.step, s.colFrom + j * s.step))
+                (s.lat to s.lon) to SampleBlock(s, w.toByteArray())
+            }
+            assertEquals("four tiles", 4, blocks.size)
+            val fromBlocks = DemGrid.read(bounds, pd) { lat, lon -> blocks[lat to lon] }
+            assertTrue("same heights at $pd", whole.heights.contentEquals(fromBlocks.heights))
+            val f = 3600 / pd
+            for (r in 0 until whole.rows step 7) for (c in 0 until whole.cols step 5) {
+                assertEquals(FormulaTile.formula((whole.top - r) * f, (whole.left + c) * f), whole[r, c])
+            }
+        }
+        assertTrue("a 3″ tile is too coarse for a 30 m block", DemGrid.spans(bounds, 3600, 1201).isEmpty())
+    }
+
     @Test
     fun aFinerGridInterpolatesBetweenSamples() {
         writeTile(31, 35)
