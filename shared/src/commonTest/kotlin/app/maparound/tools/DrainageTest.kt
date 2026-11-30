@@ -11,6 +11,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.test.Test
 
 class DrainageTest {
@@ -163,6 +164,74 @@ class DrainageTest {
         assertNotNull(capped)
         assertTrue(!capped!!.whole)
         assertTrue(capped.areaM2 < expected)
+    }
+
+    // ---- where the water goes (FlowGrid.follow) ----
+
+    @Test
+    fun waterRunsDownToTheSea() = runTest {
+        // Land falling east to a sea at 0 m (flat, 40 × 20 cells, about 6 km²).
+        val g = grid(40, 60) { _, c -> if (c >= 40) 0 else 400 - 10 * c }
+        val f = FlowGrid.compute(g)
+        val way = f.follow(20 * 60 + 5, margin = 3)
+        assertEquals(FlowEnd.SEA, way.end)
+        assertEquals(0, way.endHeightM)
+        assertTrue("east along its row: ${way.cells.toList()}", way.cells.dropLast(1).all { it / 60 == 20 })
+        assertEquals(35 * g.cellWidthM(20), way.lengthM, 2 * g.cellWidthM(20))
+        assertTrue("the sea is water", f.waterAt(20 * 60 + 50)?.sea == true)
+    }
+
+    @Test
+    fun waterRunsIntoALakeAndALakeHasABasin() = runTest {
+        // A lake at 100 m (22 × 22 cells, about 3.6 km²) in a bowl rising 5 m a cell all round.
+        val g = grid(60, 60) { r, c ->
+            val d = maxOf(maxOf(19 - r, r - 40), maxOf(19 - c, c - 40), 0)
+            100 + 5 * d
+        }
+        val f = FlowGrid.compute(g)
+        val way = f.follow(5 * 60 + 30, margin = 3)
+        assertEquals(FlowEnd.LAKE, way.end)
+        assertEquals(100, way.endHeightM)
+        val lake = f.waterAt(30 * 60 + 30)!!
+        assertEquals(22 * 22, lake.cells.size)
+        assertTrue(!lake.sea)
+        // Its basin: with the lake where water ends, all that drains into it.
+        val b = FlowGrid.compute(g, sinks = lake.cells).basin(30 * 60 + 30, water = lake)
+        assertTrue("most of the bowl drains into the lake: ${b.cells}", b.cells > 0.8 * g.size)
+        // Streams end at the shore: none has a point inside the lake (its shore cells are rows and columns 19 and 40).
+        fun inLake(p: GeoPoint) = p.lat < g.lat(19.5) && p.lat > g.lat(39.5) && p.lon > g.lon(19.5) && p.lon < g.lon(39.5)
+        assertTrue("no streams across the lake", b.streams.none { s -> s.points.any(::inLake) })
+    }
+
+    @Test
+    fun waterEndsInAClosedBasin() = runTest {
+        // A cone-shaped hollow 60 m deep, 20 cells across each way, in ground rising gently from it.
+        val g = grid(60, 60) { r, c ->
+            val d = kotlin.math.sqrt(((r - 30) * (r - 30) + (c - 30) * (c - 30)).toDouble())
+            (200 - 60 * maxOf(0.0, 1 - d / 20) + maxOf(0.0, d - 20)).roundToInt()
+        }
+        val f = FlowGrid.compute(g)
+        val way = f.follow(30 * 60 + 45, margin = 3)
+        assertEquals(FlowEnd.CLOSED, way.end)
+        assertEquals("down to its floor", 140, way.endHeightM)
+        assertEquals(30 * 60 + 30, way.cells.last())
+        // A shallow dip is nothing: water goes on over it.
+        val dip = grid(40, 60) { r, c -> if (r == 20 && c == 30) 100 else 400 - 10 * c }
+        assertEquals(FlowEnd.EDGE, FlowGrid.compute(dip).follow(20 * 60 + 5, margin = 3).end)
+    }
+
+    @Test
+    fun waterRunsOutOfDataOrOffTheWindow() = runTest {
+        // Out of the data inland: the data ends; at the coast's height: the sea.
+        val high = FlowGrid.compute(grid(20, 60) { _, c -> if (c >= 40) null else 400 - 10 * c })
+        assertEquals(FlowEnd.NO_DATA, high.follow(10 * 60 + 5, margin = 3).end)
+        val low = FlowGrid.compute(grid(20, 60) { _, c -> if (c >= 40) null else 39 - c })
+        assertEquals(FlowEnd.SEA, low.follow(10 * 60 + 5, margin = 3).end)
+        // Near the edge: on beyond.
+        val plane = FlowGrid.compute(grid(20, 60) { _, c -> 1000 - 10 * c })
+        val way = plane.follow(10 * 60 + 5, margin = 3)
+        assertEquals(FlowEnd.EDGE, way.end)
+        assertEquals(10 * 60 + 57, way.cells.last())
     }
 
     @Test

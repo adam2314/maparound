@@ -7,7 +7,9 @@ import app.maparound.terrain.DemGrid
 import app.maparound.terrain.GeoBounds
 import app.maparound.tools.Basin
 import app.maparound.tools.Drainage
+import app.maparound.tools.FlowEnd
 import app.maparound.tools.FlowGrid
+import app.maparound.tools.GridLines
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
 import kotlin.math.log10
@@ -40,11 +42,36 @@ sealed class BasinState {
     /**
      * Worked out. [capped]: too big to work out whole here, so it's bigger; [terrainShort]: part of
      * it has no elevation data (more tiles than are fetched without asking), so it may be bigger.
+     * [lakeM]: the tap was on a lake, at this height: the basin is the whole lake's.
      */
-    data class Done(val basin: Basin, val capped: Boolean = false, val terrainShort: Boolean = false) : BasinState()
+    data class Done(
+        val basin: Basin,
+        val capped: Boolean = false,
+        val terrainShort: Boolean = false,
+        val lakeM: Int? = null,
+    ) : BasinState()
 
     /** No elevation data at the tap. */
     data object NoData : BasinState()
+
+    /** The tap was on the sea. */
+    data object Sea : BasinState()
+}
+
+/** Where the water from a basin's outlet goes: its way, how far, how it ends and at what height. */
+class Downstream(
+    val path: List<GeoPoint>,
+    val lengthM: Double,
+    val end: FlowEnd,
+    val endHeightM: Int,
+    val startHeightM: Int,
+)
+
+/** How following the water stands. */
+sealed class DownstreamState {
+    /** Getting the terrain ([done] of [total] tiles), or (null) following it. */
+    data class Working(val done: Int? = null, val total: Int? = null) : DownstreamState()
+    data class Done(val way: Downstream) : DownstreamState()
 }
 
 object Basins {
@@ -98,22 +125,79 @@ object Basins {
         // Once 90 m takes over: the 30 m basin's outlet and area, so it goes on from the same stream.
         var carried: Pair<GeoPoint, Double>? = null
         while (true) {
-            val complete = fetch(terrain, window, perDegree == FINE, tried, label, report)
+            val complete = fetch(terrain, window, perDegree == FINE, tried, label) { d, t -> report(BasinState.Working(d, t)) }
             report(BasinState.Working())
             val grid = terrain.read(window, perDegree)
             val flow = FlowGrid.compute(grid)
             val outlet = carried?.let { (p, area) -> flow.snapByArea(p, Drainage.SNAP_M, area * 0.95) } ?: flow.snap(tap, Drainage.SNAP_M)
             if (outlet < 0) return BasinState.NoData
-            val basin = flow.basin(outlet)
-            if (!complete) return BasinState.Done(basin, terrainShort = true)
+            // On water: the sea has no basin to show; a lake's is all that drains into it.
+            val water = flow.waterAt(outlet)
+            if (water?.sea == true) return BasinState.Sea
+            // A lake's basin: all that drains into it, with the lake where the water ends.
+            val basin = if (water == null) flow.basin(outlet) else FlowGrid.compute(grid, sinks = water.cells).basin(outlet, water = water)
+            val lakeM = water?.heightM
+            if (!complete) return BasinState.Done(basin, terrainShort = true, lakeM = lakeM)
             var next = Drainage.grow(window, basin, perDegree, maxCells)
             if (next == null && !basin.whole && perDegree == FINE) {
                 perDegree = COARSE
                 carried = basin.outlet to basin.areaM2
                 next = Drainage.grow(window, basin, perDegree, maxCells)
             }
-            if (next == null) return BasinState.Done(basin, capped = !basin.whole)
+            if (next == null) return BasinState.Done(basin, capped = !basin.whole, lakeM = lakeM)
             window = next
+        }
+    }
+
+    /** Each window downstream reaches this far north and south of where the water is, in degrees. */
+    const val DOWN_HALF_DEG = 0.25
+
+    /** Water is followed this far at most, in metres. */
+    const val DOWN_MAX_M = 300_000.0
+
+    /**
+     * Follows the water from [from] (a basin's outlet, draining [minM2] and [startHeightM] high)
+     * down to where it ends ([FlowEnd]), window by window at 90 m: each centred where the last one's
+     * way neared its edge, from the stream there draining at least as much. Stops at [maxM], or
+     * when a window needs more terrain than is fetched without asking ([FlowEnd.EDGE]: it goes on).
+     */
+    suspend fun downstream(
+        from: GeoPoint,
+        minM2: Double,
+        startHeightM: Int,
+        terrain: BasinTerrain,
+        label: String,
+        maxM: Double = DOWN_MAX_M,
+        report: (DownstreamState) -> Unit = {},
+    ): Downstream {
+        val tried = HashSet<Pair<Int, Int>>()
+        val points = ArrayList<GeoPoint>()
+        var at = from
+        var area = minM2 * 0.95
+        var length = 0.0
+        while (true) {
+            val window = Drainage.firstWindow(at, DOWN_HALF_DEG)
+            val complete = fetch(terrain, window, false, tried, label) { d, t -> report(DownstreamState.Working(d, t)) }
+            report(DownstreamState.Working())
+            val grid = terrain.read(window, COARSE)
+            val flow = FlowGrid.compute(grid)
+            val start = flow.snapByArea(at, Drainage.SNAP_M, area)
+            if (start < 0) return Downstream(points.ifEmpty { listOf(from) }, length, FlowEnd.NO_DATA, startHeightM, startHeightM)
+            val way = flow.follow(start, margin = max(4, minOf(grid.rows, grid.cols) / 10))
+            val aspect = grid.cellWidthM(grid.rows / 2) / grid.cellHeightM
+            val xs = DoubleArray(way.cells.size) { (way.cells[it] % grid.cols) * aspect }
+            val ys = DoubleArray(way.cells.size) { (way.cells[it] / grid.cols).toDouble() }
+            for (k in GridLines.simplifyLine(xs, ys, 0.5 * aspect)) {
+                val i = way.cells[k]
+                val p = GeoPoint(grid.lat(i / grid.cols), grid.lon(i % grid.cols))
+                if (points.lastOrNull() != p) points += p
+            }
+            length += way.lengthM
+            if (way.end != FlowEnd.EDGE) return Downstream(points, length, way.end, way.endHeightM, startHeightM)
+            if (!complete || length >= maxM) return Downstream(points, length, FlowEnd.EDGE, way.endHeightM, startHeightM)
+            val last = way.cells.last()
+            at = GeoPoint(grid.lat(last / grid.cols), grid.lon(last % grid.cols))
+            area = flow.upstreamM2(last) * 0.9
         }
     }
 
@@ -127,7 +211,7 @@ object Basins {
         fine: Boolean,
         tried: MutableSet<Pair<Int, Int>>,
         label: String,
-        report: (BasinState) -> Unit,
+        progress: (done: Int, total: Int) -> Unit,
     ): Boolean {
         val data = terrain.data
         val missing = (if (fine) terrain.missingFine(bounds) else data.missingCells(bounds)).filterNot { it in tried }
@@ -137,9 +221,9 @@ object Basins {
         data.state.first { it.progress == null }
         tried += missing
         // Null: it started (else why not: already there, Wi-Fi only…; it goes on with what there is).
-        if (data.download(label, bounds, fine) != null) return true
+        if (data.download(label, bounds, fine, remember = false) != null) return true
         data.state.takeWhile { it.progress != null }.collect { s ->
-            s.progress?.let { report(BasinState.Working(it.done, it.total)) }
+            s.progress?.let { progress(it.done, it.total) }
         }
         return true
     }
@@ -153,12 +237,17 @@ object Basins {
      * ("stream", their width by the log of what they drain, "w"), its longest flow path
      * ("longest"), its outlet and its highest point ("outlet", "top").
      */
-    fun geoJson(b: Basin, whole: Boolean = b.whole): String = GeoJson.collection(buildList {
+    fun geoJson(b: Basin, whole: Boolean = b.whole, down: Downstream? = null): String = GeoJson.collection(buildList {
         add(GeoJson.polygon(b.outline, mapOf("role" to "basin", "cut" to !whole)))
         for (s in b.streams) {
             GeoJson.line(s.points, mapOf("role" to "stream", "w" to round(log10(max(s.upstreamM2 / 1e6, 0.01)) * 100) / 100))?.let(::add)
         }
         GeoJson.line(b.longestFlow, mapOf("role" to "longest"))?.let(::add)
+        // Where the water goes from the outlet, and where it ends ("downstream", "end").
+        down?.let { d ->
+            GeoJson.line(listOf(b.outlet) + d.path, mapOf("role" to "downstream"))?.let(::add)
+            d.path.lastOrNull()?.let { add(GeoJson.point(it.lat, it.lon, mapOf("role" to "end"))) }
+        }
         add(GeoJson.point(b.outlet.lat, b.outlet.lon, mapOf("role" to "outlet")))
         add(GeoJson.point(b.highest.lat, b.highest.lon, mapOf("role" to "top")))
     })

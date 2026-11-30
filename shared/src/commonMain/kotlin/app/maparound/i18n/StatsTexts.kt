@@ -141,6 +141,20 @@ open class StatsTexts {
     open val basinRough = "Rough: in a basin this small or this flat, channels, roads and culverts the elevation data can't see decide where the water goes."
     open val basinTop = "Highest point of the basin"
     open val pinTop = "Pin the highest point"
+    open val seaTap = "That's the sea: tap a stream bed for its basin."
+    open fun basinOfLake(height: String) = "The basin of the whole lake, at $height."
+
+    // ---- where the water goes ----
+    open val whereWaterGoes = "Where the water goes"
+    open val followingWater = "Following the water…"
+    open fun downstreamSea(length: String, drop: String) = "It reaches the sea after $length, $drop lower."
+    open fun downstreamLake(height: String, length: String) = "It reaches a lake at $height after $length."
+    open fun downstreamClosed(height: String, length: String) =
+        "It ends in a closed basin after $length, at $height: the water can't flow out."
+    open fun downstreamNoData(length: String) = "Followed for $length, to where the elevation data ends."
+    open fun downstreamOn(length: String) = "Followed for $length, and it goes on further."
+    open val pinEnd = "Pin where it ends"
+    open val waterEndLabel = "Where the water ends"
 
     fun capitalsOf(names: List<String>) = capitals(names.joinToString(", "), names.size)
 
@@ -346,6 +360,19 @@ object StatsTextsHe : StatsTexts() {
     override val basinRough = "משוער: באגן קטן או שטוח כזה, ערוצים, כבישים ומעבירי מים שנתוני הגובה לא רואים קובעים לאן המים זורמים."
     override val basinTop = "הנקודה הגבוהה באגן"
     override val pinTop = "סימון הנקודה הגבוהה"
+    override val seaTap = "זה הים: כדי לראות אגן יש להקיש על ערוץ של נחל."
+    override fun basinOfLake(height: String) = "האגן של האגם כולו, בגובה ‎$height."
+
+    override val whereWaterGoes = "לאן המים זורמים"
+    override val followingWater = "עוקב אחרי המים…"
+    override fun downstreamSea(length: String, drop: String) = "הם מגיעים לים אחרי ‎$length, ‎$drop נמוך יותר."
+    override fun downstreamLake(height: String, length: String) = "הם מגיעים לאגם בגובה ‎$height אחרי ‎$length."
+    override fun downstreamClosed(height: String, length: String) =
+        "הם נגמרים באגן סגור אחרי ‎$length, בגובה ‎$height: אין למים מוצא."
+    override fun downstreamNoData(length: String) = "נעקבו לאורך ‎$length, עד שנתוני הגובה נגמרים."
+    override fun downstreamOn(length: String) = "נעקבו לאורך ‎$length, והם ממשיכים הלאה."
+    override val pinEnd = "סימון המקום שבו הם נגמרים"
+    override val waterEndLabel = "המקום שבו המים נגמרים"
 
     override fun capitals(names: String, n: Int) = (if (n > 1) "ערי בירה: " else "בירה: ") + names
     override fun languages(names: String, n: Int, more: Int) = (if (n + more > 1) "שפות: " else "שפה: ") + names + if (more > 0) " ועוד $more" else ""

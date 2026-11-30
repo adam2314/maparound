@@ -385,11 +385,24 @@ class MapStyle(
             put("filter", eq("role", "longest"))
             put("paint", obj("line-color" to "#E65100", "line-width" to 1.6, "line-dasharray" to arr(1, 1.5), "line-opacity" to 0.9))
         },
+        // Where the water goes from the outlet: over the map's own rivers, in the basin's blue.
+        layer("data-basin-downstream-casing", "line") {
+            put("source", DATA_BASIN)
+            put("filter", eq("role", "downstream"))
+            put("layout", ROUND)
+            put("paint", obj("line-color" to "#FFFFFF", "line-width" to 5.5, "line-opacity" to 0.8))
+        },
+        layer("data-basin-downstream", "line") {
+            put("source", DATA_BASIN)
+            put("filter", eq("role", "downstream"))
+            put("layout", ROUND)
+            put("paint", obj("line-color" to "#0277BD", "line-width" to 3.0))
+        },
         layer("data-basin-points", "circle") {
             put("source", DATA_BASIN)
-            put("filter", arr("in", arr("get", "role"), arr("literal", arr("outlet", "top"))))
+            put("filter", arr("in", arr("get", "role"), arr("literal", arr("outlet", "top", "end"))))
             put("paint", obj(
-                "circle-color" to arr("match", arr("get", "role"), "outlet", "#0D47A1", "#6D4C41"),
+                "circle-color" to arr("match", arr("get", "role"), "outlet", "#0D47A1", "end", "#0277BD", "#6D4C41"),
                 "circle-radius" to 6,
                 "circle-stroke-color" to "#FFFFFF",
                 "circle-stroke-width" to 2,

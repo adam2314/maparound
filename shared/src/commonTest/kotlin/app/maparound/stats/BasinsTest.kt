@@ -9,6 +9,7 @@ import app.maparound.terrain.GeoBounds
 import app.maparound.testing.assertEquals
 import app.maparound.testing.assertNull
 import app.maparound.testing.assertTrue
+import app.maparound.tools.FlowEnd
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -52,10 +53,15 @@ class BasinsTest {
      * Terrain that "downloads" a cell at a time (a moment each), its heights from [height]: what
      * it was asked for, and at which detail grids were read.
      */
-    private inner class FakeTerrain(override val fine: Boolean, val scope: CoroutineScope) : BasinTerrain, TerrainData {
+    private inner class FakeTerrain(
+        override val fine: Boolean,
+        val scope: CoroutineScope,
+        val heightOf: (Double, Double) -> Double = ::height,
+    ) : BasinTerrain, TerrainData {
         val have = HashSet<Pair<Int, Int>>()
         val haveFine = HashSet<Pair<Int, Int>>()
         val downloads = ArrayList<List<Pair<Int, Int>>>()
+        val remembered = ArrayList<Boolean>()
         val reads = ArrayList<Int>()
         private val _state = MutableStateFlow(TerrainState())
         override val state: StateFlow<TerrainState> = _state
@@ -71,9 +77,10 @@ class BasinsTest {
         override fun missingCells(bounds: GeoBounds) = cellsFor(bounds).filterNot { it in have }
         override fun missingFine(bounds: GeoBounds) = cellsFor(bounds).filterNot { it in haveFine }
         override fun estimateBytes(cells: Int, highDetail: Boolean) = 0L
-        override fun download(label: String, bounds: GeoBounds, highDetail: Boolean): String? {
+        override fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean): String? {
             val cells = if (highDetail) missingFine(bounds) else missingCells(bounds)
             downloads += cells
+            remembered += remember
             _state.value = TerrainState(progress = DownloadProgress(label, 0, cells.size, 0))
             scope.launch {
                 for ((i, c) in cells.withIndex()) {
@@ -94,7 +101,7 @@ class BasinsTest {
             // Only what's been downloaded has heights.
             return DemGrid.from(bounds, perDegree) { la, lo ->
                 val cell = floor(la).toInt() to floor(lo).toInt()
-                if (cell in (if (perDegree == Basins.FINE) haveFine else have)) height(la, lo) else Double.NaN
+                if (cell in (if (perDegree == Basins.FINE) haveFine else have)) heightOf(la, lo) else Double.NaN
             }
         }
     }
@@ -149,6 +156,36 @@ class BasinsTest {
             override suspend fun read(bounds: GeoBounds, perDegree: Int) = DemGrid.from(bounds, perDegree) { _, _ -> Double.NaN }
         }
         assertEquals(BasinState.NoData, Basins.work(GeoPoint(0.5, 0.5), t, "test"))
+    }
+
+    /**
+     * A valley running east from 35° E at 31° N, falling 1 m in 100 to a sea (flat, 0 m) 50 km on,
+     * its sides rising 5 m in 100.
+     */
+    private fun toTheSea(lat: Double, lon: Double): Double {
+        val x = (lon - lon0) * mLon
+        val y = abs(lat - lat0) * mLat
+        return if (x >= 50_000) 0.0 else 0.05 * y + 1 + 0.01 * (50_000 - x)
+    }
+
+    @Test
+    fun theWaterIsFollowedToTheSeaWindowByWindow() = runTest {
+        val t = FakeTerrain(fine = true, scope = CoroutineScope(Dispatchers.Default), heightOf = ::toTheSea)
+        val start = GeoPoint(lat0, lon0 + 0.01)
+        val way = Basins.downstream(start, minM2 = 0.0, startHeightM = toTheSea(start.lat, start.lon).toInt(), terrain = t, label = "test")
+        assertEquals(FlowEnd.SEA, way.end)
+        assertTrue("more than one window: ${t.reads}", t.reads.size > 1)
+        assertTrue("all at 90 m", t.reads.all { it == Basins.COARSE })
+        assertTrue("the user's choice of detail left alone", t.remembered.isNotEmpty() && t.remembered.none { it })
+        val expected = 50_000 - 0.01 * mLon
+        assertEquals("about to the coast", expected, way.lengthM, 0.05 * expected)
+        assertTrue("it ends at the coast", abs((way.path.last().lon - lon0) * mLon - 50_000) < 500)
+    }
+
+    @Test
+    fun aTapOnTheSeaHasNoBasin() = runTest {
+        val t = FakeTerrain(fine = false, scope = CoroutineScope(Dispatchers.Default), heightOf = ::toTheSea)
+        assertEquals(BasinState.Sea, Basins.work(GeoPoint(lat0, lon0 + 0.6), t, "test"))
     }
 
     @Test

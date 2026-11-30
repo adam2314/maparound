@@ -58,6 +58,30 @@ class Basin(
     }
 }
 
+/** Where water followed downstream ends, on one grid ([FlowGrid.follow]). */
+enum class FlowEnd {
+    /** At the sea: its surface (0 m), or out of the data at the coast. */
+    SEA,
+
+    /** At a lake's surface. */
+    LAKE,
+
+    /** At the floor of a closed basin: it can't flow out. */
+    CLOSED,
+
+    /** Where the elevation data ends (inland: a tile that isn't there). */
+    NO_DATA,
+
+    /** At the grid's edge: it goes on beyond. */
+    EDGE,
+}
+
+/** The cells water passes from where it starts, how far it goes, how it ends and at what height. */
+class FlowPath(val cells: IntArray, val end: FlowEnd, val lengthM: Double, val endHeightM: Int)
+
+/** Water on a grid: a lake's or the sea's surface, or a closed basin's floor; its cells and height. */
+class Water(val cells: IntArray, val heightM: Int, val sea: Boolean)
+
 /**
  * Where the water on [grid] goes: each cell drains to one of its eight neighbours (D8) or off the
  * grid. Worked out by Priority-Flood (Barnes, Lehman & Mulla, Computers & Geosciences, 2014): from
@@ -176,6 +200,171 @@ class FlowGrid private constructor(
         return out.toArray()
     }
 
+    /** Whether [i] is within [margin] cells of the grid's edge. */
+    private fun nearEdge(i: Int, margin: Int): Boolean {
+        val r = i / cols
+        val c = i - r * cols
+        return r < margin || c < margin || r >= rows - margin || c >= cols - margin
+    }
+
+    /**
+     * The flat water [i] is in: a lake's surface, or the sea's at 0 m, as the elevation data shows
+     * them (a level surface of [WATER_M2] or more, all of one height; land is never that flat).
+     * Null when [i] isn't inside one. Cells all round [i] must be at its height, so a flat stretch
+     * of stream bed costs nothing to rule out.
+     */
+    fun waterAt(i: Int): Water? = waterAt(i, null, inside = true)
+
+    /**
+     * [waterAt], adding to [notWater] the cells of a flat that turned out too small. [inside]: only
+     * from a cell with its own height all round (else from one on the flat's shore too). Exactly
+     * level only: a metre's slack makes gentle slopes (1 m a cell) look like water.
+     */
+    private fun waterAt(i: Int, notWater: MutableSet<Int>?, inside: Boolean): Water? {
+        if (notWater != null && i in notWater) return null
+        val h = grid.heights
+        val h0 = h[i]
+        if (h0 == DemGrid.NO_DATA) return null
+        fun level(j: Int) = h[j] == h0
+        val r0 = i / cols
+        val c0 = i - r0 * cols
+        if (inside) for (d in 0 until 8) {
+            val nr = r0 + DR[d]
+            val nc = c0 + DC[d]
+            if (nr < 0 || nc < 0 || nr >= rows || nc >= cols || !level(nr * cols + nc)) return null
+        }
+        val seen = HashSet<Int>()
+        val cells = IntList()
+        cells.add(i)
+        seen += i
+        var area = 0.0
+        var k = 0
+        while (k < cells.size && cells.size < MAX_WATER_CELLS) {
+            val x = cells[k++]
+            val r = x / cols
+            area += grid.cellAreaM2(r)
+            for (d in 0 until 8) {
+                val nr = r + DR[d]
+                val nc = x - r * cols + DC[d]
+                if (nr < 0 || nc < 0 || nr >= rows || nc >= cols) continue
+                val j = nr * cols + nc
+                if (level(j) && seen.add(j)) cells.add(j)
+            }
+        }
+        if (area < WATER_M2) {
+            notWater?.addAll(seen)
+            return null
+        }
+        return Water(cells.toArray(), h0.toInt(), sea = h0.toInt() == 0)
+    }
+
+    /** A filled pit: its cells (below its spill level, [spill]), its lowest cell, its area. */
+    private class Pit(val cells: Set<Int>, val floor: Int, val spill: Int, val areaM2: Double)
+
+    /** The filled pit [i] is in, or null when it's in none. */
+    private fun pitAt(i: Int): Pit? {
+        val h = grid.heights
+        val lv = level[i]
+        if (lv <= h[i]) return null
+        val seen = HashSet<Int>()
+        val cells = IntList()
+        cells.add(i)
+        seen += i
+        var area = 0.0
+        var floor = i
+        var k = 0
+        while (k < cells.size) {
+            val x = cells[k++]
+            val r = x / cols
+            area += grid.cellAreaM2(r)
+            if (h[x] < h[floor]) floor = x
+            for (d in 0 until 8) {
+                val nr = r + DR[d]
+                val nc = x - r * cols + DC[d]
+                if (nr < 0 || nc < 0 || nr >= rows || nc >= cols) continue
+                val j = nr * cols + nc
+                // The pit is what's filled: below its spill level, not the ground level with it.
+                if (dir[j] != NONE && level[j] == lv && h[j] < lv && seen.add(j)) cells.add(j)
+            }
+        }
+        return Pit(seen, floor, lv.toInt(), area)
+    }
+
+    /**
+     * Whether [pit] is deep ([PIT_DEPTH_M]) and wide ([PIT_M2]) enough to be real: water runs down
+     * into it and stays (a lake, a playa, a sink) unless it fills it. Shallower or smaller pits
+     * are noise, bridges and road fills: water goes on over them.
+     */
+    private fun deep(pit: Pit): Boolean = pit.spill - grid.heights[pit.floor] >= PIT_DEPTH_M && pit.areaM2 >= PIT_M2
+
+
+    /**
+     * Where the water from [from] goes on this grid: down its directions until it reaches the sea
+     * or a lake ([waterAt]); into a deep pit (then down the ground to its floor: a lake there, or
+     * a closed basin's floor); out of data (low enough, at the coast: the sea); or until it comes
+     * within [margin] of the edge ([FlowEnd.EDGE]: a window further on takes over).
+     */
+    fun follow(from: Int, margin: Int): FlowPath {
+        val h = grid.heights
+        val path = IntList()
+        var x = from
+        var length = 0.0
+        val pitsSeen = HashSet<Short>()
+        val notWater = HashSet<Int>()
+        while (true) {
+            path.add(x)
+            waterAt(x, notWater, inside = true)?.let { w ->
+                return FlowPath(path.toArray(), if (w.sea) FlowEnd.SEA else FlowEnd.LAKE, length, w.heightM)
+            }
+            if (level[x] > h[x] && pitsSeen.add(level[x])) {
+                val pit = pitAt(x)
+                if (pit != null && deep(pit)) {
+                    // Filled to sea level beside the sea: it's the sea.
+                    if (pit.spill == 0) return FlowPath(path.toArray(), FlowEnd.SEA, length, 0)
+                    fun step(y: Int) {
+                        length += hypot((y / cols - x / cols) * grid.cellHeightM, (y % cols - x % cols) * grid.cellWidthM(x / cols))
+                        x = y
+                        path.add(x)
+                    }
+                    // Down into it, steepest first, as far as the ground goes down: onto a lake's
+                    // surface, or into a hollow of its floor where it stays.
+                    while (true) step(lowestNeighbour(x) ?: break)
+                    waterAt(x, null, inside = false)?.let { w ->
+                        return FlowPath(path.toArray(), if (w.sea) FlowEnd.SEA else FlowEnd.LAKE, length, w.heightM)
+                    }
+                    return FlowPath(path.toArray(), FlowEnd.CLOSED, length, h[x].toInt())
+                }
+            }
+            if (nearEdge(x, margin)) return FlowPath(path.toArray(), FlowEnd.EDGE, length, h[x].toInt())
+            val y = downstream(x)
+            if (y < 0) {
+                // Into no data: the open sea (no tile there) when it's at the coast's height, else
+                // the end of what there is.
+                val end = if (h[x] <= COAST_M) FlowEnd.SEA else FlowEnd.NO_DATA
+                return FlowPath(path.toArray(), end, length, h[x].toInt())
+            }
+            length += stepM(x)
+            x = y
+            if (path.size > grid.size) return FlowPath(path.toArray(), FlowEnd.EDGE, length, h[x].toInt())
+        }
+    }
+
+    /** The neighbour of [i] lower than it, the lowest; null at a low point. */
+    private fun lowestNeighbour(i: Int): Int? {
+        val h = grid.heights
+        val r = i / cols
+        val c = i - r * cols
+        var best: Int? = null
+        for (d in 0 until 8) {
+            val nr = r + DR[d]
+            val nc = c + DC[d]
+            if (nr < 0 || nc < 0 || nr >= rows || nc >= cols) continue
+            val j = nr * cols + nc
+            if (h[j] != DemGrid.NO_DATA && h[j] < (best?.let { h[it] } ?: h[i])) best = j
+        }
+        return best
+    }
+
     /** Length of the step from [i] to the cell it drains to, in metres. */
     private fun stepM(i: Int): Double {
         val d = dir[i].toInt()
@@ -193,16 +382,24 @@ class FlowGrid private constructor(
      * and streams. Streams are drawn where cells drain at least [streamM2] (by default 0.5 km², or
      * a 1500th of the basin when that's more).
      */
-    suspend fun basin(outlet: Int, streamM2: Double? = null): Basin {
+    suspend fun basin(outlet: Int, streamM2: Double? = null, water: Water? = null): Basin {
         val h = grid.heights
         val inBasin = BooleanArray(grid.size)
         // The basin's cells, from the outlet upstream (each after the one it drains to), and for
-        // each the position in this list of the cell it drains to.
+        // each the position in this list of the cell it drains to (-1: where it starts). A lake's
+        // basin starts from all of the lake.
         val cells = IntList()
         val parent = IntList()
         cells.add(outlet)
         parent.add(-1)
         inBasin[outlet] = true
+        water?.cells?.forEach { i ->
+            if (!inBasin[i]) {
+                inBasin[i] = true
+                cells.add(i)
+                parent.add(-1)
+            }
+        }
         var k = 0
         while (k < cells.size) {
             val x = cells[k]
@@ -268,7 +465,7 @@ class FlowGrid private constructor(
                     slopeN++
                 }
             }
-            if (p > 0) {
+            if (parent[p] >= 0) {
                 dist[p] = dist[parent[p]] + stepM(i)
                 if (dist[p] > dist[far]) far = p
             }
@@ -311,7 +508,8 @@ class FlowGrid private constructor(
             }
         yield()
 
-        val streams = streams(cells, count, outlet, streamM2 ?: max(STREAM_M2, area / 1500), ::line)
+        val lake = water?.cells?.toHashSet() ?: emptySet()
+        val streams = streams(cells, count, outlet, streamM2 ?: max(STREAM_M2, area / 1500), lake, ::line)
 
         return Basin(
             outlet = pointOf(outlet),
@@ -332,19 +530,22 @@ class FlowGrid private constructor(
         )
     }
 
-    /** The basin's cells that drain at least [threshold] m², as lines between junctions. */
-    private fun streams(cells: IntList, count: Int, outlet: Int, threshold: Double, line: (IntArray) -> List<GeoPoint>): List<Basin.Stream> {
+    /**
+     * The basin's cells that drain at least [threshold] m², as lines between junctions; none on
+     * [lake] (a lake's basin): its streams end at its shore.
+     */
+    private fun streams(
+        cells: IntList, count: Int, outlet: Int, threshold: Double, lake: Set<Int>, line: (IntArray) -> List<GeoPoint>,
+    ): List<Basin.Stream> {
         val t = threshold.toFloat()
         // How many stream cells drain into each stream cell: 0 at a source, 2 or more at a junction.
         val feeders = HashMap<Int, Int>()
         for (p in 0 until count) {
             val i = cells[p]
-            if (upstream[i] < t) continue
+            if (upstream[i] < t || i in lake) continue
             feeders.getOrPut(i) { 0 }
-            if (i != outlet) {
-                val j = downstream(i)
-                feeders[j] = (feeders[j] ?: 0) + 1
-            }
+            val j = downstream(i)
+            if (i != outlet && j !in lake) feeders[j] = (feeders[j] ?: 0) + 1
         }
         val out = ArrayList<Basin.Stream>()
         for ((start, n) in feeders) {
@@ -356,7 +557,7 @@ class FlowGrid private constructor(
                 val y = downstream(x)
                 if (y < 0) break
                 run.add(y)
-                if (feeders[y] != 1) break
+                if (y in lake || feeders[y] != 1) break
                 x = y
             }
             if (run.size < 2) continue
@@ -388,11 +589,26 @@ class FlowGrid private constructor(
         /** The least a stream drains, in m², by default. */
         const val STREAM_M2 = 500_000.0
 
+        /** A level surface this big (m²), all of one height, is water ([waterAt]). */
+        const val WATER_M2 = 3_000_000.0
+        private const val MAX_WATER_CELLS = 3_000_000
+
+        /** A filled pit this deep (m) and this big (m²) is a closed basin ([closedPitAt]). */
+        const val PIT_DEPTH_M = 10
+        const val PIT_M2 = 1_000_000.0
+
+        /** Water running out of data no higher than this (m) is at the coast. */
+        const val COAST_M = 2
+
         /** How far a simplified outline or line may stray from the cells', in cells. */
         private const val OUTLINE_TOLERANCE = 0.4
         private const val LINE_TOLERANCE = 0.5
 
-        suspend fun compute(grid: DemGrid): FlowGrid {
+        /**
+         * The flow over [grid]. [sinks]: cells where water ends, as at the edge (a lake, for the
+         * basin of all that drains into it); else lakes are flats water crosses, as most do.
+         */
+        suspend fun compute(grid: DemGrid, sinks: IntArray? = null): FlowGrid {
             val rows = grid.rows
             val cols = grid.cols
             val n = grid.size
@@ -421,10 +637,19 @@ class FlowGrid private constructor(
                 tail[b] = i
             }
 
-            // Where water leaves: the grid's edge, and cells beside no data.
+            // Where water leaves: the sinks, the grid's edge, and cells beside no data.
+            val sink = BooleanArray(if (sinks == null) 0 else n)
+            sinks?.forEach { i ->
+                if (dir[i] == UNSEEN) {
+                    sink[i] = true
+                    dir[i] = OUTLET
+                    level[i] = h[i]
+                    push(i, h[i].toInt())
+                }
+            }
             for (r in 0 until rows) for (c in 0 until cols) {
                 val i = r * cols + c
-                if (dir[i] == NONE) continue
+                if (dir[i] != UNSEEN) continue
                 var out = r == 0 || c == 0 || r == rows - 1 || c == cols - 1
                 if (!out) for (d in 0 until 8) {
                     if (dir[i + DR[d] * cols + DC[d]] == NONE) {
@@ -471,7 +696,7 @@ class FlowGrid private constructor(
                 val diag = sqrt(ch * ch + cw * cw)
                 for (c in 0 until cols) {
                     val i = r * cols + c
-                    if (dir[i] == NONE) continue
+                    if (dir[i] == NONE || (sinks != null && sink[i])) continue
                     val li = level[i]
                     var best = -1
                     var steepest = 0.0

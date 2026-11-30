@@ -158,12 +158,12 @@ class WebTerrain(
 
     /**
      * Downloads the cells of [bounds] it hasn't got: at [highDetail], those without 1″ heights,
-     * keeping the 1″ tile beside the 3″ one (the choice is remembered, as on phones).
+     * keeping the 1″ tile beside the 3″ one ([remember]ed as the user's choice, as on phones).
      */
-    override fun download(label: String, bounds: GeoBounds, highDetail: Boolean): String? {
+    override fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean): String? {
         if (_state.value.progress != null) return T.offline.terrainAlreadyRunning
         val fineToo = highDetail && fineStorage
-        if (fineStorage) prefs.terrainHighDetail = highDetail
+        if (fineStorage && remember) prefs.terrainHighDetail = highDetail
         val cells = if (fineToo) {
             cellsOf(bounds).filter { (lat, lon) -> !hasFine(lat, lon) || !fileSystem.exists(file(lat, lon)) }
         } else {

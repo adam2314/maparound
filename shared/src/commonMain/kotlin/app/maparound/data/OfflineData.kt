@@ -139,8 +139,12 @@ interface TerrainData {
     fun missingCells(bounds: GeoBounds): List<Pair<Int, Int>>
     fun estimateBytes(cells: Int, highDetail: Boolean): Long
 
-    /** Starts downloading the missing tiles. Returns an error message, or null. */
-    fun download(label: String, bounds: GeoBounds, highDetail: Boolean): String?
+    /**
+     * Starts downloading the missing tiles. Returns an error message, or null. [remember]: the
+     * detail is the user's choice, kept for downloads nobody asked for ([autoHighDetail]); not for
+     * those.
+     */
+    fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean = true): String?
     fun cancel()
     fun deleteAll()
 
@@ -162,7 +166,7 @@ interface TerrainData {
         if (missing.size > AUTO_MAX_CELLS) {
             return T.offline.areaNeedsTiles(missing.size)
         }
-        return download(label, bounds, autoHighDetail)
+        return download(label, bounds, autoHighDetail, remember = false)
     }
 
     companion object {

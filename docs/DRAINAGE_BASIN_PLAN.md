@@ -255,7 +255,28 @@ Each step is useful on its own.
      "עד 996 מ׳", "מ־-18 מ׳".
    - **`MapScreen` on Android** (dexdump of the debug APK): 8,419 code units, under the 10,000
      where ART stops compiling it (8,288 on 2026-11-27); `Cards`: 4,607.
-4. **Downstream, and closed basins.**
+4. **Downstream, and closed basins: done (2026-12-01).**
+   - **Where the water goes** on the basin's card. It's followed at 90 m (standard tiles), in
+     windows 0.25° each way: each starts where the last one's path came within a tenth of its edge,
+     from the stream there that drains at least as much. Up to 300 km, or until a window needs more
+     than six tiles.
+   - **Where it ends**, said on the card, with the path on the map:
+     - **The sea:** a level surface at 0 m, or running out of data at 2 m or lower.
+     - **A lake:** a level surface of 3 km² or more, exactly one height. A metre's slack made
+       gentle slopes (1 m a cell) look like water, so there's none.
+     - **A closed basin:** into a filled pit 10 m deep and 1 km² or more, then down the ground as far
+       as it goes.
+     - **Where the elevation data ends**, or **on beyond** the cap.
+   - **Taps on water:** a tap on the sea says so; a tap on a lake shows the basin of the whole lake,
+     worked out with the lake as a sink (`FlowGrid.compute(…, sinks)`). Elsewhere lakes are flats
+     water crosses, as most do.
+   - **Automatic fetches don't change the saved detail.** `TerrainData.download(…, remember)` keeps
+     the user's choice for the dialog only, so the 90 m fetches no longer switch it to Standard (a
+     step 3 bug).
+   - **Real data:** from Darga and Teqoa the water runs about 10 km down to the Dead Sea's shore
+     and ends in its closed basin at −456 m. In Terrain Tiles the shore there is lower than the
+     lake's surface (−415 m, an older level), so it doesn't reach the lake's flat. The card says
+     "a closed basin at −456 m", which is true, rather than naming a lowest point it can't know.
 5. **Rain over the basin:** the forecast, then the radar.
 6. **Sharing the outline** as GeoJSON, GPX and KML.
 

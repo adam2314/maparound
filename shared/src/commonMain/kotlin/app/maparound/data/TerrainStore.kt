@@ -105,7 +105,7 @@ class TerrainStore(
         cells * if (highDetail) BYTES_1_ARCSEC else BYTES_3_ARCSEC
 
     /** Starts downloading the missing tiles for [bounds]. Returns an error message, or null. */
-    override fun download(label: String, bounds: GeoBounds, highDetail: Boolean): String? {
+    override fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean): String? {
         if (job?.isActive == true) return T.offline.terrainAlreadyRunning
         val cells = missingCells(bounds)
         if (cells.isEmpty()) return T.offline.terrainAlreadyInstalled(label)
@@ -117,7 +117,7 @@ class TerrainStore(
         if (free < needed + (64L shl 20)) return T.offline.notEnoughStorageUpTo(Fmt.fileSize(needed), Fmt.fileSize(free))
         if (prefs.wifiOnly.value && isMetered()) return T.offline.wifiOnlyOnMobileData
 
-        prefs.terrainHighDetail = highDetail
+        if (remember) prefs.terrainHighDetail = highDetail
         job = scope.launch {
             val done = atomic(0)
             val failed = atomic(0)

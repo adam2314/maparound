@@ -98,6 +98,30 @@ class DrainageRealDemTest {
         }
     }
 
+    /**
+     * From Darga's and Teqoa's gauges the water runs down into the Dead Sea's closed basin. In this
+     * data the shore is lower than the lake's surface (an older level), so it ends in a hollow of
+     * the shore: a closed basin, far below sea level.
+     */
+    @Test
+    fun deadSeaDownstream() = runBlocking {
+        assumeTrue(dir != null && File(dir, "N31E035.hgt").exists())
+        val dem = DemIndex(dir!!.path)
+        for ((name, at, km2) in listOf(
+            Triple("Darga", GeoPoint(31.59750, 35.36639), 73.0),
+            Triple("Teqoa", GeoPoint(31.58389, 35.35778), 140.0),
+        )) {
+            val grid = DemGrid.read(dem, Drainage.firstWindow(at, 0.25), 1200)
+            val flow = FlowGrid.compute(grid)
+            val start = flow.snapByArea(at, Drainage.SNAP_M, km2 * 1e6 * 0.9)
+            val way = flow.follow(start, margin = minOf(grid.rows, grid.cols) / 10)
+            val end = way.cells.last()
+            println("$name: ${way.end} at ${way.endHeightM} m after ${"%.1f".format(way.lengthM / 1000)} km, at ${grid.lat(end / grid.cols)}, ${grid.lon(end % grid.cols)}")
+            assertTrue((way.end == FlowEnd.LAKE || way.end == FlowEnd.CLOSED) && way.endHeightM < -390, "$name ends in the Dead Sea's basin")
+            assertTrue(way.lengthM < 20_000, "$name: down to the shore, not along it")
+        }
+    }
+
     /** Every stream crossing −16 to −22 m west of the Dead Sea with a basin of 40 to 250 km², for a look. */
     @Test
     fun deadSeaStreams() = runBlocking {
