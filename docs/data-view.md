@@ -488,6 +488,8 @@ time zones' clocks), the rain radar's past two hours as an animation, Israel's o
 stations and radar (the Israel Meteorological Service gives a token on request), planes and boats
 through a small relay, and Windy's live webcams once there's a key. Licences vary here: the main world protected-areas database restricts
 commercial use, for example. Check each one before using it.
+- **Drainage basins:** tap a stream bed to see the land that drains to it, with the rain over it,
+  worked out from the elevation data. Plan: [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
 **6. Android and iPhone.** The code is shared; provide `StatsData` on each.
 

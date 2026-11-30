@@ -25,6 +25,9 @@ class HgtTile(path: String, val south: Int, val west: Int) {
 
     private fun raw(row: Int, col: Int): Int = heights.shortBE(2L * (row * size + col)).toInt()
 
+    /** The height at a sample (row 0 = north), as stored: whole metres, or [VOID]. */
+    fun sample(row: Int, col: Int): Int = raw(row, col)
+
     /** Bilinearly interpolated height in metres, or NaN over data voids. */
     fun elevation(lat: Double, lon: Double): Float {
         val n = size - 1
@@ -126,6 +129,12 @@ class DemIndex(val dir: String) {
         val k = key(floor(lat).toInt(), floor(lon).toInt())
         val tile = open[k] ?: load(k) ?: return Float.NaN
         return tile.elevation(lat, lon)
+    }
+
+    /** The tile whose south-west corner is at [lat], [lon], or null when there's none. */
+    fun tile(lat: Int, lon: Int): HgtTile? {
+        val k = key(lat, lon)
+        return open[k] ?: load(k)
     }
 
     private fun load(k: Long): HgtTile? {

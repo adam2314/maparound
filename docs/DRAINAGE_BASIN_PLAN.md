@@ -1,0 +1,334 @@
+# Drainage basins in the data view (plan)
+
+Status (2026-11-30): step 1, the engine, is built and tested (see [Steps](#steps)); nothing shows
+in the app yet. For the web app only, like the rest of the data view ([data-view.md](data-view.md));
+the engine is common code.
+
+## Goal
+
+Tap a stream bed and see its **drainage basin**: all the ground whose rain runs to that point,
+outlined on the map, with its area, its highest point, its longest stream, and the rain falling and
+forecast over it. Then follow the water **downstream**, to the sea or to the lake or salt flat it
+ends in.
+
+Why it fits MapAround: in the desert a dry stream bed floods from rain that fell far upstream,
+often out of sight and under a clear sky where you stand. *How big is the land above me, and is it
+raining there?* is the question to ask in a wadi. The basin is also simply a good way to read the
+land: which valleys join, and where the divides run.
+
+## Choices (proposed)
+
+- **Worked out in the browser, from the elevation data the app already has**: Terrain Tiles, the
+  1° tiles the map tools fetch. No new source and nothing bundled; it works anywhere in the world,
+  and offline once the tiles are kept.
+- **No ready-made basins for now.** The usual world dataset, HydroSHEDS' HydroBASINS v1, is under
+  WWF's licence agreement (Appendix A of the HydroSHEDS technical documentation, v1.4). It allows
+  distribution only inside derivative works, to end users under an agreement "for such party's use
+  and not for redistribution". Licensees must "protect against unauthorized copying", and WWF can
+  end the licence "in the sole discretion of WWF". That doesn't fit a GPL app whose data anyone can
+  read. [Later, maybe](#later-maybe) lists sources to check.
+- **No flood timing.** The app won't say "the water reaches you in two hours". The usual formulas
+  (Kirpich's and the like) are fitted to particular regions, and a wrong time in a stream bed is
+  dangerous. The app shows the basin and the rain over it; warnings stay with the authorities.
+
+## Decided (2026-11-30)
+
+- **A Land branch in the explorer** (שטח), with each layer its own: Drainage basins now, and
+  later Slope and Aspect. Basins is a check box (it goes over the others). Slope and Aspect would
+  each be a round button, one at a time, since both colour the same ground.
+- **Rain over the basin comes after the basin and downstream** (step 5). No rush.
+- **30 m in the web app** (step 2): it keeps the 1″ tiles it already downloads. See
+  [30 m in the web app](#30-m-in-the-web-app).
+
+## What there is to build on
+
+- **Elevation:** `terrain/DemIndex.kt` (`DemIndex`, `HgtTile`) reads 1° `.hgt` tiles. The web app
+  keeps them at 3″ (`WebTerrain.kt`): 1201 × 1201 samples, about 93 m north–south and 79 m east–west
+  in Israel, so about 136 cells to the km². A tile is about 12 MB to download and 2.9 MB kept.
+- **Fetching:** `TerrainData.ensure` gets up to six missing tiles without asking, with progress.
+  `ToolsSession` shows how a tool waits for them and tries again (`fetchTerrain`, `triedCells`).
+  The web app sets `ToolsSession.terrainSource` and `terrainData` (`WebApp.kt`).
+- **A tool over the elevation, end to end:** the viewshed (`tools/Sight.kt`,
+  `ToolsSession.compute`, drawn through `MapStyle` and `TileService`).
+- **Taps in the data view:** the weather map's tap sets `dataSelected` to a key holding the position
+  (`MapScreen`'s `onTap`). The key also goes into the page's address (`sel=`, `MapAddress.kt`).
+- **Rain:** Open-Meteo for many points in one request (`stats/Weather.kt`), RainViewer's radar
+  (`RainRadar`), and the GFS pictures (`stats/WeatherMap.kt`).
+
+## How it works
+
+### The grid
+
+`DemGrid` holds the heights of a rectangle. They're read from the tiles one sample at a time, with
+no interpolation, in rows from north to south. Neighbouring tiles share their edge row and column;
+each is read once. Each row's cells are a little narrower than the row south of it (by the cosine of
+the latitude), and areas and lengths take that into account. Voids, and tiles that aren't there
+(the open sea: Terrain Tiles has none), are *no data*. The sea inside a tile is flattened to 0 m
+when the tile is kept (`HgtProcessor`), except in the tiles that keep heights below sea level (the
+Dead Sea's, Death Valley's…).
+
+### Where each cell drains: Priority-Flood
+
+One pass gives every cell a direction toward one of its eight neighbours (D8), with pits and flats
+handled. This is Priority-Flood (Barnes, Lehman & Mulla, *Computers & Geosciences*, 2014):
+1. The window's edge cells, and cells next to no data, go into a queue by height. They're the
+   outlets.
+2. Take out the lowest cell. Each neighbour not yet reached drains to it, and goes into the queue at
+   its own height, or at the taken cell's height if its own is lower. That fills a pit up to its
+   spill point.
+3. Repeat until every cell has been reached, recording the order in which they're taken.
+4. Wherever the filled ground falls away, the cell drains down its steepest slope instead (a
+   diagonal step counts √2 cells). Only pits and flats keep the flood's direction.
+
+The heights are whole metres, so the queue can be one first-in, first-out queue per metre: about
+9,300 of them, from the Dead Sea to Everest. That makes the pass linear in the number of cells, and
+water crosses a flat toward the place it leaves it. The order taken runs from downstream to
+upstream, and the next steps use it. The lists the queue is made of are that order once the flood
+is done, so it costs no array of its own.
+
+### Upstream area, and where the tap lands
+
+Each cell's upstream area comes from going through the order backwards: each cell adds its area to
+the cell it drains to. A tap rarely lands exactly on the stream line in the data. So the outlet
+snaps to the **nearest** cell within 150 m (at least 2½ cells) that drains at least a fifth of what
+the biggest stream within reach drains, and the map shows where it went. Tapping the stream itself
+leaves it there, rather than sliding it down to where more water has gathered: past a tributary's
+mouth, that would add the tributary. On a slope (upstream area under about 0.05 km²), the card
+says so: the basin there is only the slope above.
+
+### The basin
+
+From the outlet, walk upstream: each neighbour that drains into a basin cell joins the basin. The
+result is a mask of cells.
+
+### Is it whole?
+
+The window starts 0.2° north to south around the tap, and as far east to west: about 22 × 22 km,
+600,000 cells at 30 m in Israel (67,000 at 90 m). If the basin comes within 4 cells of the window's edge (or 1 % of its size),
+or touches a tile that didn't come, the edge may have cut it. Then the window doubles toward those
+sides, the missing tiles are fetched, and it runs again.
+
+The margin also covers a subtler case. The window's edge is a false outlet, so a pit near it whose
+real spill runs into the basin may drain out through the edge instead.
+
+The cap is about 4 million cells: about 0.55° square at 30 m, 1.6° at 90 m. Past six tiles, the
+panel offers to get the rest and shows their size, as the map tools do. At the cap the card says
+"at least N km²", and the cut edge is drawn dashed.
+
+### Figures
+
+- **Area**, from the cells' areas, row by row.
+- **The outlet's height, the highest point** (with **Pin it**), and the difference between them.
+- **The longest flow path.** Going through the order forwards gives each cell's distance to the
+  outlet along its directions: √2 cells for a diagonal step, and east–west steps scaled by latitude.
+  The farthest cell's path is drawn.
+- **Average slope**, from each cell's neighbours.
+- **How much of the basin has no data:** voids, or tiles that didn't come.
+
+### Drawing
+
+- **The outline** follows the cells' edges: every ring, including holes. It's simplified
+  (Douglas–Peucker, to half a cell) so it doesn't look like stairs, then drawn as a GeoJSON polygon.
+- **The streams inside** are the cells whose upstream area is over a threshold: about 0.5 km², more
+  for big basins. They're joined into lines between junctions, and drawn wider downstream (by the
+  log of the upstream area). They come from the elevation data, so they can sit a cell away from the
+  map's own streams, which stay as they are.
+- **The outlet, the highest point and the longest flow path.**
+
+### Downstream: where the water goes
+
+From the outlet, follow the directions. Near the window's edge, start a new window centred on the
+path's end, and carry on. The path ends in one of three places:
+- **At the sea:** 0 m in a tile that flattens the sea, or no data where there's no tile. In the
+  tiles that keep heights below sea level, the sea floor goes on down: the path needs to know the
+  coast there (the installed maps' sea mask, or the sea's flat surface).
+- **In a closed basin.** The pass keeps each cell's filled level. A filled pit that is deep and wide
+  (say, over 5 m deep and over 1 km²) is real: a lake, a playa, the Dead Sea. The path stops at its
+  lowest point. Shallower fills come from noise in the data, bridges and road embankments, and the
+  water goes on over them.
+- **At the cap** (say 300 km, or six tiles fetched without asking): "and on…".
+
+A tap inside such a closed basin gives the basin of the whole depression: everything that drains
+into it.
+
+### Rain over the basin
+
+- **Forecast:** Open-Meteo's hourly precipitation for up to nine points spread over the basin, in
+  one request as the weather points are: the past day and the next two. The card shows the past 24
+  hours and the next 48, hour by hour: the basin's average and its wettest point, and when the most
+  falls.
+- **Now:** RainViewer's newest radar picture over the basin, read in the browser. The map already
+  draws these pictures with WebGL, so the browser may read them. The card shows the share of the
+  basin under rain, and how hard it's raining. The pictures go to zoom 7 only: about 1 km a pixel in
+  Israel. That's enough for a basin of tens of km², and coarse for a small one. The pictures are
+  coloured. Check whether RainViewer still serves its dBZ scheme; otherwise map the colours back to
+  rain rates.
+- **The note under it, always:** "Floods come from rain upstream, even under a clear sky. This is a
+  guide, not a warning: follow the official flash-flood warnings, and keep out of stream beds when
+  rain is forecast over the basin." In Hebrew too.
+
+### Speed and memory
+
+Kotlin/Wasm runs on the page's one thread. So the passes are suspending functions that yield
+every 65,536 cells, and the map keeps moving; a new tap cancels the work. A cell costs 13 bytes
+while the flood runs (height 2, direction 1, filled level 2, the queue's link 4, upstream area 4)
+and 9 after: about 52 MB at the cap. Each window's arrays are dropped when the next one starts.
+
+Measured on the JVM (step 1's tests, 30 m): 160–450 ms for basins of 100–300 km², 0.6–2 s for
+600 km² with three or four windows, the last one near the cap. The browser will be slower: check
+in step 3. Windows end up about five times the basin's cells, since each growth doubles them; a
+smaller growth would mean more windows. To look at if the browser is slow.
+
+### Accuracy
+
+- **Small basins.** At 90 m, a basin under about 1 km² (some 136 cells) is rough; at 30 m, under
+  about 0.1 km².
+- **Near a confluence.** At 90 m, a point within a cell of a tributary's mouth can't be told from
+  the other stream: West Fork Oak Creek's gauge came out as Oak Creek's, three times too big. At
+  30 m it was right.
+- **Flat land** (the coastal plain, the Arava's floor). Channels, roads and culverts the elevation
+  data doesn't see decide where the water goes.
+- **Towns.** The data shows roofs, not the drains under the streets.
+
+The card marks a basin "rough" when it's under that size or has an average slope under about 1°.
+
+## In the data view
+
+- **The explorer:** a new branch, **Land**, with **Drainage basins** as its first layer. It's a
+  check box, since it goes over the other layers. Its search words: basin, watershed, catchment, drainage, divide,
+  flood, wadi, stream, אגן ניקוז, אגן היקוות, קו פרשת מים, נחל, ואדי, שיטפון.
+- **Tapping:** while the layer is on, a tap on the map works out the basin there, unless it's on
+  another data feature. It comes before the weather map's tap. The panel says what to do ("Tap a
+  stream bed to see the area that drains to it"), and shows progress (terrain *n* of *m*, then
+  "Working it out").
+- **The address:** the key is `data:b:<lat>,<lon>` in `dataSelected`, so it goes into the page's
+  address (`sel=b:31.4567,35.3456`). A shared link opens the same basin.
+- **The card:**
+  - area, in the units chosen in Settings → Units & formats
+  - the outlet's height, the highest point (**Pin it**) and the relief
+  - the longest flow path and the average slope
+  - **Where the water goes**, **Rain over the basin**, **Share** and **Clear**
+  - **Share** sends the outline as GeoJSON, GPX or KML, through the app's sharing.
+- **Credits:** "terrain: Mapzen, AWS Terrain Tiles" while the layer is on; Open-Meteo's and
+  RainViewer's when rain is shown.
+
+## Where the code goes
+
+| Part | Where | What |
+|---|---|---|
+| Grid | `shared/.../terrain/DemGrid.kt` (built) | The heights of a rectangle from `DemIndex`'s tiles, one sample at a time (`DemIndex.tile`, `HgtTile.sample`); `DemGrid.from` makes one from a function, for tests. |
+| Engine | `shared/.../tools/Drainage.kt` (built) | Plain Kotlin like `Sight.kt`. `FlowGrid`: Priority-Flood, upstream areas, `snap`, `pathFrom`, `basin`. `Basin`: the figures, the outline, the streams. `Drainage`: the growing window (`firstWindow`, `grow`, `delineate`). `GridLines`: tracing and simplifying. |
+| Session | `shared/.../stats/Basins.kt` (new) | The tapped basin: the growing window, getting the terrain (through `ToolsSession.terrainSource` and `terrainData`), working in slices, cancelling, the GeoJSON. |
+| Rain | `shared/.../stats/Weather.kt` | Open-Meteo's hourly precipitation for a set of points. `RainRadar`'s picture read over a mask, through a small browser helper that `WebApp.kt` hands in. |
+| Map | `MapStyle.overlayLayers` | The source `data-basin`: the fill, the outline (dashed where cut), the streams, the outlet and the highest point, the paths. Tapped through `tap-basin`. |
+| Screen | `ui/DataBasinUi.kt` (new), `ui/DataViewUi.kt` | The card and the panel's notes; the Land branch and `DataLayers.basins`. Only the tap's line goes into `MapScreen.kt`, which has to stay small for Android's verifier. |
+| Texts | `i18n/BasinTexts.kt` (new) | English and Hebrew. |
+| Web | `WebApp.kt` | Offers the layer (it has the terrain already). |
+
+## Steps
+
+Each step is useful on its own.
+
+1. **The engine, with no screen: done (2026-11-30).** `DemGrid`, `Drainage.kt` and their tests.
+   Against published areas, at 30 m (see [Tests](#tests)): six USGS gauges with exact positions
+   within 0.0–1.3 %, except West Fork Oak Creek (+7.8 %); two with rough positions within 1 %; and
+   the Dead Sea's Darga and Teqoa within 3 %, their tops within 8 m. Compiles for the web app.
+   Downstream's end (sea, closed basins) waits for step 4.
+2. **30 m in the web app.** See [below](#30-m-in-the-web-app).
+3. **The basin in the data view.** The branch, the tap, the growing window, the outline, the
+   streams, the card, the address, the texts, and the section in `data-view.md`. Done when it's
+   checked in headless Chrome, in English and Hebrew.
+4. **Downstream, and closed basins.**
+5. **Rain over the basin:** the forecast, then the radar.
+6. **Sharing the outline** as GeoJSON, GPX and KML.
+
+## Tests
+
+- **Made-up grids** (`commonTest`: `DrainageTest.kt`, 11 tests; `terrain/DemGridTest.kt`, 2):
+  - a tilted plane
+  - a valley, where a point's basin is everything above it, with its longest flow path and its
+    one stream
+  - a pit, which drains over its lowest rim
+  - a flat: every cell is reached, and it drains toward its exit
+  - two valleys with a ridge between them: the basin stops at the ridge
+  - no data (the sea) as an outlet
+  - the window grows until the basin is whole, and stops short at a cap, saying so
+  - a tap beside a stream snaps onto it, and one on it stays put
+  - areas by latitude: a cell at 60° covers half as much as one at the equator
+  - tracing outlines: a square, an L, a ring with a hole, cells touching at a corner
+  - simplifying lines and rings
+  - reading tiles: across two tiles' shared edge, a missing tile, a finer grid than the tiles'
+  - still to come (step 4): the downstream path ends at the sea, and in a closed basin
+- **Real data** (`androidUnitTest`: `DrainageRealDemTest.kt`, run with `DRAINAGE_DEM=<folder>`
+  holding Terrain Tiles' 1″ `N34W112`, `N35W112` and `N31E035`):
+  - USGS stream gauges in Arizona's Verde basin, their positions and drainage areas from the USGS
+    site service. At 30 m the worst is +7.8 % (the test holds it to 10 %):
+
+    | Gauge | Published | 30 m | 90 m |
+    |---|---|---|---|
+    | Oak Creek near Sedona | 603.5 km² | 611.4 | 611.9 |
+    | Oak Creek below Grasshopper Point | 575.0 | 575.8 | 576.3 |
+    | Oak Creek at Slide Rock | 369.6 | 369.7 | 371.3 |
+    | West Fork Oak Creek | 110.9 | 119.4 | 345.7 (Oak Creek's) |
+    | Ellison Creek near Payson | 106.2 | 106.0 | 106.1 |
+    | East Verde River at Flowing Springs | 336.7 | 335.7 | 336.3 |
+    | Wet Beaver Creek (position ±30″) | 287.5 | 286.0 | 285.3 |
+    | West Clear Creek (position ±30″) | 624.2 | 628.4 | 630.6 |
+
+  - The Dead Sea's Darga (73 km², −19 to 813 m) and Teqoa (140 km², −20 to 992 m), gauged
+    side by side (Belachsen et al., *HESS* 21, 5165, 2017, table 1). The paper doesn't give the
+    gauges' places. Of the streams that cross those heights, two side by side come out at 75.0 km²
+    (to 821 m) and 139.6 km² (to 996 m). The test holds those places to the published figures.
+- **In the browser** (headless Chrome, as the other web checks): turn the layer on and tap a wadi.
+  Check the time and memory for the first window and at the cap, and that the map keeps moving
+  while it works.
+
+## Docs, once built
+
+- `data-view.md`: a section on what it shows, a row in the sources table ("computed in the browser
+  from the elevation data"), and the parts in the code table.
+- `privacy.md`: Open-Meteo gets the positions of points in the basin when rain over it is shown.
+- `CHANGELOG.md`.
+
+## Later, maybe
+
+- **Ready-made world basins,** for the big rivers past the cap. Only from an open source. Sources to
+  check:
+  - HydroSHEDS v2, said to be CC BY 4.0; its basins were in beta.
+  - MERIT Hydro under its ODbL option. Its authors ask that the data not be redistributed as it is,
+    so it would have to be basins derived from it, after asking them.
+  - MapAround's own, made by the pipeline from Terrain Tiles. GitHub's free machines limit how much
+    that can cover.
+- **Israel's drainage authorities' boundaries,** if data.gov.il has them under an open licence.
+- **On phones.** The engine is common code, so a "Drainage basin" map tool beside the viewshed would
+  only need its screen. Not planned: the data view is web-only for now.
+- **Divides on screen:** the view coloured by its basins above a chosen size.
+
+## 30 m in the web app
+
+Decided 2026-11-30; step 2. The web app works at 90 m today. `WebTerrain` already downloads each
+tile at 1″ (30 m, about 12 MB gzipped), then keeps only every third height in each direction: a
+ninth of them. Keeping all of them:
+
+- **Download:** none extra.
+- **Storage:** about 25 MB a tile in the browser instead of 2.9 MB.
+- **Area:** nine times the cells for the same ground. At the same cap (4 million cells), a basin
+  can be about 3,300 km² instead of 29,000 km² in Israel.
+- **Gains:** small side wadis, and points near a confluence, come out right (the West Fork test
+  above). Line of sight and the viewshed in the web app get sharper too, as on phones with high
+  detail.
+
+How:
+- `WebTerrain` keeps 1″, with the setting phones have (Offline maps → Terrain: High detail or
+  Standard), High detail by default in the web app. Tiles kept at 3″ stay until deleted. `DemIndex`
+  already reads both; the tools sample as finely as the finest tile.
+- The basin works at 30 m up to its cap, then at 90 m (`DemGrid.read` at 1200 takes every third
+  sample) for basins bigger than that. The 90 m windows keep the 30 m outlet: the cell there that
+  drains at least what the 30 m basin did, nearest to it. That way a big river's basin doesn't
+  jump to a tributary or the other way.
+- Check the browser's storage quota with a few 25 MB tiles, and memory while `DemGrid.read` copies
+  a window out of them.
+
+The other way would have been the 3D view's Terrarium image tiles at zoom 12, about 33 m a pixel
+in Israel (`three/Relief.kt` decodes them): small downloads for just the window, but online only,
+and a second source of heights to keep consistent.
