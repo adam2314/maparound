@@ -6,6 +6,7 @@ import app.maparound.data.Prefs
 import app.maparound.data.TerrainData
 import app.maparound.data.TerrainState
 import app.maparound.i18n.T
+import app.maparound.stats.BasinTerrain
 import app.maparound.shared.fileSystem
 import app.maparound.shared.toByteArray
 import app.maparound.terrain.DemGrid
@@ -86,7 +87,12 @@ class WebTerrain(
     private val prefs: Prefs,
     keepFine: Boolean,
     private val source: () -> String?,
-) : TerrainData {
+) : TerrainData, BasinTerrain {
+    override val data: TerrainData get() = this
+    override val fine: Boolean get() = fineStorage
+    override fun missingFine(bounds: GeoBounds) = missingFineCells(bounds)
+    override suspend fun read(bounds: GeoBounds, perDegree: Int) = readGrid(bounds, perDegree)
+
     private val dir = demDir.toPath()
     private val _state = MutableStateFlow(TerrainState())
     override val state: StateFlow<TerrainState> = _state.asStateFlow()
@@ -96,7 +102,7 @@ class WebTerrain(
     private var fineStorage = keepFine && demAvailable()
 
     /** The 1″ tiles kept in the browser's file storage: file name → bytes. */
-    private val fine = HashMap<String, Long>()
+    private val fineTiles = HashMap<String, Long>()
 
     /** Called when the files changed (a download, a deletion), before [state] says so. */
     var onFilesChanged: (() -> Unit)? = null
@@ -111,7 +117,7 @@ class WebTerrain(
                 } else {
                     for (line in listed.lineSequence()) {
                         val (name, size) = line.split('\t').takeIf { it.size == 2 } ?: continue
-                        fine[name] = size.toLongOrNull() ?: continue
+                        fineTiles[name] = size.toLongOrNull() ?: continue
                     }
                 }
                 refresh()
@@ -122,8 +128,8 @@ class WebTerrain(
     private fun refresh() {
         onFilesChanged?.invoke()
         val files = fileSystem.list(dir).filter { DemIndex.parseName(it.name) != null }
-        val names = files.map { it.name }.toSet() + fine.keys
-        val bytes = files.sumOf { fileSystem.metadataOrNull(it)?.size ?: 0L } + fine.values.sum()
+        val names = files.map { it.name }.toSet() + fineTiles.keys
+        val bytes = files.sumOf { fileSystem.metadataOrNull(it)?.size ?: 0L } + fineTiles.values.sum()
         _state.update { s -> s.copy(tiles = names.size, bytes = bytes, version = s.version + 1) }
     }
 
@@ -131,7 +137,7 @@ class WebTerrain(
     private fun file(lat: Int, lon: Int) = dir / nameOf(lat, lon)
 
     /** Whether the cell's 1″ heights are kept. */
-    fun hasFine(lat: Int, lon: Int): Boolean = nameOf(lat, lon) in fine
+    fun hasFine(lat: Int, lon: Int): Boolean = nameOf(lat, lon) in fineTiles
 
     override fun cellsFor(bounds: GeoBounds) = cellsOf(bounds)
     override fun missingCells(bounds: GeoBounds) = cellsOf(bounds).filterNot { (lat, lon) -> fileSystem.exists(file(lat, lon)) }
@@ -191,7 +197,7 @@ class WebTerrain(
                     demWrite(name, full, HgtProcessor.keepsNegativeHeights(lat, lon)) { written ->
                         // Not kept (no room in the browser's storage?): the 3″ tile still is, and
                         // no more 1″ tiles are fetched this visit.
-                        if (written) fine[name] = KEPT_1_BYTES else fineStorage = false
+                        if (written) fineTiles[name] = KEPT_1_BYTES else fineStorage = false
                         if (id == run) next(i + 1)
                     }
                 } else {
@@ -217,7 +223,7 @@ class WebTerrain(
         val blocks = HashMap<Long, HeightTile>()
         for (span in DemGrid.spans(bounds, perDegree, HgtProcessor.SIZE_1_ARCSEC)) {
             val name = nameOf(span.lat, span.lon)
-            if (name !in fine) continue
+            if (name !in fineTiles) continue
             val bytes = suspendCoroutine { cont ->
                 demReadBlock(name, span.size, span.rowFrom, span.rows, span.colFrom, span.cols, span.step) { cont.resume(it?.toByteArray()) }
             }
@@ -237,7 +243,7 @@ class WebTerrain(
     override fun deleteAll() {
         cancel()
         fileSystem.list(dir).forEach { fileSystem.delete(it, mustExist = false) }
-        fine.clear()
+        fineTiles.clear()
         refresh()
         if (fineStorage) demClear { refresh() }
     }

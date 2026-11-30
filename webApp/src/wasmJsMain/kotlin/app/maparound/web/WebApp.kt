@@ -99,6 +99,12 @@ class WebApp(
     )
     val searcher = WebSearcher(places, maps)
 
+    /**
+     * Elevation data, fetched as it's needed: 3″ for line of sight, the viewshed, contours and
+     * hill shading; 1″ too, kept in the browser's file storage, for drainage basins.
+     */
+    val terrain = WebTerrain(demDir, prefs, keepFine = !embedded) { prefs.elevationSource.value }
+
     /** The data view's data: the countries' outlines are the app's own file, the figures downloaded and kept. */
     val stats = app.maparound.stats.StatsData(
         "${WebFiles.ROOT}/stats",
@@ -109,12 +115,9 @@ class WebApp(
         // How MapAround's maps stand: its list of maps (the user's address first, Settings → Sources) on the regions' outlines.
         mapList = { MapAroundCatalog(useMapsforge = false).fetchText() },
         regionOutlines = { app.maparound.shared.net.httpGetAsync("${base}regions.bin", 60_000) },
+        // Drainage basins: worked out from the elevation data, 30 m where the browser keeps it.
+        basinTerrain = terrain,
     )
-    /**
-     * Elevation data, fetched as it's needed: 3″ for line of sight, the viewshed, contours and
-     * hill shading; 1″ too, kept in the browser's file storage, for drainage basins.
-     */
-    val terrain = WebTerrain(demDir, prefs, keepFine = !embedded) { prefs.elevationSource.value }
 
     val offline = OfflineData(
         maps = maps,

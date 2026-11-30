@@ -347,6 +347,54 @@ class MapStyle(
                 "circle-stroke-width" to 0.8,
             ))
         },
+        // A tapped drainage basin (app.maparound.stats.Basins.geoJson): a faint fill, its edge (dashed
+        // where the window cut it), its streams widening downstream, its longest flow path, its
+        // outlet and its highest point. Not tappable: a tap in it works out the basin there.
+        layer("data-basin-fill", "fill") {
+            put("source", DATA_BASIN)
+            put("filter", eq("role", "basin"))
+            put("paint", obj("fill-color" to "#1565C0", "fill-opacity" to 0.14))
+        },
+        layer("data-basin-edge", "line") {
+            put("source", DATA_BASIN)
+            put("filter", arr("all", eq("role", "basin"), arr("!=", arr("get", "cut"), true)))
+            put("layout", ROUND)
+            put("paint", obj("line-color" to "#0D47A1", "line-width" to arr("interpolate", arr("linear"), arr("zoom"), 8, 1.6, 14, 2.6)))
+        },
+        layer("data-basin-edge-cut", "line") {
+            put("source", DATA_BASIN)
+            put("filter", arr("all", eq("role", "basin"), arr("==", arr("get", "cut"), true)))
+            put("paint", obj(
+                "line-color" to "#0D47A1",
+                "line-width" to arr("interpolate", arr("linear"), arr("zoom"), 8, 1.6, 14, 2.6),
+                "line-dasharray" to arr(3, 2),
+            ))
+        },
+        layer("data-basin-streams", "line") {
+            put("source", DATA_BASIN)
+            put("filter", eq("role", "stream"))
+            put("layout", ROUND)
+            put("paint", obj(
+                "line-color" to "#1E88E5",
+                "line-width" to arr("interpolate", arr("linear"), arr("get", "w"), -0.3, 0.8, 1, 1.8, 2, 3.0, 3, 4.5),
+                "line-opacity" to 0.9,
+            ))
+        },
+        layer("data-basin-longest", "line") {
+            put("source", DATA_BASIN)
+            put("filter", eq("role", "longest"))
+            put("paint", obj("line-color" to "#E65100", "line-width" to 1.6, "line-dasharray" to arr(1, 1.5), "line-opacity" to 0.9))
+        },
+        layer("data-basin-points", "circle") {
+            put("source", DATA_BASIN)
+            put("filter", arr("in", arr("get", "role"), arr("literal", arr("outlet", "top"))))
+            put("paint", obj(
+                "circle-color" to arr("match", arr("get", "role"), "outlet", "#0D47A1", "#6D4C41"),
+                "circle-radius" to 6,
+                "circle-stroke-color" to "#FFFFFF",
+                "circle-stroke-width" to 2,
+            ))
+        },
         // Buses where they are now: a dot, and the line's number closer in.
         layer("${TAP_PREFIX}data-buses", "circle") {
             put("source", DATA_BUSES)
@@ -703,12 +751,15 @@ class MapStyle(
         const val DATA_WEATHER = "mr-data-weather"
         const val DATA_CAMERAS = "mr-data-cameras"
 
+        /** The data view's tapped drainage basin ([app.maparound.stats.Basins.geoJson]). */
+        const val DATA_BASIN = "mr-data-basin"
+
         /** The data view's tapped country, drawn over the others ([app.maparound.stats.StatsLayers.selection]). */
         const val DATA_SELECTED = "mr-data-selected"
 
         /** A data view raster's source and layer. */
         fun dataRasterId(src: OnlineSource) = "mr-data-raster-${src.id}"
-        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, GRID, TRACKS, RECORDING, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
+        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, GRID, TRACKS, RECORDING, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
 
         /** Colour around the maps (no data). */
         const val OUTSIDE = "#EDEADA"

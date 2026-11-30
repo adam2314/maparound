@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.LaunchedEffect
@@ -133,6 +134,8 @@ data class DataLayers(
     val cameras: Boolean = false,
     /** How MapAround's maps stand, region by region, colour the world (instead of a figure or the time zones). */
     val mapBuilds: Boolean = false,
+    /** A tap on the map shows the drainage basin there. */
+    val basins: Boolean = false,
 ) {
     /**
      * One of the layers over the map (the weather, photos, buses) turned on: the colours under it
@@ -178,6 +181,7 @@ data class DataOffers(
     val buses: Boolean = false,
     val cameras: Boolean = false,
     val mapBuilds: Boolean = false,
+    val basins: Boolean = false,
 )
 
 /**
@@ -217,6 +221,12 @@ private fun branches(layers: DataLayers, offers: DataOffers, onPick: (DataLayers
         if (offers.timeZones) add(Branch("time", s.time, Icons.Filled.Schedule, listOf(
             Leaf(s.timeZones, s.timeZonesSource, layers.timeZones, true, s.timeZonesKeywords) {
                 onPick(if (layers.timeZones) layers.copy(timeZones = false) else layers.copy(timeZones = true, country = null, mapBuilds = false))
+            },
+        )))
+        // The land itself: drainage basins (slope and aspect later), each a layer of its own.
+        if (offers.basins) add(Branch("land", s.land, Icons.Filled.Terrain, listOf(
+            Leaf(s.drainageBasins, s.basinsSource, layers.basins, false, s.basinsKeywords) {
+                onPick(if (layers.basins) layers.copy(basins = false) else layers.withOverlay { copy(basins = true) })
             },
         )))
         if (offers.mapBuilds) add(Branch("maparound", s.mapAround, Icons.Filled.Map, listOf(
@@ -337,6 +347,7 @@ fun dataOffers(stats: app.maparound.stats.StatsData): DataOffers = DataOffers(
     cameras = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.CAMERAS),
     weatherMaps = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.WEATHER_MAPS),
     mapBuilds = stats.hasMapBuilds,
+    basins = stats.basinTerrain != null,
 )
 
 /**

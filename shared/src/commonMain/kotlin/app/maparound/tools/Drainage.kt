@@ -137,6 +137,34 @@ class FlowGrid private constructor(
         return best
     }
 
+    /**
+     * The cell nearest [p], within [radiusM] (at least two and a half cells), that drains at least
+     * [minM2]: where a basin worked out on finer data goes on, on coarser data, without jumping to
+     * a tributary's stream or from it. Else [snap].
+     */
+    fun snapByArea(p: GeoPoint, radiusM: Double, minM2: Double): Int {
+        val r0 = grid.rowOf(p.lat)
+        val c0 = grid.colOf(p.lon)
+        val ch = grid.cellHeightM
+        val cw = grid.cellWidthM(r0.coerceIn(0, rows - 1))
+        val radius = max(radiusM, 2.5 * max(ch, cw))
+        val pd = grid.perDegree
+        var best = -1
+        var bestD = Double.MAX_VALUE
+        for (r in max(0, r0 - ceil(radius / ch).toInt())..min(rows - 1, r0 + ceil(radius / ch).toInt())) {
+            for (c in max(0, c0 - ceil(radius / cw).toInt())..min(cols - 1, c0 + ceil(radius / cw).toInt())) {
+                val i = r * cols + c
+                if (!hasData(i) || upstream[i] < minM2) continue
+                val d = hypot((p.lat - grid.lat(r)) * pd * ch, (grid.lon(c) - p.lon) * pd * cw)
+                if (d <= radius && d < bestD) {
+                    best = i
+                    bestD = d
+                }
+            }
+        }
+        return if (best >= 0) best else snap(p, radiusM)
+    }
+
     /** The cells water from [i] passes on its way off the grid, [i] first. */
     fun pathFrom(i: Int): IntArray {
         val out = IntList()

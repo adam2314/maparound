@@ -638,6 +638,8 @@ fun MapScreen(
     val dataOverlay = gpsTraces?.takeIf { dataView && dataLayers.gpsTraces }
     // The live layers: the rain radar, the weather at points, street photos, buses.
     val live = rememberLiveLayers(controller, stats, dataView, dataLayers)
+    // The tapped drainage basin, worked out and drawn while it's selected (DataBasinUi.kt).
+    val basin = rememberBasin(controller, stats, dataSelected?.takeIf { dataView && dataLayers.basins })
     val radarSource = live.radar?.takeIf { dataView && dataLayers.rainRadar }?.let(app.maparound.stats.RainRadar::source)
     val dataRasters = listOfNotNull(dataOverlay, radarSource)
     val photoTiles = stats?.photoTiles?.takeIf { dataView && dataLayers.photos }
@@ -861,6 +863,11 @@ fun MapScreen(
                 }
                 PlannerSession.state.value.active && !NavigationSession.state.value.active -> {
                     PlannerSession.add(point)
+                    true
+                }
+                // Drainage basins on: the basin of the stream tapped.
+                dataView && stats != null && dataLayers.basins -> {
+                    dataSelected = app.maparound.stats.Basins.key(point)
                     true
                 }
                 // The weather map on: the forecast where it was tapped.
@@ -1283,6 +1290,7 @@ fun MapScreen(
                 // Israel's localities' legend zoomed in, when they're on; else the countries'.
                 val showLocalities = dataZoom >= LOCALITIES_ZOOM && dataLayers.locality != null
                 when {
+                    basin != null -> BasinCard(basin, onPin = { p, label -> pin = p; pinLabel = label; dataSelected = null }, onClose = { dataSelected = null })
                     camera != null -> CameraCard(camera, onClose = { dataSelected = null })
                     weatherAt != null -> WeatherCard(weatherAt.first, weatherAt.second, stats, onClose = { dataSelected = null })
                     photo != null -> PhotoCard(photo, stats, onClose = { dataSelected = null })
@@ -1479,7 +1487,7 @@ fun MapScreen(
                     if (dataView && stats != null && dataLayers.timeZones) T.stats.zonesCredit else null,
                     if (dataView && stats != null && dataLayers.mapBuilds) T.stats.buildsCredit else null,
                     dataOverlay?.attribution,
-                ).plus(if (dataView && stats != null) liveCredits(dataLayers) else emptyList()).joinToString(" · "),
+                ).plus(if (dataView && stats != null) liveCredits(dataLayers) else emptyList()).distinct().joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = if (dataView && stats != null) 4 else 3,
                 overflow = TextOverflow.Ellipsis,

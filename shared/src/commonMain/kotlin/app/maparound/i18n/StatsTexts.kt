@@ -100,7 +100,10 @@ open class StatsTexts {
     open fun languages(names: String, n: Int, more: Int) = (if (n + more > 1) "Languages: " else "Language: ") + names + if (more > 0) " and $more more" else ""
 
     /** "Area: 20,770 km²" (or square miles, by Settings → Units & formats). */
-    fun areaOf(km2: Double): String {
+    fun areaOf(km2: Double): String = area(areaValue(km2))
+
+    /** "20,770 km²" (or square miles, by Settings → Units & formats). */
+    fun areaValue(km2: Double): String {
         val u = Units.current.distance
         val v = km2 * when (u) {
             DistanceUnit.METRIC -> 1.0
@@ -112,8 +115,32 @@ open class StatsTexts {
             v < 10 -> decimal(v)
             else -> group(v)
         }
-        return area("$n ${areaUnit(u)}")
+        return "$n ${areaUnit(u)}"
     }
+
+    // ---- the land: drainage basins (docs/DRAINAGE_BASIN_PLAN.md) ----
+    open val land = "Land"
+    open val drainageBasins = "Drainage basins"
+    open val basinsSource = "Worked out from the elevation data (Terrain Tiles)"
+    open val basinsKeywords = "drainage basin watershed catchment divide stream wadi valley river flood flash terrain"
+    open val basinsTap = "Tap a stream bed to see the land that drains to it."
+    open val basinTitle = "Drainage basin"
+    open val basinTerrainLabel = "the basin"
+    open fun basinGettingTerrain(done: Int, total: Int) = "Getting the terrain ($done of $total)…"
+    open val basinWorking = "Working out the basin…"
+    open val basinNoData = "No elevation data here."
+    open val basinOnSlope = "That's a slope: tap the stream bed below it for its basin."
+    open val basinFrom30 = "From 30 m heights"
+    open val basinFrom90 = "From 90 m heights (too big for 30 m here)"
+    open fun atLeast(v: String) = "at least $v"
+    open fun basinHeights(outlet: String, top: String) = "From $outlet where it drains out to $top at its highest"
+    open fun longestFlow(d: String) = "Longest flow path: $d"
+    open fun meanSlope(deg: Int) = "Average slope: $deg°"
+    open val basinCapped = "Too big to work out whole here: the dashed edge cuts it off."
+    open val basinTerrainShort = "Part of it needs more terrain than is fetched without asking, so it may go on further."
+    open val basinRough = "Rough: in a basin this small or this flat, channels, roads and culverts the elevation data can't see decide where the water goes."
+    open val basinTop = "Highest point of the basin"
+    open val pinTop = "Pin the highest point"
 
     fun capitalsOf(names: List<String>) = capitals(names.joinToString(", "), names.size)
 
@@ -294,6 +321,32 @@ object StatsTextsHe : StatsTexts() {
         DistanceUnit.NAUTICAL -> "מייל ימי רבוע"
     }
     override fun area(v: String) = "שטח: $v"
+
+    override val land = "שטח"
+    override val drainageBasins = "אגני ניקוז"
+    override val basinsSource = "מחושב מנתוני הגובה (Terrain Tiles)"
+    override val basinsKeywords = "אגן ניקוז היקוות פרשת מים נחל ערוץ ואדי עמק נהר שיטפון שטפון תבליט drainage basin watershed catchment"
+    override val basinsTap = "יש להקיש על ערוץ של נחל כדי לראות את השטח שמתנקז אליו."
+    override val basinTitle = "אגן ניקוז"
+    override val basinTerrainLabel = "האגן"
+    override fun basinGettingTerrain(done: Int, total: Int) = "מוריד נתוני גובה ($done מתוך $total)…"
+    override val basinWorking = "מחשב את האגן…"
+    override val basinNoData = "אין כאן נתוני גובה."
+    override val basinOnSlope = "זה מדרון: כדי לראות אגן יש להקיש על ערוץ הנחל שמתחתיו."
+    override val basinFrom30 = "מגבהים ברזולוציה של 30 מ׳"
+    override val basinFrom90 = "מגבהים ברזולוציה של 90 מ׳ (גדול מדי ל־30 מ׳ כאן)"
+    override fun atLeast(v: String) = "לפחות $v"
+    // A left-to-right mark before each height keeps its minus with it and reads "996 מ׳" in order;
+    // an isolate (ltr()) made the whole height one left-to-right piece, read "מ׳ 996".
+    override fun basinHeights(outlet: String, top: String) = "מ־‎$outlet במוצא שלו עד ‎$top בנקודה הגבוהה"
+    override fun longestFlow(d: String) = "דרך הזרימה הארוכה: ${ltr(d)}"
+    override fun meanSlope(deg: Int) = "שיפוע ממוצע: $deg°"
+    override val basinCapped = "גדול מכדי לחשב כאן בשלמותו: הקו המקווקו חוצה אותו."
+    override val basinTerrainShort = "חלק ממנו צריך יותר נתוני גובה ממה שמורד בלי לשאול, אז ייתכן שהוא נמשך הלאה."
+    override val basinRough = "משוער: באגן קטן או שטוח כזה, ערוצים, כבישים ומעבירי מים שנתוני הגובה לא רואים קובעים לאן המים זורמים."
+    override val basinTop = "הנקודה הגבוהה באגן"
+    override val pinTop = "סימון הנקודה הגבוהה"
+
     override fun capitals(names: String, n: Int) = (if (n > 1) "ערי בירה: " else "בירה: ") + names
     override fun languages(names: String, n: Int, more: Int) = (if (n + more > 1) "שפות: " else "שפה: ") + names + if (more > 0) " ועוד $more" else ""
 

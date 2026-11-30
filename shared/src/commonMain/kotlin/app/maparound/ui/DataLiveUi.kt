@@ -337,6 +337,7 @@ fun liveNotes(live: LiveLayers, layers: DataLayers, zoom: Double, stats: StatsDa
                 LiveLayers.LoadState.SHOWN -> if (live.cameras.isEmpty()) l.noCameras else l.camerasHere(live.cameras.size)
             },
         )
+        if (layers.basins) add(T.stats.basinsTap)
     }
 }
 
@@ -350,6 +351,7 @@ fun liveCredits(layers: DataLayers): List<String> {
         l.busesCredits.takeIf { layers.buses },
         l.camerasCredits.takeIf { layers.cameras },
         l.weatherMapsCredits.takeIf { layers.weatherMaps },
+        T.map.terrainAttribution.takeIf { layers.basins },
     )
 }
 

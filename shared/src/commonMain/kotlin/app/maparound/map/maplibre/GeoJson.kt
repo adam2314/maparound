@@ -36,6 +36,10 @@ internal object GeoJson {
         return if (polygon) feature(props, "Polygon", JsonArray(listOf(coords))) else feature(props, "LineString", coords)
     }
 
+    /** A polygon: its outer ring, then its holes (rings not closed: each is closed here). */
+    fun polygon(rings: List<List<GeoPoint>>, props: Map<String, Any>): JsonObject =
+        feature(props, "Polygon", JsonArray(rings.filter { it.size >= 3 }.map { r -> JsonArray((r + r.first()).map { position(it.lat, it.lon) }) }))
+
     /** Points on a circle of [radiusM] metres around a centre (on the sphere). */
     fun circle(lat: Double, lon: Double, radiusM: Double, segments: Int = 72): List<GeoPoint> {
         val d = radiusM / EARTH_RADIUS_M

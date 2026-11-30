@@ -37,6 +37,7 @@ The tree's branches:
 | World | the five country figures (one at a time) |
 | Israel | the eleven ways to colour its localities |
 | Time | Time zones (instead of a country figure) |
+| Land | Drainage basins (over the map: a tap shows the basin there) |
 | MapAround | MapAround's maps (instead of a country figure) |
 | Weather | Rain radar, Wind (moving), Temperature map, Clouds, Rain and snow (forecast), Temperature now, Wind now |
 | Look around | Street photos |
@@ -311,6 +312,42 @@ servers get busy: when they turn the request away, the panel says so and the app
 **Live webcams** (coming soon): webcams' pictures now, from Windy's Webcams API. It needs a key
 (free, from a Windy account); the explorer shows it greyed, as coming soon, until then.
 
+### Drainage basins
+
+With **Land → Drainage basins** on, a tap on the map shows the drainage basin of the stream there:
+all the ground whose rain runs to that point. It's worked out in the browser from the elevation
+data, wherever in the world there is some. In the desert this is the land a flash flood comes from,
+often from rain far upstream.
+
+- **Where the tap lands.** A tap snaps onto the nearest real channel within 150 m (one that
+  drains at least a fifth of what the biggest one in reach does). A tap on the stream itself stays
+  where it is, rather than sliding down past a tributary's mouth. The map shows the outlet it
+  used.
+- **On the map:** the basin's outline and a faint fill, its streams (wider downstream), its
+  longest flow path (dotted orange), the outlet (blue) and its highest point (brown).
+- **The card:**
+  - its area (in the units of Settings → Units & formats)
+  - its heights, from the outlet to the highest point
+  - its longest flow path and its average slope
+  - whether it was worked out from 30 m or 90 m heights
+  - **Pin the highest point**
+  - notes when it's too big to work out whole (the edge is dashed where cut), when it needs more
+    terrain than is fetched without asking, when it's on a slope rather than a stream, and when
+    it's rough (small or flat).
+- **The terrain** comes by itself, with its progress on the card: at most six 1° tiles without
+  asking.
+  - 30 m where the browser keeps it (High detail, the default; see
+    [Elevation data](guide/elevation)).
+  - A basin too big for 30 m (about 3,300 km² in Israel) goes on at 90 m from the same outlet,
+    up to about 29,000 km².
+- **In the address:** `data=basins&sel=b:<lat>,<lon>` opens the same basin.
+
+It doesn't say when a flood would arrive: the formulas for that are fitted to particular regions,
+and a wrong time in a stream bed is dangerous. Checked against published areas (USGS gauges in
+Arizona within 1.3 %, but one at +7.8 %; the Dead Sea's Darga and Teqoa within 3 %): see
+[DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md), which also has what's next (where the water goes
+downstream, the rain over the basin).
+
 ### In both levels
 
 - **The legend filters.** Tapping a class hides those countries or places; tapping it again brings
@@ -338,6 +375,7 @@ servers get busy: when they turn the request away, the panel says so and the app
 | Weather now and forecasts | [Open-Meteo](https://open-meteo.com) | data CC BY 4.0; its free API is for non-commercial use (under 10,000 requests a day) | its forecast API: the points over the view in one request, a forecast when one is tapped | a few kB |
 | Street photos | [Panoramax](https://panoramax.fr) (`api.panoramax.xyz`, the catalogue of all its servers) | each photo's own, mostly CC BY-SA 4.0 or Etalab 2.0 (shown with it) | vector map tiles to zoom 15; a tapped photo's details and pictures | per tile; about 0.5 MB a photo |
 | Cameras | [OpenStreetMap](https://www.openstreetmap.org) (`man_made=surveillance`, `highway=speed_camera`, webcam links), through Overpass (overpass-api.de, then overpass.private.coffee; or your own) | ODbL (© OpenStreetMap contributors) | an Overpass query for the area on screen, kept a day | a few to some tens of kB |
+| Drainage basins | worked out in the browser from the elevation data: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data (or the source set in Offline maps → Terrain) | © Mapzen and its sources, credited | the 1° tiles, 30 m kept in the browser's file storage, 90 m with the app's files | about 12 MB a tile to download; 29 MB kept (2.9 MB at standard detail) |
 | Buses now | [Open Bus](https://open-bus-stride-api.hasadna.org.il/docs) (the Public Knowledge Workshop), from the Ministry of Transport's SIRI and GTFS | the Ministry's open data, republished; credit given | its API: the newest snapshot, the buses in the area, the lines seen | 0.1–1 MB a minute, by the area |
 
 All the online sources allow a web page to read them directly (CORS `*`), so the browser fetches
@@ -383,6 +421,8 @@ All the logic is shared Kotlin; only the web app switches it on.
 | Street photos | `shared/.../stats/StreetPhotos.kt` | Panoramax's tiles and a photo's details (pictures, date, author, licence, all-round or not), its viewer's link and Street View's. |
 | Buses | `shared/.../stats/Buses.kt` | Open Bus's newest snapshot, the buses in an area (each ride's last position), the lines from the timetable (number, operator, from and to), Israel's day, the GeoJSON. |
 | Cameras | `shared/.../stats/Cameras.kt` | The Overpass query and its answer (kind, limit, direction as degrees or a compass point, webcam link), the area asked for around a view, the GeoJSON. |
+| Drainage basins | `shared/.../stats/Basins.kt`, `tools/Drainage.kt`, `terrain/DemGrid.kt` | `Basins.work`: the growing window, its terrain fetched first (`BasinTerrain`: the web app's `WebTerrain`), 30 m then 90 m; the GeoJSON. `FlowGrid`: where each cell drains (Priority-Flood), snapping, the basin's figures, outline and streams. `DemGrid`: the heights of an area on the tiles' own grid. |
+| Drainage basins on screen | `ui/DataBasinUi.kt` | `rememberBasin` (worked out and drawn while its key is tapped) and `BasinCard`. |
 | Live layers on screen | `ui/DataLiveUi.kt` | Keeps the radar, the weather points and the buses up to date while they're on (asking again when the view moves), and the weather maps' run and hour (with the hour's slider); their notes and credits; the weather, photo and bus cards. |
 | Map layers | `MapStyle.kt` | Three GeoJSON sources: the time zones (a fill, white borders, and labels from the zoom their size allows), a fill for the countries (to MapLibre's zoom 7) and circles for the localities (from 6); rasters for the GPS traces and the rain radar, and Panoramax's vector tiles, between the fills and the
 circles; the buses and the weather's points over them. The ids of what can be tapped start with `tap-`, so a tap reports the feature's `tap` key (`data:c:ISR`, `data:l:3000`, `data:z:Asia/Jerusalem`). |
@@ -488,8 +528,8 @@ time zones' clocks), the rain radar's past two hours as an animation, Israel's o
 stations and radar (the Israel Meteorological Service gives a token on request), planes and boats
 through a small relay, and Windy's live webcams once there's a key. Licences vary here: the main world protected-areas database restricts
 commercial use, for example. Check each one before using it.
-- **Drainage basins:** tap a stream bed to see the land that drains to it, with the rain over it,
-  worked out from the elevation data. Plan: [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
+- **Drainage basins, further:** where the water goes downstream, and the rain over the basin. Plan:
+  [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
 **6. Android and iPhone.** The code is shared; provide `StatsData` on each.
 

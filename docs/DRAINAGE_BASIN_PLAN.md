@@ -237,9 +237,24 @@ Each step is useful on its own.
    the Dead Sea's Darga and Teqoa within 3 %, their tops within 8 m. Compiles for the web app.
    Downstream's end (sea, closed basins) waits for step 4.
 2. **30 m in the web app: done (2026-11-30).** See [below](#30-m-in-the-web-app).
-3. **The basin in the data view.** The branch, the tap, the growing window, the outline, the
-   streams, the card, the address, the texts, and the section in `data-view.md`. Done when it's
-   checked in headless Chrome, in English and Hebrew.
+3. **The basin in the data view: done (2026-12-01).** The branch, the tap, the growing window,
+   the outline, the streams, the card, the address, the texts, and the section in `data-view.md`.
+   - **Code:** `stats/Basins.kt` (`BasinTerrain`, `BasinState`, `Basins.work`, the GeoJSON),
+     `ui/DataBasinUi.kt` (`rememberBasin`, `BasinCard`), the `mr-data-basin` layers in `MapStyle`,
+     `DataLayers.basins`, `basins` in `data=`. `MapScreen` gained the tap, one line to remember the
+     basin, and one for the card.
+   - **Tests:** `BasinsTest` (keys, the terrain fetched first, 30 m then 90 m from the same outlet,
+     90 m only without file storage, no data, the GeoJSON's roles).
+   - **Headless Chrome, opened from the address** (`data=basins&sel=b:…`), terrain downloaded
+     on the way:
+     - Darga: 75 km², −21 to 821 m, in about 30 s with its 12 MB tile.
+     - Teqoa: 140 km², −18 to 996 m.
+     - A tap on a side gully: its 1.2 km² basin in under 2 s.
+   - **Hebrew:** the card and the explorer's Land branch (שטח, אגני ניקוז) checked. Inside `ltr()`
+     the heights read with the unit first ("עד מ׳ 996"), so they use a left-to-right mark instead:
+     "עד 996 מ׳", "מ־-18 מ׳".
+   - **`MapScreen` on Android** (dexdump of the debug APK): 8,419 code units, under the 10,000
+     where ART stops compiling it (8,288 on 2026-11-27); `Cards`: 4,607.
 4. **Downstream, and closed basins.**
 5. **Rain over the basin:** the forecast, then the radar.
 6. **Sharing the outline** as GeoJSON, GPX and KML.

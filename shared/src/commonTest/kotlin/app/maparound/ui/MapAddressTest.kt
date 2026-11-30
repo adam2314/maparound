@@ -30,6 +30,10 @@ class MapAddressTest {
     @Test
     fun theSupportPagesLinkStillMeansTheMapsAlone() {
         assertEquals(DataLayers(country = null, locality = null, mapBuilds = true), MapAddress.data("maps"))
+        // Drainage basins, with a basin tapped (`sel=b:…`).
+        assertEquals("basins", MapAddress.data(DataLayers(basins = true)))
+        assertEquals(DataLayers(basins = true), MapAddress.data("basins"))
+        assertEquals("data:b:31.5975,35.3664", MapAddress.selectedKey("b:31.5975,35.3664"))
         // Unknown words are left out; nothing known at all is no data view.
         assertEquals(DataLayers(country = CountryIndicator.DENSITY, locality = null), MapAddress.data("c.density,x.y,c.nothing"))
         assertNull(MapAddress.data("nonsense"))

@@ -105,6 +105,8 @@ class StatsData(
      */
     private val mapList: (suspend () -> String?)? = null,
     private val regionOutlines: (suspend () -> ByteArray?)? = null,
+    /** The elevation data drainage basins are worked out from, or null where there's none. */
+    val basinTerrain: BasinTerrain? = null,
 ) {
     /** A country's flag's address, or null when it has none. */
     fun flagUrl(c: Country): String? = if (c.flag == null) null else flags?.let { "$it${c.iso}.png" }
