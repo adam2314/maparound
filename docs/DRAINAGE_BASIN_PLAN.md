@@ -380,7 +380,8 @@ Each step is useful on its own.
 - **Israel's drainage authorities' boundaries,** if data.gov.il has them under an open licence.
 - **On phones.** The engine is common code, so a "Drainage basin" map tool beside the viewshed would
   only need its screen. Not planned: the data view is web-only for now.
-- **Divides on screen:** the view coloured by its basins above a chosen size.
+- **Divides on screen:** planned (2026-12-01) as a layer of its own: see
+  [WATERSHEDS_PLAN.md](WATERSHEDS_PLAN.md).
 
 ## 30 m in the web app
 
