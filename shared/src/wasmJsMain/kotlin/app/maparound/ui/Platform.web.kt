@@ -108,6 +108,21 @@ private fun requestWakeLock(): JsAny? = js(
 
 private fun releaseWakeLock(holder: JsAny): Unit = js("{ holder.released = true; if (holder.lock) holder.lock.release(); }")
 
+/**
+ * Browsers don't say how big a CSS pixel is: a guess by the kind of device. A phone about 155 an
+ * inch (an iPhone's point, an Android dp), a tablet 132 (an iPad's point), a computer's screen
+ * CSS's 96.
+ */
+private fun jsDpPerInch(): Double = js(
+    """(function () {
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (!touch) return 96;
+    return Math.min(screen.width, screen.height) < 600 ? 155 : 132;
+})()""",
+)
+
+actual fun dpPerInch(): Double = jsDpPerInch()
+
 /** The Screen Wake Lock API, where the browser has it. */
 @Composable
 actual fun KeepScreenOn() {

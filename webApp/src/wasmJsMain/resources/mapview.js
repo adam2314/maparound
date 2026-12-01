@@ -509,7 +509,7 @@
   window.addEventListener('pointerup', up, true);
   window.addEventListener('pointercancel', up, true);
 
-  // The scale is the app's (its zoom slider's thumb), not drawn here. Right to left (Hebrew): kept
+  // The scale is the app's (its scale line), not drawn here. Right to left (Hebrew): kept
   // for what the map itself may place on a side.
   let rtl = false;
 
@@ -1357,7 +1357,7 @@
     },
     loading3d() { return !!view3d && (!!view3d.entering || !map.areTilesLoaded()); },
     hasBuildings3d() { return !!map.getSource(OSM_SOURCE); },
-    /** The zoom slider: to MapLibre's zoom [z] at once (the camera's kept out of the ground after). */
+    /** + and −: to MapLibre's zoom [z] at once (the camera's kept out of the ground after). */
     zoom3d(z) {
       if (!view3d) return;
       freeze3d();

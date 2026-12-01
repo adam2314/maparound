@@ -145,7 +145,7 @@ interface MapListener {
     fun onMyLocationTap()
 }
 
-/** What the zoom slider ([app.maparound.ui.ZoomScale]) drives: the map, the 3D view. */
+/** What + and − ([app.maparound.ui.ZoomButtons]) drive: the map, the 3D view. */
 interface ZoomTarget {
     /** The zooms it goes to. */
     val zoomRange: ClosedFloatingPointRange<Double>

@@ -307,7 +307,7 @@ private class WebScene3DControl : Scene3DControl {
 
     override fun faceNorth() = ml3dNorth()
 
-    // The zoom slider: MapLibre's zoom.
+    // + and −: MapLibre's zoom.
     override val zoomRange: ClosedFloatingPointRange<Double> get() = 1.0..19.0
 
     override fun zoomLevel(): Double = ml3dCamera().split(',').getOrNull(2)?.toDoubleOrNull() ?: 1.0

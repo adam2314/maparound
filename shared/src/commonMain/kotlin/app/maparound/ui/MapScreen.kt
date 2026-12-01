@@ -605,7 +605,7 @@ fun MapScreen(
     // Query mode: every tap says what's there (and the ground and sky); what the last one found.
     var queryMode by rememberSaveable { mutableStateOf(false) }
     var queried by remember { mutableStateOf<Pair<GeoPoint, List<app.maparound.map.MapFeature>>?>(null) }
-    // Where the buttons at the bottom right start: the zoom slider above them fits in what's left.
+    // Where the buttons at the bottom right start: + and − above them show only if they fit.
     var bottomButtonsTop by remember { mutableStateOf<Float?>(null) }
 
     // The data view (the web app): countries and Israel's localities coloured by their figures.
@@ -1159,8 +1159,8 @@ fun MapScreen(
                     Text(if (lit) "2D" else "3D", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
             }
-            // The zoom slider.
-            zoom?.let { ZoomScale(it, Modifier.padding(top = 4.dp), bottomLimit = bottomLimit) }
+            // + and −.
+            zoom?.let { ZoomButtons(it, Modifier.padding(top = 4.dp), bottomLimit = bottomLimit) }
         }
     }
 
@@ -1402,8 +1402,8 @@ fun MapScreen(
             }
         }
 
-        // Under the 3D view the 3D view's own column is shown: this one (its zoom slider following the
-        // map as it moves) would only redraw the screen behind it.
+        // Under the 3D view the 3D view's own column is shown: this one (its + and − following the
+        // map as it moves) would only work behind it.
         if (scene3d == null) MapButtons(
             Modifier.align(Alignment.TopEnd), in3d = false, zoom = controller, relief = false, onRelief = {},
             onSwitch3d = {

@@ -52,7 +52,7 @@ import app.maparound.three.Camera3D
 import app.maparound.three.Marker3D
 import kotlinx.coroutines.delay
 
-/** What the shared 3D screen needs from the platform's 3D view once it exists; its zoom for the slider. */
+/** What the shared 3D screen needs from the platform's 3D view once it exists; its zoom for + and −. */
 interface Scene3DControl : app.maparound.map.ZoomTarget {
     /** Where the camera is now (kept when the view is rebuilt). */
     val camera: Camera3D
@@ -123,7 +123,7 @@ fun Scene3DScreen(
 ) {
     var satellite by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
-    // Where the panel at the bottom starts: the zoom slider fits above it.
+    // Where the panel at the bottom starts: + and − show above it if they fit.
     var bottomTop by remember { mutableStateOf<Float?>(null) }
     var exaggeration by remember { mutableFloatStateOf(1.5f) }
     var buildings by remember { mutableStateOf(true) }

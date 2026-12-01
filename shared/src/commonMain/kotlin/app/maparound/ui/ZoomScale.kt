@@ -2,28 +2,17 @@ package app.maparound.ui
 
 import app.maparound.i18n.Units
 import app.maparound.i18n.DistanceUnit
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,8 +32,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -55,10 +42,19 @@ import app.maparound.i18n.ltr
 import app.maparound.i18n.UnitSystem
 import app.maparound.i18n.HeightUnit
 import app.maparound.map.ZoomTarget
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.maparound.shared.util.localDecimalSeparator
+import kotlin.math.log2
+import kotlin.math.roundToLong
 import kotlinx.coroutines.delay
 
 /** How long the scale line may be, at most. */
@@ -67,30 +63,21 @@ private val SCALE_MAX = 100.dp
 /** The scale line's height: its label, and the line under it. */
 val SCALE_HEIGHT = 30.dp
 
-/** The track's height between the + and − buttons. */
-private val TRACK = 150.dp
-
-/** The slider's thumb. */
-private val THUMB_W = 28.dp
-private val THUMB_H = 16.dp
-
 /** A small floating action button's size. */
 private val BUTTON = 40.dp
 
 /**
- * The zoom of the map or the 3D view as a vertical slider for the button column: + at the top, −
- * at the bottom, and between them a track with a thumb at the zoom now. Dragging along the track
- * zooms; a tap on it jumps there. (The scale is [ScaleLine], in the map's corner.)
+ * + and − for the button column: each zooms the map or the 3D view a step, to the next whole zoom.
+ * (The scale is [ScaleLine], in the map's corner.)
  *
- * It fits above [bottomLimit] (px in the root's coordinates: where the buttons or panel below it
- * start), as much of it as there's room for: the whole slider (its track shorter if needed), else
- * + and − alone.
+ * They're shown only where they fit above [bottomLimit] (px in the root's coordinates: where the
+ * buttons or panel below them start).
  */
 @Composable
-fun ZoomScale(map: ZoomTarget, modifier: Modifier = Modifier, bottomLimit: Float? = null) {
+fun ZoomButtons(map: ZoomTarget, modifier: Modifier = Modifier, bottomLimit: Float? = null) {
     val range = map.zoomRange
     var zoom by remember { mutableDoubleStateOf(map.zoomLevel()) }
-    // The map moves by itself too (pinch, animations): follow it.
+    // The map moves by itself too (pinch, animations): follow it, so a press steps from where it is.
     LaunchedEffect(map) {
         while (true) {
             zoom = map.zoomLevel()
@@ -105,46 +92,14 @@ fun ZoomScale(map: ZoomTarget, modifier: Modifier = Modifier, bottomLimit: Float
 
     val density = LocalDensity.current
     var topPx by remember { mutableStateOf(0f) }
-    // The room below the slider's top, down to the limit (a margin kept).
+    // The room below the buttons' top, down to the limit (a margin kept).
     val room: Dp = bottomLimit?.let { with(density) { (it - topPx).toDp() } - 8.dp } ?: Dp.Infinity
-    val buttons = BUTTON * 2 + 8.dp // + and −, and the track's padding
-    val track = (room - buttons).coerceAtMost(TRACK)
 
     Column(modifier.onGloballyPositioned { topPx = it.positionInRoot().y }, horizontalAlignment = Alignment.End) {
-        if (room < buttons) return@Column
+        if (room < BUTTON * 2 + 8.dp) return@Column
         Tip(T.map.zoomIn) { SmallFloatingActionButton(onClick = { zoomTo(floor(zoom + 1.0001)) }) { Icon(Icons.Filled.Add, contentDescription = T.map.zoomIn) } }
-        if (track >= THUMB_H + 24.dp) {
-            var trackPx by remember { mutableStateOf(1) }
-            val thumbPx = with(density) { THUMB_H.toPx() }
-            // The thumb's middle runs from half a thumb below the top to half a thumb above the bottom.
-            fun zoomAt(y: Float) =
-                range.endInclusive - ((y - thumbPx / 2) / (trackPx - thumbPx).coerceAtLeast(1f)).coerceIn(0f, 1f) * (range.endInclusive - range.start)
-            Box(
-                Modifier.padding(vertical = 4.dp).width(BUTTON).height(track)
-                    .onSizeChanged { trackPx = it.height.coerceAtLeast(1) }
-                    .pointerInput(range) { detectTapGestures { zoomTo(zoomAt(it.y)) } }
-                    .pointerInput(range) { detectVerticalDragGestures { change, _ -> change.consume(); zoomTo(zoomAt(change.position.y)) } },
-            ) {
-                // The track, under the buttons' middle: a rail that shows on light and dark maps.
-                Box(
-                    Modifier.align(Alignment.TopCenter).width(8.dp).fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), RoundedCornerShape(4.dp)),
-                )
-                val fraction = ((range.endInclusive - zoom) / (range.endInclusive - range.start)).toFloat().coerceIn(0f, 1f)
-                val top: Dp = with(density) { (fraction * (trackPx - thumbPx).coerceAtLeast(0f)).toDp() }
-                Surface(
-                    Modifier.align(Alignment.TopCenter).offset(y = top).size(THUMB_W, THUMB_H),
-                    shape = RoundedCornerShape(THUMB_H / 2),
-                    color = MaterialTheme.colorScheme.primary,
-                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
-                    shadowElevation = 2.dp,
-                ) {}
-            }
-        } else {
-            Box(Modifier.size(8.dp))
-        }
-        Tip(T.map.zoomOut) { SmallFloatingActionButton(onClick = { zoomTo(kotlin.math.ceil(zoom - 1.0001)) }) { Icon(Icons.Filled.Remove, contentDescription = T.map.zoomOut) } }
+        Box(Modifier.size(8.dp))
+        Tip(T.map.zoomOut) { SmallFloatingActionButton(onClick = { zoomTo(ceil(zoom - 1.0001)) }) { Icon(Icons.Filled.Remove, contentDescription = T.map.zoomOut) } }
     }
 }
 
@@ -152,6 +107,8 @@ fun ZoomScale(map: ZoomTarget, modifier: Modifier = Modifier, bottomLimit: Float
  * The map's scale as a line in its corner (the side away from the buttons): a round distance in the
  * distance unit chosen (Settings → Units & formats) above a line as long as it is on the map at the
  * view's middle, with a tick at each end; black on a white halo so it reads on any map.
+ *
+ * A tap on it offers the paper maps' scales ([MAP_SCALES]): the map goes to the one chosen.
  */
 @Composable
 fun ScaleLine(map: ZoomTarget, modifier: Modifier = Modifier) {
@@ -166,21 +123,88 @@ fun ScaleLine(map: ZoomTarget, modifier: Modifier = Modifier) {
     val (length, label) = scaleLength(metresPerDp * SCALE_MAX.value)
     val w = (length / metresPerDp).toFloat().coerceAtMost(SCALE_MAX.value)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Box(modifier.size(SCALE_MAX + 8.dp, SCALE_HEIGHT)) {
-        Canvas(Modifier.matchParentSize()) {
-            val start = 3.dp.toPx()
-            val base = size.height - 4.dp.toPx()
-            val tick = 8.dp.toPx()
-            // From the corner's side: the right in a right-to-left language.
-            fun x(dp: Float) = if (rtl) size.width - start - dp.dp.toPx() else start + dp.dp.toPx()
-            for ((color, width) in listOf(Color.White to 5.dp.toPx(), Color.Black to 2.dp.toPx())) {
-                drawLine(color, Offset(x(0f), base), Offset(x(w), base), width, StrokeCap.Square)
-                drawLine(color, Offset(x(0f), base), Offset(x(0f), base - tick), width, StrokeCap.Square)
-                drawLine(color, Offset(x(w), base), Offset(x(w), base - tick), width, StrokeCap.Square)
+    var menu by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Tip(T.map.mapScale) {
+            Box(
+                Modifier.size(SCALE_MAX + 8.dp, SCALE_HEIGHT)
+                    .clickable(onClickLabel = T.map.mapScale) { menu = true }
+                    .semantics { contentDescription = label },
+            ) {
+                Canvas(Modifier.matchParentSize()) {
+                    val start = 3.dp.toPx()
+                    val base = size.height - 4.dp.toPx()
+                    val tick = 8.dp.toPx()
+                    // From the corner's side: the right in a right-to-left language.
+                    fun x(dp: Float) = if (rtl) size.width - start - dp.dp.toPx() else start + dp.dp.toPx()
+                    for ((color, width) in listOf(Color.White to 5.dp.toPx(), Color.Black to 2.dp.toPx())) {
+                        drawLine(color, Offset(x(0f), base), Offset(x(w), base), width, StrokeCap.Square)
+                        drawLine(color, Offset(x(0f), base), Offset(x(0f), base - tick), width, StrokeCap.Square)
+                        drawLine(color, Offset(x(w), base), Offset(x(w), base - tick), width, StrokeCap.Square)
+                    }
+                }
+                HaloText(label, Modifier.align(Alignment.TopStart).padding(start = 8.dp))
             }
         }
-        HaloText(label, Modifier.align(Alignment.TopStart).padding(start = 8.dp))
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            scaleRatio(metresPerDp)?.let { now ->
+                Text(
+                    T.map.scaleNow(ltr(ratioLabel(roughly(now)))),
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            for (ratio in MAP_SCALES) {
+                DropdownMenuItem(
+                    text = { Text(ltr(ratioLabel(ratio.toDouble()))) },
+                    onClick = {
+                        menu = false
+                        zoomToScale(map, ratio)
+                    },
+                )
+            }
+        }
     }
+}
+
+/** The paper maps' scales the scale line offers, 1:n. */
+val MAP_SCALES = listOf(250_000, 100_000, 50_000, 25_000)
+
+private const val INCH_M = 0.0254
+
+/** The map's scale on the screen as 1:n at [metresPerDp] ([dpPerInch]): n, or null. */
+fun scaleRatio(metresPerDp: Double, dpInch: Double = dpPerInch()): Double? =
+    (metresPerDp * dpInch / INCH_M).takeIf { it.isFinite() && it > 0 }
+
+/** The zoom of [map] at which it's 1:[ratio] on the screen, from its zoom and scale now; or null. */
+fun zoomForScale(map: ZoomTarget, ratio: Int, dpInch: Double = dpPerInch()): Double? {
+    val now = map.metresPerDp()
+    if (!(now > 0) || now.isInfinite()) return null
+    val want = ratio * INCH_M / dpInch
+    // A zoom step halves the ground a dp covers, in 2D and in the 3D view.
+    val z = map.zoomLevel() + log2(now / want)
+    return z.takeIf { it.isFinite() }?.coerceIn(map.zoomRange.start, map.zoomRange.endInclusive)
+}
+
+/** Zooms [map] about the middle of its view to 1:[ratio] on the screen. */
+fun zoomToScale(map: ZoomTarget, ratio: Int) {
+    zoomForScale(map, ratio)?.let(map::setZoom)
+}
+
+/** [n] to two significant digits: 63,412 → 63,000. */
+internal fun roughly(n: Double): Double {
+    if (n < 100) return n.roundToInt().toDouble()
+    val p = 10.0.pow(floor(log10(n)) - 1)
+    return (n / p).roundToInt() * p
+}
+
+/** "1:50,000": thousands set apart with a comma, or a thin space where the decimal point is one. */
+internal fun ratioLabel(n: Double, decimal: Char = localDecimalSeparator()): String {
+    val group = if (decimal == '.') "," else " "
+    val digits = n.roundToLong().toString()
+    val grouped = digits.reversed().chunked(3).joinToString(group).reversed()
+    return "1:$grouped"
 }
 
 /**

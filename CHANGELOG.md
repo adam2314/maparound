@@ -332,6 +332,12 @@
   m; miles, and feet close in; nautical miles), with a tick at each end, black on a white halo. The zoom slider keeps a plain thumb. The
   compass (Android's, and the 3D view's) sits under the scale. On Android, iPhone and the web, in
   2D and 3D.
+- **No zoom slider:** the button column has + and − alone again, one zoom step each. On Android,
+  iPhone and the web, in 2D and 3D.
+- **Paper map scales:** a tap on the scale line shows the scale now ("Now about 1:63,000") and
+  offers 1:250,000, 1:100,000, 1:50,000 and 1:25,000; the map zooms to the one chosen, measured on
+  the screen. Android goes by the screen's own dpi; iPhones and iPads by the model's kind; a browser
+  can't tell, so the web app guesses (a computer's screen as CSS's 96 to the inch).
 
 ### The web app
 - **The data view's explorer is the side panel**, as Library, Party and Offline are, on a big

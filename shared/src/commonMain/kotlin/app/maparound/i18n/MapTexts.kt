@@ -362,6 +362,10 @@ open class MapTexts {
     open val zoomIn = "Zoom in"
     open val zoomOut = "Zoom out"
 
+    /** The scale line: a tap offers the paper maps' scales; the scale now, "1:63,000". */
+    open val mapScale = "Map scale"
+    open fun scaleNow(ratio: String) = "Now about $ratio"
+
     /** The 3D view's button that shows its settings. */
     open val view3dSettings = "Relief and buildings"
     open val backToMap = "Back to the map"
@@ -692,6 +696,8 @@ object MapTextsHe : MapTexts() {
     override val faceNorth = "פנייה צפונה"
     override val zoomIn = "התקרבות"
     override val zoomOut = "התרחקות"
+    override val mapScale = "קנה מידה"
+    override fun scaleNow(ratio: String) = "כעת בערך $ratio"
     override val view3dSettings = "תבליט ומבנים"
     override val backToMap = "חזרה למפה"
     override fun relief(times: String) = "תבליט ⁦×${times}⁩"
