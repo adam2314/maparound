@@ -341,6 +341,17 @@ often from rain far upstream.
       the basin's average and its wettest point, when the most falls, and a bar an hour.
     - **Always the note:** floods come from rain upstream, even under a clear sky; it's a guide,
       not a warning.
+  - **Share:** the basin as a file, through the platform's sharing (a download on the web), named
+    by its outlet (`drainage_basin_31.5975_35.3664.kml`). Each format carries the card's lines
+    and the terrain's credit:
+    - **GeoJSON**, for GIS: the outline as a polygon with its figures as properties (`area_km2`,
+      `whole`, `outlet_m`, `highest_m`, `relief_m`, `longest_flow_m`, `mean_slope_deg`, `cell_m`),
+      the streams (`upstream_km2`), the longest flow path, the way downstream when followed
+      (`length_m`, `end`), and the points (`height_m`). Each feature has its `role`, as on the map.
+    - **GPX**, for GPS units and outdoor apps: the outlet, the highest point and where the water
+      ends as waypoints; the outline as a closed track, then the longest flow path and the way
+      downstream. Not the streams, since GPS units take only so many tracks.
+    - **KML**, for Google Earth: all of it, coloured as on the map, the streams in a folder.
   - notes when it's too big to work out whole (the edge is dashed where cut), when it needs more
     terrain than is fetched without asking, when it's on a slope rather than a stream, and when
     it's rough (small or flat).
@@ -433,7 +444,8 @@ All the logic is shared Kotlin; only the web app switches it on.
 | Buses | `shared/.../stats/Buses.kt` | Open Bus's newest snapshot, the buses in an area (each ride's last position), the lines from the timetable (number, operator, from and to), Israel's day, the GeoJSON. |
 | Cameras | `shared/.../stats/Cameras.kt` | The Overpass query and its answer (kind, limit, direction as degrees or a compass point, webcam link), the area asked for around a view, the GeoJSON. |
 | Drainage basins | `shared/.../stats/Basins.kt`, `tools/Drainage.kt`, `terrain/DemGrid.kt` | `Basins.work`: the growing window, its terrain fetched first (`BasinTerrain`: the web app's `WebTerrain`), 30 m then 90 m; the GeoJSON. `FlowGrid`: where each cell drains (Priority-Flood), snapping, the basin's figures, outline and streams. `DemGrid`: the heights of an area on the tiles' own grid. |
-| Drainage basins on screen | `ui/DataBasinUi.kt` | `rememberBasin` (worked out and drawn while its key is tapped) and `BasinCard`. |
+| Drainage basins' rain and files | `shared/.../stats/BasinRain.kt`, `BasinRadar.kt`, `BasinFiles.kt` | The forecast's points over a basin and Open-Meteo's answer; the radar's pictures read back to rain over the outline; the basin written out as GeoJSON, GPX or KML. |
+| Drainage basins on screen | `ui/DataBasinUi.kt` | `rememberBasin` (worked out and drawn while its key is tapped) and `BasinCard`, with its Share menu. |
 | Live layers on screen | `ui/DataLiveUi.kt` | Keeps the radar, the weather points and the buses up to date while they're on (asking again when the view moves), and the weather maps' run and hour (with the hour's slider); their notes and credits; the weather, photo and bus cards. |
 | Map layers | `MapStyle.kt` | Three GeoJSON sources: the time zones (a fill, white borders, and labels from the zoom their size allows), a fill for the countries (to MapLibre's zoom 7) and circles for the localities (from 6); rasters for the GPS traces and the rain radar, and Panoramax's vector tiles, between the fills and the
 circles; the buses and the weather's points over them. The ids of what can be tapped start with `tap-`, so a tap reports the feature's `tap` key (`data:c:ISR`, `data:l:3000`, `data:z:Asia/Jerusalem`). |
@@ -539,8 +551,8 @@ time zones' clocks), the rain radar's past two hours as an animation, Israel's o
 stations and radar (the Israel Meteorological Service gives a token on request), planes and boats
 through a small relay, and Windy's live webcams once there's a key. Licences vary here: the main world protected-areas database restricts
 commercial use, for example. Check each one before using it.
-- **Drainage basins, further:** sharing the outline (GeoJSON, GPX, KML). Plan:
-  [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
+- **Drainage basins, further:** slope and aspect as layers of their own in the Land branch; the
+  rest under "Later, maybe" in [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
 **6. Android and iPhone.** The code is shared; provide `StatsData` on each.
 

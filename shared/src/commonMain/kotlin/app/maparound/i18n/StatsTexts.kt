@@ -156,6 +156,22 @@ open class StatsTexts {
     open val pinEnd = "Pin where it ends"
     open val waterEndLabel = "Where the water ends"
 
+    // ---- sharing the basin as a file ----
+    /** The format's name, and what it's for. */
+    open fun shareBasinAs(format: String) = when (format) {
+        "geojson" -> "GeoJSON, for GIS"
+        "gpx" -> "GPX, for GPS units and outdoor apps"
+        else -> "KML, for Google Earth"
+    }
+    open fun basinName(area: String) = "Drainage basin, $area"
+    open val basinOutlet = "Outlet of the basin"
+    open val longestFlowName = "Longest flow path"
+    open val streamName = "Stream"
+    open val streamsName = "Streams"
+    open val basinFileNote = "Worked out by MapAround from the elevation data: a guide, not a survey."
+    /** A height on a line of its own (a point's description in a shared file). */
+    open fun heightAlone(h: String) = h
+
     // ---- the rain over the basin ----
     open val rainOverBasin = "Rain over the basin"
     open val gettingRain = "Getting the forecast for the basin…"
@@ -395,6 +411,20 @@ object StatsTextsHe : StatsTexts() {
     override fun downstreamOn(length: String) = "נעקבו לאורך ‎$length, והם ממשיכים הלאה."
     override val pinEnd = "סימון המקום שבו הם נגמרים"
     override val waterEndLabel = "המקום שבו המים נגמרים"
+
+    override fun shareBasinAs(format: String) = when (format) {
+        "geojson" -> "GeoJSON, למערכות GIS"
+        "gpx" -> "GPX, למכשירי GPS ולאפליקציות שטח"
+        else -> "KML, ל־Google Earth"
+    }
+    override fun basinName(area: String) = "אגן ניקוז, $area"
+    override val basinOutlet = "מוצא האגן"
+    override val longestFlowName = "דרך הזרימה הארוכה"
+    override val streamName = "ערוץ"
+    override val streamsName = "ערוצים"
+    override val basinFileNote = "חושב ב־MapAround מנתוני הגובה: הערכה, לא מדידה."
+    // Right to left, the number read left to right: "-456 מ׳", not "456- מ׳".
+    override fun heightAlone(h: String) = "‏‎$h"
 
     override val rainOverBasin = "גשם על האגן"
     override val gettingRain = "מוריד את התחזית לאגן…"

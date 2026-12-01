@@ -1,6 +1,7 @@
 package app.maparound.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -31,8 +34,12 @@ import app.maparound.i18n.T
 import app.maparound.map.MapSurface
 import app.maparound.map.maplibre.MapStyle
 import app.maparound.routing.GeoPoint
+import app.maparound.shared.util.nowMillis
+import app.maparound.stats.BasinFiles
+import app.maparound.stats.BasinFormat
 import app.maparound.stats.BasinRadar
 import app.maparound.stats.BasinRain
+import app.maparound.stats.BasinWords
 import app.maparound.stats.BasinState
 import app.maparound.stats.RadarReading
 import kotlinx.coroutines.async
@@ -264,7 +271,66 @@ private fun BasinFigures(state: BasinState.Done, view: BasinView, onPin: (GeoPoi
         if (down is DownstreamState.Done) down.way.path.lastOrNull()?.let { end ->
             TextButton(onClick = { onPin(end, s.waterEndLabel) }) { Text(s.pinEnd) }
         }
+        ShareBasin(state, (down as? DownstreamState.Done)?.way)
     }
+}
+
+/** Share: the basin as a GeoJSON, GPX or KML file, through the platform's sharing (a download on the web). */
+@Composable
+private fun ShareBasin(state: BasinState.Done, down: Downstream?) {
+    val platform = LocalPlatform.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text(T.common.share) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for (f in BasinFormat.entries) {
+                DropdownMenuItem(
+                    text = { Text(T.stats.shareBasinAs(f.extension)) },
+                    onClick = {
+                        open = false
+                        val words = basinWords(state, down)
+                        val whole = !state.capped && !state.terrainShort
+                        val text = BasinFiles.write(f, state.basin, whole, down, words, nowMillis())
+                        platform.shareTextFile(BasinFiles.fileName(state.basin, f), f.mimeType, text, words.name)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** What a shared basin's file says: the card's figures and notes, where it's from, its parts' names. */
+private fun basinWords(state: BasinState.Done, down: Downstream?): BasinWords {
+    val s = T.stats
+    val b = state.basin
+    val km2 = b.areaM2 / 1e6
+    val area = if (state.capped || state.terrainShort) s.atLeast(s.areaValue(km2)) else s.areaValue(km2)
+    val lines = listOfNotNull(
+        state.lakeM?.let { s.basinOfLake(Fmt.height(it)) },
+        s.area(area),
+        s.basinHeights(Fmt.height(b.outletHeightM), Fmt.height(b.highestM)),
+        s.longestFlow(Fmt.distance(b.longestFlowM.toFloat())),
+        s.meanSlope(b.meanSlopeDeg.roundToInt()),
+        s.basinCapped.takeIf { state.capped },
+        s.basinTerrainShort.takeIf { state.terrainShort },
+        s.basinRough.takeIf { Basins.rough(b) && state.lakeM == null },
+        down?.let(::wayText),
+        if (b.cellM > 50) s.basinFrom90 else s.basinFrom30,
+        s.basinFileNote,
+        T.map.terrainAttribution,
+    )
+    return BasinWords(
+        name = s.basinName(area),
+        description = lines,
+        outlet = s.basinOutlet,
+        top = s.basinTop,
+        longest = s.longestFlowName,
+        stream = s.streamName,
+        streams = s.streamsName,
+        downstream = s.whereWaterGoes,
+        end = s.waterEndLabel,
+        height = { s.heightAlone(Fmt.height(it)) },
+    )
 }
 
 /**

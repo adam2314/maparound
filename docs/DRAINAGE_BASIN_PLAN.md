@@ -1,8 +1,9 @@
 # Drainage basins in the data view (plan)
 
-Status (2026-11-30): step 1 (the engine) and step 2 (30 m in the web app) are built and tested
-(see [Steps](#steps)); no basin shows in the app yet. For the web app only, like the rest of the data view ([data-view.md](data-view.md));
-the engine is common code.
+Status (2026-12-01): all six steps are built and tested (see [Steps](#steps)), on branch
+`drainage-basins`: the basin, where its water goes, the rain over it, and sharing it. For the web
+app only, like the rest of the data view ([data-view.md](data-view.md)); the engine is common
+code.
 
 ## Goal
 
@@ -221,7 +222,8 @@ The card marks a basin "rough" when it's under that size or has an average slope
 | Grid | `shared/.../terrain/DemGrid.kt` (built) | The heights of a rectangle from `DemIndex`'s tiles, one sample at a time (`DemIndex.tile`, `HgtTile.sample`); `DemGrid.from` makes one from a function, for tests. |
 | Engine | `shared/.../tools/Drainage.kt` (built) | Plain Kotlin like `Sight.kt`. `FlowGrid`: Priority-Flood, upstream areas, `snap`, `pathFrom`, `basin`. `Basin`: the figures, the outline, the streams. `Drainage`: the growing window (`firstWindow`, `grow`, `delineate`). `GridLines`: tracing and simplifying. |
 | Session | `shared/.../stats/Basins.kt` (new) | The tapped basin: the growing window, getting the terrain (downloads through `ToolsSession.terrainData`; the heights through `WebTerrain.readGrid`, handed in by `WebApp.kt`), working in slices, cancelling, the GeoJSON. |
-| Rain | `shared/.../stats/Weather.kt` | Open-Meteo's hourly precipitation for a set of points. `RainRadar`'s picture read over a mask, through a small browser helper that `WebApp.kt` hands in. |
+| Rain | `shared/.../stats/BasinRain.kt`, `BasinRadar.kt` (built) | Open-Meteo's hourly precipitation at points spread inside the basin; RainViewer's newest picture read back to rain over the outline (`RadarColorTable`). |
+| Files | `shared/.../stats/BasinFiles.kt` (built) | The basin as GeoJSON, GPX or KML, for **Share**. |
 | Map | `MapStyle.overlayLayers` | The source `data-basin`: the fill, the outline (dashed where cut), the streams, the outlet and the highest point, the paths. Tapped through `tap-basin`. |
 | Screen | `ui/DataBasinUi.kt` (new), `ui/DataViewUi.kt` | The card and the panel's notes; the Land branch and `DataLayers.basins`. Only the tap's line goes into `MapScreen.kt`, which has to stay small for Android's verifier. |
 | Texts | `i18n/BasinTexts.kt` (new) | English and Hebrew. |
@@ -294,7 +296,29 @@ Each step is useful on its own.
    - **Always under it:** the note that floods come from rain upstream, that this is a guide and
      not a warning, and to follow the official warnings.
    - **Credits:** the card names Open-Meteo and RainViewer. `privacy.md` says what each gets.
-6. **Sharing the outline** as GeoJSON, GPX and KML.
+6. **Sharing the basin: done (2026-12-01).** **Share** on the card offers three files, written by
+   `stats/BasinFiles.kt` and handed to `PlatformActions.shareTextFile` (on the web, a download).
+   Each is named by the outlet (`drainage_basin_31.5975_35.3664.geojson`), in ASCII, so every
+   platform keeps the name. Each carries the card's lines in the user's language, that it's a guide
+   and not a survey, and the terrain's credit.
+   - **GeoJSON:** the outline as a Polygon (outer ring anticlockwise, as RFC 7946 asks), its
+     figures as properties, the streams, the longest flow path, the way downstream when followed,
+     and the outlet, the highest point and the end. Coordinates to six decimals. Each feature has a
+     `role`, as on the map.
+   - **GPX 1.1:** the three points as waypoints (with `<ele>`); the outline as a closed track, a
+     segment a ring; then the longest flow path and the way downstream as tracks. Not the
+     streams: GPS units take only so many tracks.
+   - **KML 2.2:** a polygon with its holes, the lines and the points, the streams in a folder,
+     coloured as on the map (the streams in four widths by what they drain). The points'
+     descriptions are their heights; in Hebrew a right-to-left mark and then a left-to-right mark
+     go first, so "-456 מ׳" doesn't show as "456- מ׳".
+   - **Checked:** `BasinFilesTest` (each format's parts, rings closed, rounding, escaping, the
+     streams' widths). Darga in headless Chrome, with the way down followed: the three downloads
+     (76, 100 and 74 KB). The GeoJSON's polygon measures 74.997 km² on the sphere, as the card
+     says. The GPX passes the GPX 1.1 schema and the KML the OGC KML 2.2 schema. In Hebrew, the
+     menu and the KML's texts were checked.
+   - **MapAround's own GPX import** reads a file's tracks as one line, so importing the GPX back
+     joins the outline and the paths.
 
 ## Tests
 
