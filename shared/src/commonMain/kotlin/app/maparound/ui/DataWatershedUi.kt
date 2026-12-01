@@ -42,6 +42,7 @@ internal fun WatershedsEffect(map: MapSurface, on: Boolean, live: LiveLayers) {
     LaunchedEffect(on, layer) {
         map.setDataPoints(MapStyle.DATA_WATERSHEDS, null)
         live.watersheds = null
+        live.watershedsShown = null
         if (!on) return@LaunchedEffect
         var shown: WatershedArea? = null
         while (true) {
@@ -52,6 +53,7 @@ internal fun WatershedsEffect(map: MapSurface, on: Boolean, live: LiveLayers) {
                 area == null -> {
                     if (shown != null || live.watersheds !is WatershedState.ZoomIn) map.setDataPoints(MapStyle.DATA_WATERSHEDS, null)
                     shown = null
+                    live.watershedsShown = null
                     live.watersheds = WatershedState.ZoomIn
                 }
                 shown?.covers(view.bounds, area) == true -> {}
@@ -62,6 +64,7 @@ internal fun WatershedsEffect(map: MapSurface, on: Boolean, live: LiveLayers) {
                         val got = workOut(map, layer, area, live)
                         if (got != null) {
                             map.setDataPoints(MapStyle.DATA_WATERSHEDS, withContext(Dispatchers.Default) { WatershedLayer.geoJson(got) })
+                            live.watershedsShown = got
                             live.watersheds = WatershedState.Shown(got.parts.size, got.divides.any { it.weight == Watersheds.MAIN })
                             shown = area
                         }

@@ -96,6 +96,13 @@ class LiveLayers {
     /** The watersheds of the view ([WatershedsEffect]); null while off. */
     var watersheds by mutableStateOf<app.maparound.stats.WatershedState?>(null)
 
+    /** The watersheds on the map now, for a tap; null while none. */
+    var watershedsShown: app.maparound.tools.Watersheds? = null
+
+    /** What a tap at [p] on the watersheds opens: its basin's card key, or null (none there). */
+    fun watershedTap(p: app.maparound.routing.GeoPoint): String? =
+        watershedsShown?.let { app.maparound.stats.WatershedLayer.tapKey(it, p) }
+
     enum class LoadState { LOADING, ZOOM_IN, FAILED, SHOWN }
 }
 

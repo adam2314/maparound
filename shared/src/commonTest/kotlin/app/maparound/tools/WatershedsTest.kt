@@ -74,6 +74,13 @@ class WatershedsTest {
         for (d in beside) for (p in d.line) assertTrue("divide at x=${xOf(p)}", abs(xOf(p) - 5.75) < 0.6)
         // Neighbours have different colours.
         for (d in w.divides) assertTrue(w.parts[d.a].colour != w.parts[d.b].colour)
+        // A tap opens each one's basin from up its own stream (400 m along it), well past the
+        // junction's snapping (150 m).
+        for (p in atJunction) {
+            val t = p.tapAt!!
+            assertTrue("tap ${hypot(xOf(t) - xOf(p.outlet), yOf(t) - yOf(p.outlet))} km up", hypot(xOf(t) - xOf(p.outlet), yOf(t) - yOf(p.outlet)) >= 0.3)
+            assertEquals(p.id, w.labels[grid.rowOf(t.lat) * grid.cols + grid.colOf(t.lon)])
+        }
     }
 
     /** A ridge at x = 8 km between the sea (x ≤ 2, at 0 m) and a lake (x ≥ 14, at 100 m), valleys every 2 km. */
@@ -95,6 +102,9 @@ class WatershedsTest {
         assertTrue("main divide $km km", km > 6.0)
         // Valleys on one side: their divides are ordinary ones.
         assertTrue(w.divides.any { it.weight != Watersheds.MAIN })
+        // The shore's strips, which no stream gathers, aren't one basin: no card for a tap.
+        assertTrue(w.parts.any { it.tapAt == null })
+        assertTrue(w.parts.any { it.tapAt != null })
         // The water itself (32 km² of the 128) is in no part.
         val land = w.parts.sumOf { it.areaM2 } / 1e6
         assertTrue("land $land km²", land in 94.0..100.0)

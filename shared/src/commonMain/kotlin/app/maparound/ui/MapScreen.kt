@@ -639,7 +639,7 @@ fun MapScreen(
     // The live layers: the rain radar, the weather at points, street photos, buses.
     val live = rememberLiveLayers(controller, stats, dataView, dataLayers)
     // The tapped drainage basin, worked out and drawn while it's selected (DataBasinUi.kt).
-    val basin = rememberBasin(controller, stats, dataSelected?.takeIf { dataView && dataLayers.basins })
+    val basin = rememberBasin(controller, stats, dataSelected?.takeIf { dataView && (dataLayers.basins || dataLayers.watersheds) })
     val radarSource = live.radar?.takeIf { dataView && dataLayers.rainRadar }?.let(app.maparound.stats.RainRadar::source)
     val dataRasters = listOfNotNull(dataOverlay, radarSource)
     val photoTiles = stats?.photoTiles?.takeIf { dataView && dataLayers.photos }
@@ -870,6 +870,8 @@ fun MapScreen(
                     dataSelected = app.maparound.stats.Basins.key(point)
                     true
                 }
+                // Watersheds on: the basin card of the one tapped, from its own stream.
+                dataView && stats != null && dataLayers.watersheds && live.watershedTap(point)?.also { dataSelected = it } != null -> true
                 // The weather map on: the forecast where it was tapped.
                 dataView && stats != null && dataLayers.weatherMaps -> {
                     val r = { v: Double -> kotlin.math.round(v * 1e4) / 1e4 }

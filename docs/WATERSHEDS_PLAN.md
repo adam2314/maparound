@@ -1,7 +1,7 @@
 # Watersheds in the data view (plan)
 
-Status (2026-12-01): steps 1 to 3 (the engine, the heights, the layer) are built and tested, on
-branch `watersheds`; step 4 (a tap opens the basin card) is next. It builds on the drainage basins ([DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md)), which are
+Status (2026-12-01): all four steps (the engine, the heights, the layer, the tap) are built and
+tested, on branch `watersheds`. It builds on the drainage basins ([DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md)), which are
 done.
 
 ## Goal
@@ -91,10 +91,9 @@ divides are traced along the boundaries between basins.
 
 ### The tap
 
-A tap on a basin opens the existing basin card for its outlet: the whole basin above that point,
-with where the water goes, the rain, and Share. It reuses the `data:b:` key, so the address and
-Share work as they do now. The polygon's outlet is a real stream junction, so the card's snapping
-lands on it.
+A tap on a basin opens the existing basin card from a point on its own stream a little above its
+outlet (see step 4): the whole basin above it, with where the water goes, the rain, and Share. It
+reuses the `data:b:` key, so the address and Share work as they do now.
 
 ## Where the code goes
 
@@ -243,7 +242,25 @@ Each step is useful on its own, on a branch of its own until it's merged.
        GeoJSON.
      - `MapAddressTest`: `watersheds`.
      - The real-tile test runs with and without the context.
-4. **The tap:** the basin card for a polygon's outlet.
+4. **The tap: done (2026-12-01).** A tap on a basin opens the existing basin card, with where its
+   water goes, the rain over it, and Share.
+   - **Where it opens from:** not the basin's outlet. The card snaps a tap onto the nearest
+     channel draining a fifth of the biggest within 150 m, so at a junction with a big wadi a
+     small tributary's outlet would snap onto the trunk. Each basin has a tap point instead
+     (`Part.tapAt`): on its own stream, 400 m and 3 cells or more up from its outlet, staying
+     inside the basin. The card's snapping and the basin feature are unchanged.
+   - **Strips no stream gathers** (a coast between rivers) aren't one basin, so a tap there opens
+     nothing.
+   - **With Drainage basins on too,** a tap is the basins': the basin of the stream tapped, as
+     before. The watersheds' tap comes after it, and before the weather map's.
+   - **How:** `WatershedLayer.partAt` and `tapKey` (an even–odd test of the outlines);
+     `LiveLayers.watershedTap`. `MapScreen` gained one branch in its map listener (a class of
+     its own) and `|| dataLayers.watersheds` in the card's condition: 8,431 dex code units in
+     the debug APK (8,419 before), well under the 10,000 where ART stops compiling it.
+   - **Checked in headless Chrome:** a tap east of the divide near Hebron opened its basin: 168 km²
+     from 201 m up to 1018 m at Halhul, its edge on the main divide, and `sel=b:` in the address.
+   - **Tests:** the tap points at the junction (inside their basins, 300 m or more from the
+     outlet in a straight line), a strip without one, and `partAt` and `tapKey`.
 
 ## Later, maybe
 

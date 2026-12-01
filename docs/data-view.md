@@ -389,6 +389,10 @@ the view has stopped, and again when it moves out of what was worked out
 - **Lakes:** the Dead Sea's surface in the tiles is a dozen levels a few metres apart, half of it
   wobbling; they're one lake, and its wobbly half is lake too where it doesn't run off the worked
   area.
+- **A tap on a basin** opens its basin card (as Drainage basins' does): the whole basin above a
+  point on its own stream, with where its water goes, the rain over it, and Share. A strip of
+  coast no stream gathers isn't one basin: a tap there opens nothing. With Drainage basins on too,
+  a tap is theirs.
 - **Notes:** the panel says what it's getting ("Getting the terrain for the watersheds (n of
   m)…"), and below zoom 6 (the app's) to zoom in.
 - **In the address:** `data=watersheds`.

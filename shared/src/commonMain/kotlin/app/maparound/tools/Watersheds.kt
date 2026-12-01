@@ -45,6 +45,13 @@ class Watersheds internal constructor(
         val colour: Int,
         /** Where its water ends: an index in [ends], or [OFF_EDGE] or [INTO_NO_DATA]. */
         val end: Int,
+        /**
+         * Where a tap on it means its basin: on its own stream, up from its outlet by
+         * [TAP_UP_M] or more where the stream allows, so that snapping onto a stream there can't
+         * take the bigger one below the junction. Null for a strip no stream gathers (not one
+         * basin).
+         */
+        val tapAt: GeoPoint?,
     )
 
     /**
@@ -65,6 +72,10 @@ class Watersheds internal constructor(
 
         /** Colours the parts take, neighbours different. */
         const val COLOURS = 6
+
+        /** [Part.tapAt]: this far up its stream (m), and at least [TAP_UP_CELLS] cells: past a basin's snapping (150 m). */
+        const val TAP_UP_M = 400.0
+        const val TAP_UP_CELLS = 3
 
         /** A part under this share of [streamM2] is a sliver: it joins the part below it. */
         const val SLIVER_SHARE = 0.05
@@ -153,6 +164,9 @@ class Watersheds internal constructor(
 
         /** Per part (index = id): its outlet cell. */
         val outletOf = Ints()
+
+        /** The parts that are strips no stream gathers ([stripsAndFill]). */
+        val strips = HashSet<Int>()
 
         /** Per cell, once [ends] has run: where its water ends (as [WaterEnds.endAt] says). */
         var cellEnd = IntArray(0)
@@ -660,6 +674,7 @@ class Watersheds internal constructor(
                 if (area >= STRIP_SHARE * t && mouth >= 0) {
                     count++
                     outletOf.add(mouth)
+                    strips += count
                     for (p in 0 until cells.size) label[cells[p]] = count
                 }
                 if (i % SLICE == 0) yield()
@@ -946,11 +961,32 @@ class Watersheds internal constructor(
                         end[k] == 0 -> INTO_NO_DATA
                         else -> OFF_EDGE
                     },
+                    tapAt = if (k in strips) null else pointOf(upItsStream(k)),
                 )
                 if (k % 16 == 0) yield()
             }
             val labels = IntArray(n) { if (label[it] > 0) label[it] - 1 else -1 }
             return Watersheds(out, divides, t, endList, labels)
+        }
+
+        /**
+         * A cell on part [k]'s own stream, up from its outlet ([Part.tapAt]): [TAP_UP_M] and
+         * [TAP_UP_CELLS] or more where the stream goes on that far in the part, else as far as it does.
+         */
+        fun upItsStream(k: Int): Int {
+            var x = outletOf[k]
+            var steps = 0
+            var metres = 0.0
+            while (steps < TAP_UP_CELLS || metres < TAP_UP_M) {
+                val y = feederOf(x)
+                if (y < 0 || label[y] != k) break
+                val dr = (y / cols - x / cols).toDouble()
+                val dc = (y % cols - x % cols).toDouble()
+                metres += kotlin.math.hypot(dr * grid.cellHeightM, dc * grid.cellWidthM(y / cols))
+                x = y
+                steps++
+            }
+            return x
         }
 
         /** A grid corner (between cells) as a point. */

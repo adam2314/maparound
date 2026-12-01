@@ -80,14 +80,24 @@ class WatershedLayer(private val keep: Int = KEEP_TILES, private val fetch: susp
         /** About 12 MB of heights: a few views' worth. */
         const val KEEP_TILES = 96
 
+        /** The basin of [w] that [p] is in, or null (water, outside, a gap between outlines). */
+        fun partAt(w: Watersheds, p: GeoPoint): Watersheds.Part? =
+            w.parts.firstOrNull { part -> part.outline.isNotEmpty() && insideOutline(p, part.outline) }
+
+        /**
+         * What a tap at [p] on [w] opens: the basin card's key ([Basins.key]) at the tapped basin's
+         * own stream ([Watersheds.Part.tapAt]); null off the basins, or on a strip no stream gathers.
+         */
+        fun tapKey(w: Watersheds, p: GeoPoint): String? = partAt(w, p)?.tapAt?.let(Basins::key)
+
         /**
          * [w] for the map: each part a polygon ("part": its colour "c", "cut" where the worked area
-         * cut it, its outlet "tap" as a basin key for a tap), each divide a line ("divide": its
-         * weight "w", 1 to [Watersheds.MAIN]). Positions to 5 decimals (about a metre).
+         * cut it), each divide a line ("divide": its weight "w", 1 to [Watersheds.MAIN]).
+         * Positions to 5 decimals (about a metre).
          */
         fun geoJson(w: Watersheds): String = GeoJson.collection(buildList {
             for (p in w.parts) {
-                add(GeoJson.polygon(p.outline.map(::rounded), mapOf("role" to "part", "c" to p.colour, "cut" to p.cut, "tap" to Basins.key(p.outlet))))
+                add(GeoJson.polygon(p.outline.map(::rounded), mapOf("role" to "part", "c" to p.colour, "cut" to p.cut)))
             }
             for (d in w.divides) GeoJson.line(rounded(d.line), mapOf("role" to "divide", "w" to d.weight))?.let(::add)
         })

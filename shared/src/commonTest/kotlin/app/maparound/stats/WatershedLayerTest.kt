@@ -81,10 +81,16 @@ class WatershedLayerTest {
         for (p in parts) {
             val props = p["properties"]!!.jsonObject
             assertTrue(props["c"]!!.jsonPrimitive.int in 0 until Watersheds.COLOURS)
-            assertTrue(props["tap"]!!.jsonPrimitive.content.startsWith(Basins.TAP))
             assertEquals("Polygon", p["geometry"]!!.jsonObject["type"]!!.jsonPrimitive.content)
         }
         for (d in divides) assertTrue(d["properties"]!!.jsonObject["w"]!!.jsonPrimitive.int in 1..Watersheds.MAIN)
+        // A tap in a basin opens its card, keyed at a point in it on its own stream.
+        val part = w.parts.first { it.tapAt != null }
+        val inside = part.tapAt!!
+        assertEquals(part.id, WatershedLayer.partAt(w, inside)?.id)
+        assertEquals(Basins.key(inside), WatershedLayer.tapKey(w, inside))
+        // Off the basins (far away): nothing.
+        assertNull(WatershedLayer.tapKey(w, app.maparound.routing.GeoPoint(10.0, 10.0)))
         // Positions to five decimals.
         val first = parts.first()["geometry"]!!.jsonObject["coordinates"]!!.jsonArray[0].jsonArray[0].jsonArray
         for (v in first) {
