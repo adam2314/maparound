@@ -39,6 +39,31 @@ class WatershedArea(val bounds: GeoBounds, val zoom: Int, val perDegree: Int, va
             return (y0..y1).flatMap { y -> (x0..x1).map { x -> TileId(zoom, x, y) } }
         }
 
+    /**
+     * A wider, coarser area round this one, to tell where water leaving it ends
+     * ([app.maparound.tools.Watersheds.WaterEnds]): [CONTEXT_HALF_DEG] each way at zoom
+     * [CONTEXT_ZOOM] (cells of about 1.2 km), and this area whole. Null when this one is that
+     * coarse already.
+     */
+    val context: WatershedArea?
+        get() {
+            if (zoom <= CONTEXT_ZOOM) return null
+            val lat = (bounds.minLat + bounds.maxLat) / 2
+            val lon = (bounds.minLon + bounds.maxLon) / 2
+            val halfLon = CONTEXT_HALF_DEG / cos(lat * PI / 180).coerceAtLeast(0.2)
+            val b = GeoBounds(
+                minOf(bounds.minLat, lat - CONTEXT_HALF_DEG).coerceAtLeast(-85.0),
+                minOf(bounds.minLon, lon - halfLon),
+                maxOf(bounds.maxLat, lat + CONTEXT_HALF_DEG).coerceAtMost(85.0),
+                maxOf(bounds.maxLon, lon + halfLon),
+            )
+            return WatershedArea(b, CONTEXT_ZOOM, perDegreeAt(CONTEXT_ZOOM), streamM2)
+        }
+
+    /** Whether [other] lies inside these bounds. */
+    fun contains(other: GeoBounds): Boolean =
+        other.minLat >= bounds.minLat && other.maxLat <= bounds.maxLat && other.minLon >= bounds.minLon && other.maxLon <= bounds.maxLon
+
     /** Whether [other] needs no new work: the same zoom and streams, its view inside these bounds. */
     fun covers(view: GeoBounds, other: WatershedArea): Boolean =
         other.zoom == zoom && other.streamM2 == streamM2 &&
@@ -122,6 +147,10 @@ class WatershedArea(val bounds: GeoBounds, val zoom: Int, val perDegree: Int, va
 
         /** Streams start from at least this many cells: smaller is the data's noise. */
         const val MIN_STREAM_CELLS = 200
+
+        /** The [context]: its zoom, and how far it reaches north and south of the area's middle (about 170 km). */
+        const val CONTEXT_ZOOM = 7
+        const val CONTEXT_HALF_DEG = 1.5
 
         private const val R = 6_371_008.8
 

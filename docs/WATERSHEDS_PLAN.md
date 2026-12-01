@@ -1,7 +1,7 @@
 # Watersheds in the data view (plan)
 
-Status (2026-12-01): steps 1 (the engine) and 2 (heights from the relief tiles) are built and
-tested, on branch `watersheds`; no layer yet. It builds on the drainage basins ([DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md)), which are
+Status (2026-12-01): steps 1 to 3 (the engine, the heights, the layer) are built and tested, on
+branch `watersheds`; step 4 (a tap opens the basin card) is next. It builds on the drainage basins ([DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md)), which are
 done.
 
 ## Goal
@@ -63,9 +63,10 @@ The new part of the engine, `Watersheds.of` (as built, with what real data added
 Each boundary between two neighbouring basins is drawn once, as a line. Its weight depends on where
 the two basins' waters meet:
 
-- **Never within the area** (different seas, or a closed basin): the main divide, boldest. Israel's
-  main divide, between the Mediterranean on one side and the Dead Sea and the Arava on the other,
-  comes out this way by itself.
+- **Never** (they end in different seas or lakes): the main divide, boldest. Israel's main divide,
+  between the Mediterranean on one side and the Dead Sea and the Arava on the other, comes out
+  this way by itself. Where the water ends beyond the area, a coarser context round it says (see
+  step 3). A dry closed basin's rim is the next weight down.
 - **Otherwise,** by the area that drains to the point where they meet, in three widths.
 
 The outlines come from `GridLines.trace`, as the tapped basin's do, simplified to half a cell. The
@@ -180,11 +181,68 @@ Each step is useful on its own, on a branch of its own until it's merged.
      closed basin: Marj Sanur near Nablus (349 m, 17 km²).
    - **To tune in step 3, on the map:** the divides' middle weights. With 5 and 50 times the
      streams' size, weight 3 doesn't occur at a view's scale.
-3. **The layer:**
-   - Land → Watersheds, the view loop, the map layers, the panel's note and credits, the texts,
-     and `watersheds` in the address's `data=`
-   - **Checked in headless Chrome:** the Dead Sea area, the coast, all of Israel zoomed out, and a
-     wadi zoomed in, with timings, in English and Hebrew
+3. **The layer: done (2026-12-01).**
+   - **On screen:**
+     - **Land → Watersheds**, beside Drainage basins.
+     - **`ui/DataWatershedUi.kt`** (`WatershedsEffect`): it follows the view once it has stopped,
+       cancels the work when the view moves out, and fetches and decodes the 3D view's tiles
+       (Settings → Sources).
+     - **`stats/WatershedLayer.kt`:** keeps the last 96 tiles and the context, and writes the
+       GeoJSON, with positions to 5 decimals.
+     - **The map:** `mr-data-watersheds`, under the tapped basin.
+     - **Also:** a note on the panel, the terrain's credit, `watersheds` in `data=`, English and
+       Hebrew texts. `MapScreen` is untouched: the effect is called from `rememberLiveLayers`.
+   - **What the browser showed, and what changed for it:**
+     - **The main divide stopped at Hebron** zoomed in, where the western wadis leave the area
+       before the sea. Now a **context** says where such water ends:
+       - It covers 1.5° round the area at zoom 7 (1.2 km cells, about 90,000 of them, 6 to 12
+         tiles), kept while areas lie in it (`WatershedArea.context`, `Watersheds.endsOf`,
+         `WaterEnds`).
+       - Water leaving the area takes the end the context gives it. A closed basin seen in the
+         area keeps its own, since the coarse grid may fill it in.
+       - At zoom 10 the main divide now runs the whole ridge, 31.2–32.1° N, where on its own it
+         stopped at 31.5.
+     - **Half the Dead Sea was drawn as land:** in the relief tiles its eastern half wobbles from
+       −435 to −406 m around the −415 surface.
+       - Hollows beside a lake that fill to within 20 m of its surface are lake now
+         (`growLakes`). A river leaving a lake isn't, since its valley drains away unfilled.
+       - The Dead Sea in the tiles grew from 475 to 584 km², near its size when the data was
+         made.
+       - Where the wobbly part runs off the worked area's edge it drains out there, and stays
+         land.
+     - **On the coarse context grid, playas on the divides joined the seas into one end.**
+       - Two waters still join when they meet within 20 m (one lake's flats).
+       - A shallow closed basin joins only the one end its lowest rim leads to.
+     - **In Jordan's eastern desert every playa had a main-divide rim,** a web of bold lines.
+       - The main divide is now only between different seas or lakes.
+       - A dry closed basin's rim is weight 3.
+     - **The look:**
+       - The fills were too heavy on the dark map, so they're now 10 % opaque. The colours are
+         amber, green, pink, teal, indigo and brown: none blue like water, none the divides'
+         purple.
+       - The divides are #8E24AA, 1.1 to 3.8 px wide. The main divide has a white casing.
+       - The middle weights are now 3 and 15 times the streams' size. With 5 and 50, weight 3
+         never occurred.
+     - **The GeoJSON** for a zoom-11 view was 900 KB. Outlines simplified to 0.7 of a cell and
+       divides to 0.6 bring it to 300–600 KB.
+   - **Checked in headless Chrome** (the development build; the optimised one can't be built on
+     Windows):
+
+     | View | Main divide | Basins (area) | New watersheds after the view stops |
+     |---|---|---|---|
+     | Hebron, app zoom 11, OpenTopoMap | Jerusalem → Halhul → Hebron → Yatta, unbroken | 153 | 1.5 s |
+     | Zoom 12 | on the ridge | 109 | 2.3 s (new tiles) |
+     | Zoom 9, Israel | Jenin → Ramallah → Jerusalem → Hebron → Dimona | 52 | 1.3 s with its tiles kept; 19 s while about 30 new tiles came, a few at a time |
+
+     In Hebrew the explorer (שטח → קווי פרשת מים), the "on the map" chip, the panel's note and the
+     credit were checked.
+   - **Tests:**
+     - The engine has 11 tests: a lake's wobbly floor, a river leaving a lake, and the context
+       were added; the bowl's rim is now weight 3.
+     - `WatershedLayerTest` (4): the kept tiles, a tile that doesn't come, no terrain, the
+       GeoJSON.
+     - `MapAddressTest`: `watersheds`.
+     - The real-tile test runs with and without the context.
 4. **The tap:** the basin card for a polygon's outlet.
 
 ## Later, maybe

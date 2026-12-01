@@ -37,7 +37,7 @@ The tree's branches:
 | World | the five country figures (one at a time) |
 | Israel | the eleven ways to colour its localities |
 | Time | Time zones (instead of a country figure) |
-| Land | Drainage basins (over the map: a tap shows the basin there) |
+| Land | Drainage basins (over the map: a tap shows the basin there), Watersheds (the view's basins and the divides between them) |
 | MapAround | MapAround's maps (instead of a country figure) |
 | Weather | Rain radar, Wind (moving), Temperature map, Clouds, Rain and snow (forecast), Temperature now, Wind now |
 | Look around | Street photos |
@@ -370,6 +370,31 @@ and a wrong time in a stream bed is dangerous. Checked against published areas (
 Arizona within 1.3 %, but one at +7.8 %; the Dead Sea's Darga and Teqoa within 3 %): see
 [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
+### Watersheds
+
+With **Land → Watersheds** on, the view's land is divided into basins between stream junctions,
+with the divides between them. It's worked out in the browser from the 3D view's relief tiles once
+the view has stopped, and again when it moves out of what was worked out
+([WATERSHEDS_PLAN.md](WATERSHEDS_PLAN.md)).
+
+- **The size follows the zoom:** about 40 basins on screen. Zoom in for the valleys inside them;
+  the bigger basins' divides stay where they were.
+- **The divides:** wider the more water they part. The widest, over a pale casing, is the main
+  divide: between waters that end in different seas or lakes, such as Israel's watershed between
+  the Mediterranean and the Dead Sea. It shows zoomed in too: a wider, coarser area round the view
+  (about 170 km, from zoom-7 tiles) says where water leaving the view ends. A dry closed basin's
+  rim (a playa, Marj Sanur) is the next width down.
+- **The basins:** each in a faint colour, neighbours different; none where the worked area cut
+  one off.
+- **Lakes:** the Dead Sea's surface in the tiles is a dozen levels a few metres apart, half of it
+  wobbling; they're one lake, and its wobbly half is lake too where it doesn't run off the worked
+  area.
+- **Notes:** the panel says what it's getting ("Getting the terrain for the watersheds (n of
+  m)…"), and below zoom 6 (the app's) to zoom in.
+- **In the address:** `data=watersheds`.
+- **Speed:** a view's basins come a second or two after the view stops once its tiles are in
+  (about 65 KB each, kept while the page is open). A new zoom or place downloads 20 to 40.
+
 ### In both levels
 
 - **The legend filters.** Tapping a class hides those countries or places; tapping it again brings
@@ -398,6 +423,7 @@ Arizona within 1.3 %, but one at +7.8 %; the Dead Sea's Darga and Teqoa within 3
 | Street photos | [Panoramax](https://panoramax.fr) (`api.panoramax.xyz`, the catalogue of all its servers) | each photo's own, mostly CC BY-SA 4.0 or Etalab 2.0 (shown with it) | vector map tiles to zoom 15; a tapped photo's details and pictures | per tile; about 0.5 MB a photo |
 | Cameras | [OpenStreetMap](https://www.openstreetmap.org) (`man_made=surveillance`, `highway=speed_camera`, webcam links), through Overpass (overpass-api.de, then overpass.private.coffee; or your own) | ODbL (© OpenStreetMap contributors) | an Overpass query for the area on screen, kept a day | a few to some tens of kB |
 | Drainage basins | worked out in the browser from the elevation data: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data (or the source set in Offline maps → Terrain) | © Mapzen and its sources, credited | the 1° tiles, 30 m kept in the browser's file storage, 90 m with the app's files | about 12 MB a tile to download; 29 MB kept (2.9 MB at standard detail) |
+| Watersheds | worked out in the browser from the 3D view's relief tiles: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)' Terrarium PNGs on AWS Open Data (or the source set in Settings → Sources) | © Mapzen and its sources, credited | the tiles at the map's zoom for the view and a margin, and at zoom 7 for about 170 km round it, kept in memory while the page is open | about 65 KB a tile; 20 to 40 tiles for a new view |
 | Buses now | [Open Bus](https://open-bus-stride-api.hasadna.org.il/docs) (the Public Knowledge Workshop), from the Ministry of Transport's SIRI and GTFS | the Ministry's open data, republished; credit given | its API: the newest snapshot, the buses in the area, the lines seen | 0.1–1 MB a minute, by the area |
 
 All the online sources allow a web page to read them directly (CORS `*`), so the browser fetches
@@ -446,6 +472,8 @@ All the logic is shared Kotlin; only the web app switches it on.
 | Drainage basins | `shared/.../stats/Basins.kt`, `tools/Drainage.kt`, `terrain/DemGrid.kt` | `Basins.work`: the growing window, its terrain fetched first (`BasinTerrain`: the web app's `WebTerrain`), 30 m then 90 m; the GeoJSON. `FlowGrid`: where each cell drains (Priority-Flood), snapping, the basin's figures, outline and streams. `DemGrid`: the heights of an area on the tiles' own grid. |
 | Drainage basins' rain and files | `shared/.../stats/BasinRain.kt`, `BasinRadar.kt`, `BasinFiles.kt` | The forecast's points over a basin and Open-Meteo's answer; the radar's pictures read back to rain over the outline; the basin written out as GeoJSON, GPX or KML. |
 | Drainage basins on screen | `ui/DataBasinUi.kt` | `rememberBasin` (worked out and drawn while its key is tapped) and `BasinCard`, with its Share menu. |
+| Watersheds | `shared/.../tools/Watersheds.kt`, `stats/WatershedArea.kt`, `stats/WatershedLayer.kt` | `Watersheds.of`: an area's basins between stream junctions, their outlines and colours, the divides weighted by the water they part, the ends (seas, lakes, closed basins); `WaterEnds`, where water leaving the area ends, from a wider, coarser context. `WatershedArea`: the area, tiles' zoom and streams' size for a view, the heights from the relief tiles. `WatershedLayer`: the tiles kept, the context kept, the GeoJSON. |
+| Watersheds on screen | `ui/DataWatershedUi.kt` | `WatershedsEffect`: the view followed once it has stopped, the work cancelled when it moves out, the tiles fetched and decoded. Called from `rememberLiveLayers`. |
 | Live layers on screen | `ui/DataLiveUi.kt` | Keeps the radar, the weather points and the buses up to date while they're on (asking again when the view moves), and the weather maps' run and hour (with the hour's slider); their notes and credits; the weather, photo and bus cards. |
 | Map layers | `MapStyle.kt` | Three GeoJSON sources: the time zones (a fill, white borders, and labels from the zoom their size allows), a fill for the countries (to MapLibre's zoom 7) and circles for the localities (from 6); rasters for the GPS traces and the rain radar, and Panoramax's vector tiles, between the fills and the
 circles; the buses and the weather's points over them. The ids of what can be tapped start with `tap-`, so a tap reports the feature's `tap` key (`data:c:ISR`, `data:l:3000`, `data:z:Asia/Jerusalem`). |

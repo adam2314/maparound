@@ -33,6 +33,10 @@ class MapAddressTest {
         // Drainage basins, with a basin tapped (`sel=b:…`).
         assertEquals("basins", MapAddress.data(DataLayers(basins = true)))
         assertEquals(DataLayers(basins = true), MapAddress.data("basins"))
+        // Watersheds, alone and with the basins.
+        assertEquals("watersheds", MapAddress.data(DataLayers(watersheds = true)))
+        assertEquals("basins,watersheds", MapAddress.data(DataLayers(basins = true, watersheds = true)))
+        assertEquals(DataLayers(basins = true, watersheds = true), MapAddress.data("basins,watersheds"))
         assertEquals("data:b:31.5975,35.3664", MapAddress.selectedKey("b:31.5975,35.3664"))
         // Unknown words are left out; nothing known at all is no data view.
         assertEquals(DataLayers(country = CountryIndicator.DENSITY, locality = null), MapAddress.data("c.density,x.y,c.nothing"))

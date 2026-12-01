@@ -136,6 +136,8 @@ data class DataLayers(
     val mapBuilds: Boolean = false,
     /** A tap on the map shows the drainage basin there. */
     val basins: Boolean = false,
+    /** The view's basins between stream junctions and the divides between them. */
+    val watersheds: Boolean = false,
 ) {
     /**
      * One of the layers over the map (the weather, photos, buses) turned on: the colours under it
@@ -182,6 +184,7 @@ data class DataOffers(
     val cameras: Boolean = false,
     val mapBuilds: Boolean = false,
     val basins: Boolean = false,
+    val watersheds: Boolean = false,
 )
 
 /**
@@ -223,12 +226,16 @@ private fun branches(layers: DataLayers, offers: DataOffers, onPick: (DataLayers
                 onPick(if (layers.timeZones) layers.copy(timeZones = false) else layers.copy(timeZones = true, country = null, mapBuilds = false))
             },
         )))
-        // The land itself: drainage basins (slope and aspect later), each a layer of its own.
-        if (offers.basins) add(Branch("land", s.land, Icons.Filled.Terrain, listOf(
-            Leaf(s.drainageBasins, s.basinsSource, layers.basins, false, s.basinsKeywords) {
+        // The land itself: drainage basins, watersheds (slope and aspect later), each a layer of its own.
+        val land = buildList {
+            if (offers.basins) add(Leaf(s.drainageBasins, s.basinsSource, layers.basins, false, s.basinsKeywords) {
                 onPick(if (layers.basins) layers.copy(basins = false) else layers.withOverlay { copy(basins = true) })
-            },
-        )))
+            })
+            if (offers.watersheds) add(Leaf(s.watersheds, s.watershedsSource, layers.watersheds, false, s.watershedsKeywords) {
+                onPick(if (layers.watersheds) layers.copy(watersheds = false) else layers.withOverlay { copy(watersheds = true) })
+            })
+        }
+        if (land.isNotEmpty()) add(Branch("land", s.land, Icons.Filled.Terrain, land))
         if (offers.mapBuilds) add(Branch("maparound", s.mapAround, Icons.Filled.Map, listOf(
             Leaf(s.mapBuilds, s.mapBuildsSource, layers.mapBuilds, true, s.mapBuildsKeywords) {
                 onPick(
@@ -348,6 +355,8 @@ fun dataOffers(stats: app.maparound.stats.StatsData): DataOffers = DataOffers(
     weatherMaps = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.WEATHER_MAPS),
     mapBuilds = stats.hasMapBuilds,
     basins = stats.basinTerrain != null,
+    // Worked out in the browser, like the basins, from the 3D view's relief tiles.
+    watersheds = stats.basinTerrain != null && !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.RELIEF_3D),
 )
 
 /**

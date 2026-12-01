@@ -17,11 +17,11 @@ import kotlin.test.assertTrue
 class WatershedReliefRealTest {
     private val dir = System.getenv("RELIEF_TILES")?.let(::File)
 
-    private fun run(name: String, view: GeoBounds, zoom: Double): Watersheds = runBlocking {
+    private fun run(name: String, view: GeoBounds, zoom: Double, context: Boolean = true): Watersheds = runBlocking {
         val area = WatershedArea.forView(view, zoom)!!
         val t0 = System.nanoTime()
         var missing = 0
-        val grid = area.grid({ t ->
+        val load: suspend (app.maparound.three.TileId) -> ShortArray? = { t ->
             val f = File(dir, "${t.z}/${t.x}/${t.y}.png")
             if (!f.exists()) {
                 missing++
@@ -32,17 +32,31 @@ class WatershedReliefRealTest {
                 img.getRGB(0, 0, ReliefTiles.SIZE, ReliefTiles.SIZE, px, 0, ReliefTiles.SIZE)
                 ReliefTiles.decode(px, mapbox = false, tile = t)
             }
-        })
+        }
+        if (context) area.context?.let { c ->
+            val ends = Watersheds.endsOf(c.grid(load))
+            val places = listOf(
+                "the sea off Tel Aviv" to app.maparound.routing.GeoPoint(32.0, 34.6),
+                "the Dead Sea" to app.maparound.routing.GeoPoint(31.5, 35.45),
+                "Beit Guvrin (west)" to app.maparound.routing.GeoPoint(31.6, 34.9),
+                "Teqoa (east)" to app.maparound.routing.GeoPoint(31.6, 35.25),
+                "the Moab plateau" to app.maparound.routing.GeoPoint(31.7, 35.85),
+            )
+            println("  context ${c.bounds}: " + places.joinToString { (n, p) -> "$n ${ends.endAt(p)}" })
+        }
+        // As the web app works it out: the context first (when there is one), then the area.
+        val w = if (context) {
+            WatershedLayer(fetch = load).work(area)!!
+        } else {
+            Watersheds.of(area.grid(load), area.streamM2)
+        }
         val t1 = System.nanoTime()
-        val w = Watersheds.of(grid, area.streamM2)
-        val t2 = System.nanoTime()
         val main = w.divides.filter { it.weight == Watersheds.MAIN }
         println(
-            "$name: zoom ${area.zoom}, ${area.tiles.size} tiles ($missing missing), ${grid.size} cells " +
-                "(${"%.0f".format(grid.cellHeightM)} m), streams from ${area.streamM2 / 1e6} km²: ${w.parts.size} parts, " +
+            "$name${if (context) "" else " (no context)"}: zoom ${area.zoom}, ${area.tiles.size} tiles " +
+                "(+${area.context?.tiles?.size ?: 0} context, $missing missing), streams from ${area.streamM2 / 1e6} km²: ${w.parts.size} parts, " +
                 "${w.parts.count { p -> p.outline.firstOrNull()?.any { it.lat in view.minLat..view.maxLat && it.lon in view.minLon..view.maxLon } == true }} in view; " +
-                "divides by weight ${(1..4).map { k -> w.divides.count { it.weight == k } }}; " +
-                "grid ${(t1 - t0) / 1_000_000} ms, watersheds ${(t2 - t1) / 1_000_000} ms",
+                "divides by weight ${(1..4).map { k -> w.divides.count { it.weight == k } }}; all in ${(t1 - t0) / 1_000_000} ms",
         )
         for ((e, end) in w.ends.withIndex()) {
             println("  end $e: ${if (end.water) "water" else "closed"} at ${end.heightM} m, %.3f, %.3f, %.1f km², %d parts"
@@ -58,9 +72,19 @@ class WatershedReliefRealTest {
 
     @Test
     fun theJudeanHillsAtZoomTen() {
-        assumeTrue(dir != null && File(dir, "10/612/416.png").exists())
-        val w = run("Judean hills, zoom 10", GeoBounds(31.35, 34.8, 31.88, 35.68), 10.0)
-        assertTrue(w.parts.isNotEmpty())
+        assumeTrue(dir != null && File(dir, "10/612/416.png").exists() && File(dir, "7/76/51.png").exists())
+        val view = GeoBounds(31.35, 34.8, 31.88, 35.68)
+        val alone = run("Judean hills, zoom 10", view, 10.0, context = false)
+        val w = run("Judean hills, zoom 10", view, 10.0)
+        // The context knows where the western wadis that leave the area go: the main divide
+        // goes on south, where on its own it stopped.
+        fun southmost(x: Watersheds) = x.divides.filter { it.weight == Watersheds.MAIN }.flatMap { it.line }.minOfOrNull { it.lat } ?: 90.0
+        assertTrue(southmost(w) < southmost(alone) - 0.1, "${southmost(w)} vs ${southmost(alone)}")
+        // On the ridge west of the Dead Sea; and on the Moab plateau east of it (35.85–35.9° E:
+        // the Dead Sea's side and the eastern desert's), but nowhere over its own basin between.
+        val main = w.divides.filter { it.weight == Watersheds.MAIN }.flatMap { it.line }.filter { it.lat in 31.3..31.7 }
+        assertTrue(main.any { it.lon in 35.0..35.25 })
+        for (p in main) assertTrue(p.lon !in 35.3..35.75, "main divide at ${p.lat}, ${p.lon}")
     }
 
     @Test

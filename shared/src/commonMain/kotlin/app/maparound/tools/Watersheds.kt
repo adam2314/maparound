@@ -49,13 +49,14 @@ class Watersheds internal constructor(
 
     /**
      * The divide between neighbouring parts [a] and [b] (ids). [meetM2]: how much drains on the
-     * smaller side where their waters meet (null when they never do here: they end in different
-     * seas, lakes or closed basins). [weight]: 1 to 3 by [meetM2] against [streamM2], or [MAIN].
+     * smaller side where their waters meet (null when they never do: they end in different seas,
+     * lakes or closed basins). [weight]: 1 to 3 by [meetM2] against [streamM2]; 3 for a dry closed
+     * basin's rim; [MAIN] between different seas or lakes.
      */
     class Divide(val a: Int, val b: Int, val line: List<GeoPoint>, val meetM2: Double?, val weight: Int)
 
     companion object {
-        /** The weight of a divide between waters that never meet here. */
+        /** The weight of a divide between waters that end in different seas or lakes. */
         const val MAIN = 4
 
         /** [Part.end]: its water leaves the area, or runs out of the data. */
@@ -82,12 +83,12 @@ class Watersheds internal constructor(
         const val STRIP_SHARE = 0.5
 
         /** [Divide.meetM2] against [streamM2] below which a divide weighs 1, then 2; above, 3. */
-        const val THIN = 5.0
-        const val MIDDLE = 50.0
+        const val THIN = 3.0
+        const val MIDDLE = 15.0
 
         private const val SLICE = 65_536
-        private const val OUTLINE_TOLERANCE = 0.4
-        private const val LINE_TOLERANCE = 0.5
+        private const val OUTLINE_TOLERANCE = 0.7
+        private const val LINE_TOLERANCE = 0.6
         private val DR = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
         private val DC = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
 
@@ -96,11 +97,38 @@ class Watersheds internal constructor(
          * that much. Lakes and the sea (level surfaces of [FlowGrid.WATER_M2] or more) and the
          * floors of closed basins are where water ends.
          */
-        suspend fun of(grid: DemGrid, streamM2: Double): Watersheds = Work(grid, streamM2).run()
+        suspend fun of(grid: DemGrid, streamM2: Double, context: WaterEnds? = null): Watersheds = Work(grid, streamM2, context).run()
+
+        /** Where water ends over [grid] (a wider, coarser area): a [context] for [of]. */
+        suspend fun endsOf(grid: DemGrid): WaterEnds = Work(grid, Double.MAX_VALUE, null).let {
+            it.ends()
+            WaterEnds(grid, it.cellEnd, BooleanArray(it.endList.size + 1) { k -> k >= 1 && it.endList[k - 1].water })
+        }
+    }
+
+    /**
+     * Where water ends over a wider, coarser area than a view's. Water that leaves the view goes
+     * somewhere; this says where (which sea, lake or closed basin), so that the divide between
+     * waters that end apart is the main one zoomed in too, not only where both ends are in view.
+     */
+    class WaterEnds internal constructor(private val grid: DemGrid, private val cellEnd: IntArray, private val wet: BooleanArray) {
+        /** Whether end [key] ([endAt]) is water (a sea or lake), not a closed basin's dry floor. */
+        fun isWater(key: Int): Boolean = key in wet.indices && wet[key]
+
+        /**
+         * Where water at [p] ends here: a key of 1 or more (the same for one sea, lake or closed
+         * basin), 0 into no data, -1 off this area too; null when [p] is outside it.
+         */
+        fun endAt(p: GeoPoint): Int? {
+            val r = grid.rowOf(p.lat)
+            val c = grid.colOf(p.lon)
+            if (r !in 0 until grid.rows || c !in 0 until grid.cols) return null
+            return cellEnd[r * grid.cols + c]
+        }
     }
 
     /** One working out: the grid's cells and what's known of each so far. */
-    private class Work(val grid: DemGrid, val t: Double) {
+    private class Work(val grid: DemGrid, val t: Double, val context: WaterEnds?) {
         val rows = grid.rows
         val cols = grid.cols
         val n = grid.size
@@ -126,16 +154,29 @@ class Watersheds internal constructor(
         /** Per part (index = id): its outlet cell. */
         val outletOf = Ints()
 
-        suspend fun run(): Watersheds {
+        /** Per cell, once [ends] has run: where its water ends (as [WaterEnds.endAt] says). */
+        var cellEnd = IntArray(0)
+
+        /** Where water ends: the water, the lakes grown over hollows, closed basins, the flow, joined ends. */
+        suspend fun ends() {
             findWater()
-            val sinks = Ints()
-            for (i in 0 until n) if (water[i] > 0) sinks.add(i)
-            flow = FlowGrid.compute(grid, sinks.toArray().takeIf { it.isNotEmpty() })
-            if (findClosedBasins()) {
-                for (f in floorEnd.keys) sinks.add(f)
-                flow = FlowGrid.compute(grid, sinks.toArray())
-            }
+            flow = FlowGrid.compute(grid, sinks())
+            val grown = growLakes()
+            val closed = findClosedBasins()
+            if (grown || closed) flow = FlowGrid.compute(grid, sinks())
+            cellEnd = endsOfCells()
             joinEnds()
+        }
+
+        /** The water's cells and closed basins' floors, where water ends; null for none. */
+        fun sinks(): IntArray? {
+            val out = Ints()
+            for (i in 0 until n) if (water[i] > 0 || isFloor[i]) out.add(i)
+            return out.toArray().takeIf { it.isNotEmpty() }
+        }
+
+        suspend fun run(): Watersheds {
+            ends()
             outletOf.add(-1) // ids start at 1
             markOutlets()
             labelCells()
@@ -246,19 +287,50 @@ class Watersheds internal constructor(
          * Sea's is a dozen), and a hollow by its shore is part of it. The sea and a lake beyond a
          * ridge stay apart. Rewrites [water], [floorEnd] and [endList] to the joined ends.
          */
-        suspend fun joinEnds() {
-            val ends = endList.size
-            if (ends < 2) return
-            // Where each cell's water ends (its own key for water and floors).
-            val cellEnd = IntArray(n)
+        /**
+         * Hollows beside water that fill to within [SAME_WATER_M] of its surface are under it: the
+         * data's lake where its surface isn't one level (half the Dead Sea's in the relief tiles
+         * wobbles from 20 m below it to 10 above), a shore lower than the lake. The cells a little
+         * above stay land, islands. Not a river leaving a lake: its valley drains away, unfilled.
+         * True if any water grew.
+         */
+        suspend fun growLakes(): Boolean {
+            if (bodies == 0) return false
+            val queue = Ints()
+            for (i in 0 until n) if (water[i] > 0) queue.add(i)
+            val added = DoubleArray(bodies + 1)
+            var k = 0
+            while (k < queue.size) {
+                val x = queue[k++]
+                val body = water[x]
+                val level = endList[body - 1].heightM
+                for (d in 0 until 8) {
+                    val j = neighbour(x, d)
+                    if (j < 0 || water[j] != 0 || !flow.hasData(j)) continue
+                    val filled = flow.filledLevel(j)
+                    if (filled > h[j] && filled <= level + SAME_WATER_M) {
+                        water[j] = body
+                        added[body] += cellArea(j)
+                        queue.add(j)
+                    }
+                }
+                if (k % SLICE == 0) yield()
+            }
+            for (b in 1..bodies) if (added[b] > 0) endList[b - 1] = endList[b - 1].let { End(it.water, it.heightM, it.at, it.areaM2 + added[b]) }
+            return added.any { it > 0 }
+        }
+
+        /** Where each cell's water ends: its end's key (water and floors their own), 0 into no data, -1 off the edge. */
+        suspend fun endsOfCells(): IntArray {
+            val cellEnd = IntArray(n) { UNKNOWN_END }
             val path = Ints()
             for (i in 0 until n) {
-                if (cellEnd[i] != 0 || !flow.hasData(i)) continue
+                if (cellEnd[i] != UNKNOWN_END || !flow.hasData(i)) continue
                 path.clear()
                 var x = i
                 var v: Int
                 while (true) {
-                    if (cellEnd[x] != 0) {
+                    if (cellEnd[x] != UNKNOWN_END) {
                         v = cellEnd[x]
                         break
                     }
@@ -271,15 +343,24 @@ class Watersheds internal constructor(
                         v = floorEnd.getValue(x)
                         break
                     }
-                    x = flow.downstream(x)
-                    if (x < 0) {
-                        v = -1
+                    val y = flow.downstream(x)
+                    if (y < 0) {
+                        v = if (besideNoData(x)) 0 else -1
                         break
                     }
+                    x = y
                 }
                 for (p in 0 until path.size) cellEnd[path[p]] = v
                 if (i % SLICE == 0) yield()
             }
+            // No data: into no data.
+            for (i in 0 until n) if (cellEnd[i] == UNKNOWN_END) cellEnd[i] = 0
+            return cellEnd
+        }
+
+        suspend fun joinEnds() {
+            val ends = endList.size
+            if (ends < 2) return
             // The lowest pass between each two ends whose lands touch.
             val pass = HashMap<Long, Int>()
             for (i in 0 until n) {
@@ -302,14 +383,35 @@ class Watersheds internal constructor(
                 while (root[x] != x) x = root[x]
                 return x
             }
+            fun join(a: Int, b: Int) {
+                val ra = find(a)
+                val rb = find(b)
+                if (ra != rb) root[max(ra, rb)] = min(ra, rb)
+            }
+            // Waters that meet a little above the higher one: one lake's flats.
+            val lowest = IntArray(ends + 1) { Int.MAX_VALUE }
+            val lowestTo = IntArray(ends + 1)
             for ((key, over) in pass) {
                 val a = (key / (ends + 1)).toInt()
                 val b = (key % (ends + 1)).toInt()
-                if (over - max(endList[a - 1].heightM, endList[b - 1].heightM) < SAME_WATER_M) {
-                    val ra = find(a)
-                    val rb = find(b)
-                    if (ra != rb) root[max(ra, rb)] = min(ra, rb)
+                val ea = endList[a - 1]
+                val eb = endList[b - 1]
+                if (ea.water && eb.water && over - max(ea.heightM, eb.heightM) < SAME_WATER_M) join(a, b)
+                if (over < lowest[a]) {
+                    lowest[a] = over
+                    lowestTo[a] = b
                 }
+                if (over < lowest[b]) {
+                    lowest[b] = over
+                    lowestTo[b] = a
+                }
+            }
+            // A closed basin a little deeper than its rim overflows one way, over its lowest
+            // rim, and joins that end alone: a shallow basin on a divide mustn't join both sides
+            // (on a coarse grid of the Negev and Jordan, playas would chain the seas together).
+            for (k in 1..ends) {
+                val e = endList[k - 1]
+                if (!e.water && lowest[k] != Int.MAX_VALUE && lowest[k] - e.heightM < SAME_WATER_M) join(k, lowestTo[k])
             }
             // One end for each set: the water in it (the biggest surface's height and place), or
             // the lowest floor; the area of all of it.
@@ -324,6 +426,7 @@ class Watersheds internal constructor(
             }
             for (k in 1..ends) newKey[k] = newKey[find(k)]
             for (i in 0 until n) if (water[i] > 0) water[i] = newKey[water[i]]
+            for (i in 0 until n) if (cellEnd[i] > 0) cellEnd[i] = newKey[cellEnd[i]]
             for (f in floorEnd.keys.toList()) floorEnd[f] = newKey[floorEnd.getValue(f)]
             endList.clear()
             endList.addAll(joined)
@@ -529,37 +632,7 @@ class Watersheds internal constructor(
         suspend fun stripsAndFill() {
             // A strip is land whose water ends in one place: not the sea's on one side of a
             // ridge and a lake's on the other.
-            val end = IntArray(n) { UNKNOWN_END }
-            val path = Ints()
-            for (i in 0 until n) {
-                if (label[i] != UNASSIGNED || end[i] != UNKNOWN_END) continue
-                path.clear()
-                var x = i
-                var v: Int
-                while (true) {
-                    if (end[x] != UNKNOWN_END) {
-                        v = end[x]
-                        break
-                    }
-                    path.add(x)
-                    if (water[x] > 0) {
-                        v = water[x]
-                        break
-                    }
-                    if (isFloor[x]) {
-                        v = floorEnd.getValue(x)
-                        break
-                    }
-                    val y = flow.downstream(x)
-                    if (y < 0) {
-                        v = if (besideNoData(x)) 0 else -1
-                        break
-                    }
-                    x = y
-                }
-                for (p in 0 until path.size) end[path[p]] = v
-                if (i % SLICE == 0) yield()
-            }
+            val end = resolvedEnds()
             val seen = BooleanArray(n)
             val cells = Ints()
             for (i in 0 until n) {
@@ -593,7 +666,7 @@ class Watersheds internal constructor(
             }
             // The rest joins the parts beside it, a ring of cells at a time: first only parts
             // whose water ends where its own does (not across a rim), then any.
-            val partEnd = IntArray(count + 1) { if (it == 0) UNKNOWN_END else endOf(it) }
+            val partEnd = IntArray(count + 1) { if (it == 0) UNKNOWN_END else end[outletOf[it]] }
             for (sameEnd in listOf(true, false)) {
                 fun from(i: Int) = besideAPart(i) { k -> !sameEnd || partEnd[k] == end[i] }
                 val queued = BooleanArray(n)
@@ -643,6 +716,83 @@ class Watersheds internal constructor(
                 x = y
             }
             return -1
+        }
+
+        /**
+         * [cellEnd], with water that leaves the area told apart by where [context] says it goes
+         * (below [CONTEXT_END]): else all of it is one unknown end, the sea's side of a ridge and
+         * the lake's alike.
+         */
+        suspend fun resolvedEnds(): IntArray {
+            val ctx = context ?: return cellEnd
+            val out = cellEnd.copyOf()
+            val path = Ints()
+            val resolved = BooleanArray(n)
+            for (i in 0 until n) {
+                if (out[i] != -1 || resolved[i]) continue
+                path.clear()
+                var x = i
+                var v: Int
+                while (true) {
+                    if (resolved[x]) {
+                        v = out[x]
+                        break
+                    }
+                    path.add(x)
+                    val y = flow.downstream(x)
+                    if (y < 0) {
+                        v = when (val c = ctx.endAt(pointOf(x))) {
+                            null, -1 -> -1
+                            0 -> 0
+                            else -> CONTEXT_END - c
+                        }
+                        break
+                    }
+                    x = y
+                }
+                for (p in 0 until path.size) {
+                    out[path[p]] = v
+                    resolved[path[p]] = true
+                }
+                if (i % SLICE == 0) yield()
+            }
+            return out
+        }
+
+        /** Whether [endKey] [key] is water (a sea or lake), as the context or the area knows it. */
+        fun wet(key: Int): Boolean = when {
+            key >= 1 -> context?.isWater(key) == true
+            key < OWN_END -> endList[OWN_END - key - 1].water
+            else -> false
+        }
+
+        /** The last cell part [k]'s water reaches here: where it leaves the grid, or its end. */
+        fun lastCellOf(k: Int): Int {
+            var x = outletOf[k]
+            var guard = 0
+            while (guard++ <= n) {
+                val y = flow.downstream(x)
+                if (y < 0) return x
+                x = y
+            }
+            return x
+        }
+
+        /**
+         * Where part [k]'s water ends ([e]: [endOf]), as a key that's the same for parts whose
+         * water ends in one place: a sea or lake as [context] knows it (it sees beyond the area),
+         * else the area's own; a closed basin always the area's own (a coarser context may fill it
+         * in); no data. Null when the water leaves the area and nothing knows where it goes.
+         */
+        fun endKey(k: Int, e: Int): Int? = when {
+            e >= 1 && endList[e - 1].water -> context?.endAt(endList[e - 1].at)?.takeIf { it >= 1 } ?: (OWN_END - e)
+            e >= 1 -> OWN_END - e
+            e == 0 -> NO_DATA_END
+            else -> when (val c = context?.endAt(pointOf(lastCellOf(k)))) {
+                null -> null
+                0 -> NO_DATA_END
+                else -> c.takeIf { it >= 1 }
+            }
         }
 
         fun besideNoData(i: Int): Boolean {
@@ -705,6 +855,8 @@ class Watersheds internal constructor(
             // Where each part's water goes on, and where it ends.
             val down = IntArray(parts + 1) { if (it == 0) 0 else below(it) }
             val end = IntArray(parts + 1) { if (it == 0) -1 else endOf(it) }
+            val sameEnd = arrayOfNulls<Int>(parts + 1)
+            for (k in 1..parts) sameEnd[k] = endKey(k, end[k])
             fun chain(k: Int): Ints {
                 val out = Ints()
                 var x = k
@@ -731,6 +883,7 @@ class Watersheds internal constructor(
                 for (p in 0 until cb.size) onB[cb[p]] = p
                 var meet: Double? = null
                 var main = false
+                var apart = false
                 var ia = -1
                 for (p in 0 until ca.size) if (ca[p] in onB) {
                     ia = p
@@ -742,16 +895,19 @@ class Watersheds internal constructor(
                     val fromB = if (ib > 0) upAt(cb[ib - 1]) else null
                     meet = listOfNotNull(fromA, fromB).minOrNull()
                 } else {
-                    val ea = end[ca[ca.size - 1]]
-                    val eb = end[cb[cb.size - 1]]
-                    if (ea >= 0 && eb >= 0 && ea != eb) {
-                        main = true
+                    val ea = sameEnd[ca[ca.size - 1]]
+                    val eb = sameEnd[cb[cb.size - 1]]
+                    if (ea != null && eb != null && ea != eb) {
+                        // Never meeting: the main divide between seas or lakes; a dry closed
+                        // basin's rim (a playa, Marj Sanur) the next weight down.
+                        if (wet(ea) && wet(eb)) main = true else apart = true
                     } else {
                         meet = min(upAt(ca[ca.size - 1]), upAt(cb[cb.size - 1]))
                     }
                 }
                 val weight = when {
                     main -> MAIN
+                    apart -> 3
                     meet == null || meet < THIN * t -> 1
                     meet < MIDDLE * t -> 2
                     else -> 3
@@ -858,6 +1014,13 @@ class Watersheds internal constructor(
             const val NOT_LAND = -2
             const val UNASSIGNED = -1
             const val UNKNOWN_END = Int.MIN_VALUE
+
+            /** [endKey]s: the area's own ends (below this), into no data. */
+            const val OWN_END = -1000
+            const val NO_DATA_END = -2
+
+            /** [resolvedEnds]: a context's end c, as this less c. */
+            const val CONTEXT_END = -100
 
             /** See [twin]: how far up the streams are compared, and how close is beside. */
             const val TWIN_STEPS = 12

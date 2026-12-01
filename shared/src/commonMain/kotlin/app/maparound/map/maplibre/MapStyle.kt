@@ -347,6 +347,34 @@ class MapStyle(
                 "circle-stroke-width" to 0.8,
             ))
         },
+        // The view's watersheds (app.maparound.stats.WatershedLayer.geoJson): each basin between
+        // junctions in one of six soft colours, neighbours different, none where the worked area
+        // cut it; the divides over them, wider the more water they part, the main divide (between
+        // waters that end apart) widest over a pale casing. Under the tapped basin.
+        layer("data-watersheds-fill", "fill") {
+            put("source", DATA_WATERSHEDS)
+            put("filter", arr("all", eq("role", "part"), arr("!=", arr("get", "cut"), true)))
+            put("paint", obj(
+                "fill-color" to arr("match", arr("get", "c"), 0, "#FFB300", 1, "#43A047", 2, "#D81B60", 3, "#00897B", 4, "#3949AB", "#6D4C41"),
+                "fill-opacity" to 0.10,
+            ))
+        },
+        layer("data-watersheds-main-casing", "line") {
+            put("source", DATA_WATERSHEDS)
+            put("filter", arr("all", eq("role", "divide"), arr("==", arr("get", "w"), 4)))
+            put("layout", ROUND)
+            put("paint", obj("line-color" to "#FFFFFF", "line-width" to 6.0, "line-opacity" to 0.7))
+        },
+        layer("data-watersheds-divides", "line") {
+            put("source", DATA_WATERSHEDS)
+            put("filter", eq("role", "divide"))
+            put("layout", ROUND)
+            put("paint", obj(
+                "line-color" to "#8E24AA",
+                "line-width" to arr("match", arr("get", "w"), 1, 1.1, 2, 1.8, 3, 2.6, 3.8),
+                "line-opacity" to 0.9,
+            ))
+        },
         // A tapped drainage basin (app.maparound.stats.Basins.geoJson): a faint fill, its edge (dashed
         // where the window cut it), its streams widening downstream, its longest flow path, its
         // outlet and its highest point. Not tappable: a tap in it works out the basin there.
@@ -767,12 +795,15 @@ class MapStyle(
         /** The data view's tapped drainage basin ([app.maparound.stats.Basins.geoJson]). */
         const val DATA_BASIN = "mr-data-basin"
 
+        /** The data view's watersheds of the view ([app.maparound.stats.WatershedLayer.geoJson]). */
+        const val DATA_WATERSHEDS = "mr-data-watersheds"
+
         /** The data view's tapped country, drawn over the others ([app.maparound.stats.StatsLayers.selection]). */
         const val DATA_SELECTED = "mr-data-selected"
 
         /** A data view raster's source and layer. */
         fun dataRasterId(src: OnlineSource) = "mr-data-raster-${src.id}"
-        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, GRID, TRACKS, RECORDING, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
+        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, GRID, TRACKS, RECORDING, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
 
         /** Colour around the maps (no data). */
         const val OUTSIDE = "#EDEADA"

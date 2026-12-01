@@ -111,10 +111,13 @@ class WatershedsTest {
     }
 
     @Test
-    fun aClosedBasinIsPartedFromTheSeaByTheMainDivide() = runTest {
+    fun aClosedBasinsRimPartsWatersThatNeverMeet() = runTest {
         val w = Watersheds.of(ground(12.0, 8.0, ::bowl), 2e6)
-        val main = w.divides.filter { it.weight == Watersheds.MAIN }
+        // Not the main divide (that's between seas or lakes): the next weight, the waters apart.
+        assertTrue(w.divides.none { it.weight == Watersheds.MAIN })
+        val main = w.divides.filter { it.meetM2 == null }
         assertTrue(main.isNotEmpty())
+        assertTrue(main.all { it.weight == 3 })
         // Over the bowl's west rim (x = 5 km), the lowest, and round to the east edge: the land
         // rises east, so everything east of the rim drains into the bowl.
         for (d in main) for (p in d.line) assertTrue("main divide at x=${xOf(p)}", xOf(p) > 4.5)
@@ -178,6 +181,79 @@ class WatershedsTest {
         val land = byPart.values.sumOf { it.values.sum() }
         val inOne = byPart.values.sumOf { it.values.max() }
         assertTrue("nested ${inOne * 100.0 / land} %", inOne >= 0.97 * land)
+    }
+
+    /**
+     * A lake at -100 m, 6 × 6 km in land rising all round, whose surface is one level in its west
+     * half and wobbles in its east half (-130 to -98 m, as the Dead Sea's does in the relief tiles).
+     */
+    private fun wobblyLake(x: Double, y: Double): Double {
+        val out = maxOf(1 - x, x - 7, 1 - y, y - 7, 0.0) // km beyond the lake
+        return when {
+            out > 0 -> -95 + 40 * out + 15 * abs(sin(PI * y / 2))
+            x <= 4 -> -100.0
+            (x * 7 + y * 5).toInt() % 3 == 0 -> -98.0
+            else -> -120.0 + 10 * sin(x * 9 + y * 4)
+        }
+    }
+
+    @Test
+    fun aLakesWobblyFloorIsLakeToo() = runTest {
+        val grid = ground(8.0, 8.0, ::wobblyLake)
+        val w = Watersheds.of(grid, 1e6)
+        assertEquals(1, w.ends.size)
+        // The level half (18 km²) and most hollows of the other, but not the bumps a little above
+        // the surface (a third of it), nor hollows they fence off from the rest.
+        assertTrue("lake ${w.ends.single().areaM2 / 1e6} km²", w.ends.single().areaM2 / 1e6 > 24)
+        // The east half in no part, but for those bumps.
+        var lake = 0
+        var land = 0
+        for (r in 0 until grid.rows) for (c in 0 until grid.cols) {
+            val x = (grid.lon(c) - lon0) * kmLon
+            val y = (grid.lat(r) - lat0) * kmLat
+            if (x in 4.5..6.5 && y in 1.5..6.5) {
+                lake++
+                if (w.labels[r * grid.cols + c] >= 0) land++
+            }
+        }
+        // (The real Dead Sea grows from 475 to 584 km² this way: WatershedReliefRealTest.)
+        assertTrue("$land of $lake in parts", land < lake * 0.6)
+    }
+
+    /** A lake at 50 m in the north (y ≥ 6 km), and its river running south down a valley to 0 m. */
+    private fun lakeAndRiver(x: Double, y: Double): Double =
+        if (y >= 6) 50.0 else 49 - (6 - y) * 8 + 20 * abs(x - 4) + 3 * sin(x * 3)
+
+    @Test
+    fun aRiverLeavingALakeIsntLake() = runTest {
+        val grid = ground(8.0, 8.0, ::lakeAndRiver)
+        val w = Watersheds.of(grid, 1e6)
+        assertEquals(1, w.ends.size)
+        assertTrue("lake ${w.ends.single().areaM2 / 1e6} km²", w.ends.single().areaM2 / 1e6 < 8.0 * 2.2)
+        // The valley floor below the lake is land, in parts.
+        val r = grid.rowOf(lat0 + 2.0 / kmLat)
+        val c = grid.colOf(lon0 + 4.0 / kmLon)
+        assertTrue(w.labels[r * grid.cols + c] >= 0)
+    }
+
+    @Test
+    fun theContextTellsWhereWaterLeavingTheAreaEnds() = runTest {
+        // Only the ridge between the sea and the lake (x 5 to 11 km): neither is in the area.
+        val narrow = DemGrid.from(GeoBounds(lat0, lon0 + 5 / kmLon, lat0 + 8 / kmLat, lon0 + 11 / kmLon), 1200) { lat, lon ->
+            twoWaters((lon - lon0) * kmLon, (lat - lat0) * kmLat)
+        }
+        val alone = Watersheds.of(narrow, 1e6)
+        assertTrue(alone.divides.none { it.weight == Watersheds.MAIN })
+        // With the whole of it, coarser, as a context: the ridge is the main divide again.
+        val wide = DemGrid.from(area(16.0, 8.0), 600) { lat, lon -> twoWaters((lon - lon0) * kmLon, (lat - lat0) * kmLat) }
+        val context = Watersheds.endsOf(wide)
+        assertTrue(context.endAt(GeoPoint(lat0 + 4 / kmLat, lon0 + 1 / kmLon))!! >= 1) // the sea
+        assertTrue(context.endAt(GeoPoint(lat0 + 4 / kmLat, lon0 + 15 / kmLon))!! >= 1) // the lake
+        assertTrue(context.endAt(GeoPoint(lat0 + 4 / kmLat, lon0 + 1 / kmLon)) != context.endAt(GeoPoint(lat0 + 4 / kmLat, lon0 + 15 / kmLon)))
+        val withContext = Watersheds.of(narrow, 1e6, context)
+        val main = withContext.divides.filter { it.weight == Watersheds.MAIN }
+        assertTrue(main.isNotEmpty())
+        for (d in main) for (p in d.line) assertTrue("main divide at x=${xOf(p)}", abs(xOf(p) - 8.0) < 0.5)
     }
 
     @Test

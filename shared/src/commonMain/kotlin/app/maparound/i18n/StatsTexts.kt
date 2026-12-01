@@ -144,6 +144,17 @@ open class StatsTexts {
     open val seaTap = "That's the sea: tap a stream bed for its basin."
     open fun basinOfLake(height: String) = "The basin of the whole lake, at $height."
 
+    // ---- watersheds (docs/WATERSHEDS_PLAN.md) ----
+    open val watersheds = "Watersheds"
+    open val watershedsSource = "Worked out in the browser from the terrain tiles (Terrain Tiles)"
+    open val watershedsKeywords = "watershed watersheds divide divides basin basins catchment drainage ridge stream valley wadi terrain"
+    open fun watershedsTerrain(done: Int, total: Int) = "Getting the terrain for the watersheds ($done of $total)…"
+    open val watershedsWorking = "Working out the watersheds…"
+    open val watershedsZoomIn = "Zoom in to see the watersheds."
+    open fun watershedsNote(mainDivide: Boolean) =
+        "The land between stream junctions, about 40 basins on screen: zoom in for smaller ones. Thicker divides part more water" +
+            if (mainDivide) "; the thickest, waters that end in different seas or lakes." else "."
+
     // ---- where the water goes ----
     open val whereWaterGoes = "Where the water goes"
     open val followingWater = "Following the water…"
@@ -400,6 +411,16 @@ object StatsTextsHe : StatsTexts() {
     override val pinTop = "סימון הנקודה הגבוהה"
     override val seaTap = "זה הים: כדי לראות אגן יש להקיש על ערוץ של נחל."
     override fun basinOfLake(height: String) = "האגן של האגם כולו, בגובה ‎$height."
+
+    override val watersheds = "קווי פרשת מים"
+    override val watershedsSource = "מחושב בדפדפן מאריחי הגובה (Terrain Tiles)"
+    override val watershedsKeywords = "פרשת מים פרשות מים קו פרשת המים אגן ניקוז אגני ניקוז היקוות רכס נחל ערוץ ואדי תבליט watershed divide basin catchment"
+    override fun watershedsTerrain(done: Int, total: Int) = "מוריד נתוני גובה לקווי פרשת המים ($done מתוך $total)…"
+    override val watershedsWorking = "מחשב את קווי פרשת המים…"
+    override val watershedsZoomIn = "יש להתקרב כדי לראות את קווי פרשת המים."
+    override fun watershedsNote(mainDivide: Boolean) =
+        "השטח שבין מפגשי נחלים, כ־40 אגנים על המסך: בהתקרבות מופיעים אגנים קטנים יותר. קו עבה יותר מפריד בין יותר מים" +
+            if (mainDivide) "; העבה ביותר – בין מים שמגיעים לימים או לאגמים שונים." else "."
 
     override val whereWaterGoes = "לאן המים זורמים"
     override val followingWater = "עוקב אחרי המים…"
