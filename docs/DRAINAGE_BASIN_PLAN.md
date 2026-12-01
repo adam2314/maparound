@@ -277,7 +277,23 @@ Each step is useful on its own.
      and ends in its closed basin at −456 m. In Terrain Tiles the shore there is lower than the
      lake's surface (−415 m, an older level), so it doesn't reach the lake's flat. The card says
      "a closed basin at −456 m", which is true, rather than naming a lowest point it can't know.
-5. **Rain over the basin:** the forecast, then the radar.
+5. **Rain over the basin: done (2026-12-01).** **Rain over the basin** on the card gets both at
+   once:
+   - **The forecast:** Open-Meteo's hourly precipitation at up to nine points spread inside the
+     basin, no closer than 2 km (its models' finest grid); a small basin gets one. One request,
+     `past_hours=24&forecast_hours=48`. The card gives:
+     - the past 24 hours: the basin's average and its wettest point's
+     - the next 48 hours: the same, and the three hours with the most
+     - a bar an hour: the past day grey, the next two in the streams' blue, a tick at now, scaled to the
+       wettest hour or 2 mm
+   - **The radar:** RainViewer's newest picture, its zoom-7 tiles (about 1 km a pixel) decoded
+     with the platform's image decoder (`decodeImage`, `readPixels`). Each pixel's colour is read
+     back as dBZ through the Universal Blue table (`RadarColorTable`, generated from RainViewer's
+     CSV: rain and snow). The card gives the share of the basin under rain (15 dBZ, about 0.3 mm
+     an hour, or more) and the heaviest, as mm an hour (Marshall–Palmer) and light to violent.
+   - **Always under it:** the note that floods come from rain upstream, that this is a guide and
+     not a warning, and to follow the official warnings.
+   - **Credits:** the card names Open-Meteo and RainViewer. `privacy.md` says what each gets.
 6. **Sharing the outline** as GeoJSON, GPX and KML.
 
 ## Tests

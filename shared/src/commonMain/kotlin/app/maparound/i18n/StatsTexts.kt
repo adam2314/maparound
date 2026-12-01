@@ -156,6 +156,28 @@ open class StatsTexts {
     open val pinEnd = "Pin where it ends"
     open val waterEndLabel = "Where the water ends"
 
+    // ---- the rain over the basin ----
+    open val rainOverBasin = "Rain over the basin"
+    open val gettingRain = "Getting the forecast for the basin…"
+    open val rainFailed = "Couldn't get the forecast. Online?"
+    open fun rainPast(mean: String, wettest: String) = "Past 24 hours: $mean on average, $wettest where it rained most."
+    open fun rainNext(mean: String, wettest: String) = "Next 48 hours: $mean on average, $wettest where it rains most."
+    open fun rainPeak(from: String, to: String) = "Most of it $from–$to."
+    open val rainNone = "No rain forecast over it in the next 48 hours."
+    open fun rainSource(points: Int) =
+        "Open-Meteo's forecast at ${if (points == 1) "a point" else "$points points"} over the basin, hour by hour; the past day in grey."
+    open fun radarDry(at: String) = "Radar at $at: no rain over the basin."
+    open fun radarWet(at: String, pct: Int, snow: Boolean, heaviest: String) =
+        "Radar at $at: ${if (snow) "snow" else "rain"} over $pct% of the basin, at most $heaviest."
+    open fun rainRate(mm: String, level: Int) =
+        "$mm mm an hour (" + listOf("light", "moderate", "heavy", "violent")[level] + ")"
+    open val radarSource = "Radar: RainViewer, about 1 km a pixel."
+    open val rainChartPast = "24 h ago"
+    open val rainChartNow = "now"
+    open val rainChartNext = "in 48 h"
+    open val floodNote =
+        "Floods come from rain upstream, even under a clear sky. This is a guide, not a warning: follow the official flash-flood warnings, and keep out of stream beds when rain is forecast over the basin."
+
     fun capitalsOf(names: List<String>) = capitals(names.joinToString(", "), names.size)
 
     fun languagesOf(names: List<String>, more: Int) = languages(names.joinToString(", "), names.size, more)
@@ -373,6 +395,27 @@ object StatsTextsHe : StatsTexts() {
     override fun downstreamOn(length: String) = "נעקבו לאורך ‎$length, והם ממשיכים הלאה."
     override val pinEnd = "סימון המקום שבו הם נגמרים"
     override val waterEndLabel = "המקום שבו המים נגמרים"
+
+    override val rainOverBasin = "גשם על האגן"
+    override val gettingRain = "מוריד את התחזית לאגן…"
+    override val rainFailed = "לא ניתן לקבל את התחזית. יש חיבור?"
+    override fun rainPast(mean: String, wettest: String) = "ב־24 השעות האחרונות: $mean בממוצע, $wettest במקום הגשום ביותר."
+    override fun rainNext(mean: String, wettest: String) = "ב־48 השעות הבאות: $mean בממוצע, $wettest במקום הגשום ביותר."
+    override fun rainPeak(from: String, to: String) = "רובו בין $from ל־$to."
+    override val rainNone = "לא צפוי גשם על האגן ב־48 השעות הבאות."
+    override fun rainSource(points: Int) =
+        "התחזית של Open-Meteo ${if (points == 1) "בנקודה אחת" else "ב־$points נקודות"} על האגן, שעה אחר שעה; היממה שעברה באפור."
+    override fun radarDry(at: String) = "מכ״ם ב־$at: אין גשם על האגן."
+    override fun radarWet(at: String, pct: Int, snow: Boolean, heaviest: String) =
+        "מכ״ם ב־$at: ${if (snow) "שלג" else "גשם"} על ${ltr("$pct%")} מהאגן, לכל היותר $heaviest."
+    override fun rainRate(mm: String, level: Int) =
+        "‎$mm מ״מ בשעה (" + listOf("קל", "בינוני", "חזק", "עז מאוד")[level] + ")"
+    override val radarSource = "מכ״ם: RainViewer, כקילומטר לפיקסל."
+    override val rainChartPast = "לפני 24 ש׳"
+    override val rainChartNow = "עכשיו"
+    override val rainChartNext = "בעוד 48 ש׳"
+    override val floodNote =
+        "שיטפונות מגיעים מגשם במעלה הנחל, גם תחת שמיים בהירים. זה מידע עזר ולא התרעה: יש לפעול לפי התרעות השיטפונות הרשמיות, ולא להיכנס לערוצי נחלים כשצפוי גשם על האגן."
 
     override fun capitals(names: String, n: Int) = (if (n > 1) "ערי בירה: " else "בירה: ") + names
     override fun languages(names: String, n: Int, more: Int) = (if (n + more > 1) "שפות: " else "שפה: ") + names + if (more > 0) " ועוד $more" else ""

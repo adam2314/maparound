@@ -31,13 +31,29 @@ import app.maparound.i18n.T
 import app.maparound.map.MapSurface
 import app.maparound.map.maplibre.MapStyle
 import app.maparound.routing.GeoPoint
+import app.maparound.stats.BasinRadar
+import app.maparound.stats.BasinRain
 import app.maparound.stats.BasinState
+import app.maparound.stats.RadarReading
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import app.maparound.stats.Basins
 import app.maparound.stats.Downstream
 import app.maparound.stats.DownstreamState
 import app.maparound.stats.StatsData
 import app.maparound.tools.FlowEnd
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.Dispatchers
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -57,6 +73,34 @@ class BasinView internal constructor() {
     fun followDownstream() {
         wantDownstream = true
     }
+
+    /** The rain over it: null until asked for ([showRain]). */
+    var rain: RainState? by mutableStateOf(null)
+        internal set
+
+    /** What the rain radar shows over it now, got with the forecast; null without (off, none). */
+    var radar: RadarReading? by mutableStateOf(null)
+        internal set
+
+    internal var wantRain by mutableStateOf(false)
+
+    /** Whether the rain over it can be asked for (the weather's source isn't off). */
+    var rainOffered: Boolean = false
+        internal set
+
+    /** The device's clock's offset from UTC at a time, in seconds (the browser knows it). */
+    internal var zoneOffset: (Long) -> Int = { 0 }
+
+    fun showRain() {
+        wantRain = true
+    }
+}
+
+/** How getting the rain over a basin stands. */
+sealed class RainState {
+    data object Working : RainState()
+    data class Done(val rain: BasinRain) : RainState()
+    data object Failed : RainState()
 }
 
 /**
@@ -68,7 +112,33 @@ class BasinView internal constructor() {
 fun rememberBasin(map: MapSurface, stats: StatsData?, key: String?): BasinView? {
     val tap = key?.let(Basins::placeOf)
     val terrain = stats?.basinTerrain
-    val view = remember(tap, terrain) { if (tap != null && terrain != null) BasinView() else null }
+    val view = remember(tap, terrain) {
+        if (tap != null && terrain != null) {
+            BasinView().apply {
+                rainOffered = stats?.hasRain == true
+                zoneOffset = { millis -> stats?.zoneOffset(null, millis) ?: 0 }
+            }
+        } else {
+            null
+        }
+    }
+    // The rain over it, once asked (and again when asked after it failed).
+    LaunchedEffect(view, view?.wantRain) {
+        val v = view ?: return@LaunchedEffect
+        val done = v.state as? BasinState.Done ?: return@LaunchedEffect
+        if (!v.wantRain || v.rain is RainState.Done) return@LaunchedEffect
+        v.rain = RainState.Working
+        val s = stats ?: return@LaunchedEffect
+        // The forecast and the radar together; the radar is a bonus (its source may be off).
+        val (got, radar) = coroutineScope {
+            val forecast = async { s.basinRain(BasinRain.points(done.basin)) }
+            val now = async { runCatching { radarOver(s, done.basin) }.getOrNull() }
+            forecast.await() to now.await()
+        }
+        v.radar = radar
+        v.rain = if (got != null) RainState.Done(got) else RainState.Failed
+        v.wantRain = false
+    }
     LaunchedEffect(view) {
         map.setDataPoints(MapStyle.DATA_BASIN, null)
         if (view == null || tap == null || terrain == null) return@LaunchedEffect
@@ -89,6 +159,22 @@ fun rememberBasin(map: MapSurface, stats: StatsData?, key: String?): BasinView? 
         map.setDataPoints(MapStyle.DATA_BASIN, withContext(Dispatchers.Default) { Basins.geoJson(b, whole, way) })
     }
     return view
+}
+
+/**
+ * What RainViewer's newest radar picture shows over [b]: its tiles at zoom 7 fetched, decoded
+ * and read ([BasinRadar]). Null when the radar is off or nothing came.
+ */
+private suspend fun radarOver(stats: StatsData, b: app.maparound.tools.Basin): RadarReading? {
+    val frame = stats.radarFrames()?.lastOrNull() ?: return null
+    val got = HashMap<Pair<Int, Int>, IntArray>()
+    for ((x, y) in BasinRadar.tiles(b)) {
+        val url = frame.tiles.replace("{z}", "${BasinRadar.ZOOM}").replace("{x}", "$x").replace("{y}", "$y")
+        val image = runCatching { app.maparound.shared.net.httpGetAsync(url, 30_000) }.getOrNull()?.let(::decodeImage) ?: continue
+        if (image.width != BasinRadar.TILE || image.height != BasinRadar.TILE) continue
+        got[x to y] = IntArray(image.width * image.height).also { image.readPixels(it) }
+    }
+    return BasinRadar.read(b, frame.timeMillis) { x, y -> got[x to y] }
 }
 
 /** A tapped drainage basin: how it's being worked out, or its figures and where its water goes. */
@@ -162,13 +248,122 @@ private fun BasinFigures(state: BasinState.Done, view: BasinView, onPin: (GeoPoi
         )
         is DownstreamState.Done -> Text(wayText(down.way), style = MaterialTheme.typography.bodyMedium)
     }
+    // The rain over it: asked for, then as it comes, then hour by hour.
+    when (val r = view.rain) {
+        null -> {}
+        RainState.Working -> Progress(s.gettingRain)
+        RainState.Failed -> Text(s.rainFailed, style = MaterialTheme.typography.bodyMedium)
+        is RainState.Done -> RainSection(r.rain, view.radar, view.zoneOffset)
+    }
     FlowRow {
+        if (view.rainOffered && (view.rain == null || view.rain == RainState.Failed)) {
+            TextButton(onClick = view::showRain) { Text(s.rainOverBasin) }
+        }
         if (down == null && state.lakeM == null) TextButton(onClick = view::followDownstream) { Text(s.whereWaterGoes) }
         TextButton(onClick = { onPin(b.highest, s.basinTop) }) { Text(s.pinTop) }
         if (down is DownstreamState.Done) down.way.path.lastOrNull()?.let { end ->
             TextButton(onClick = { onPin(end, s.waterEndLabel) }) { Text(s.pinEnd) }
         }
     }
+}
+
+/**
+ * The rain over the basin: the past day's and the next two days' (its average and its wettest
+ * point's), when the most falls, the hours as bars, where it's from, and what it doesn't promise.
+ */
+@Composable
+private fun RainSection(rain: BasinRain, radar: RadarReading?, zoneOffset: (Long) -> Int) {
+    val s = T.stats
+    fun mm(v: Double) = T.live.mm(Fmt.oneDecimal(v))
+    fun local(millis: Long) = Instant.fromEpochMilliseconds(millis + zoneOffset(millis) * 1000L).toLocalDateTime(TimeZone.UTC)
+    fun dayTime(millis: Long): String {
+        val t = local(millis)
+        return "${T.live.weekdays[t.date.dayOfWeek.ordinal]} ${Fmt.clock(t.hour, t.minute, null)}"
+    }
+    // Now, from the radar: how much of the basin, how hard.
+    radar?.let { r ->
+        val at = local(r.timeMillis).let { Fmt.clock(it.hour, it.minute, null) }
+        val heaviest = r.maxMmPerHour
+        Text(
+            when {
+                heaviest == null -> s.radarDry(at)
+                else -> s.radarWet(at, (r.wetShare * 100).roundToInt().coerceAtLeast(1), r.snow, s.rainRate(Fmt.oneDecimal(heaviest), rateClass(heaviest)))
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    Text(s.rainPast(mm(rain.pastMm), mm(rain.pastWettestMm)), style = MaterialTheme.typography.bodyMedium)
+    if (rain.rainAhead) {
+        Text(s.rainNext(mm(rain.nextMm), mm(rain.nextWettestMm)), style = MaterialTheme.typography.bodyMedium)
+        rain.peakStartMillis?.let { t ->
+            Text(s.rainPeak(dayTime(t), dayTime(t + BasinRain.PEAK_HOURS * BasinRain.HOUR_MS)), style = MaterialTheme.typography.bodyMedium)
+        }
+    } else {
+        Text(s.rainNone, style = MaterialTheme.typography.bodyMedium)
+    }
+    RainBars(rain)
+    Text(
+        s.rainSource(rain.points) + if (radar != null) " " + s.radarSource else "",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(s.floodNote, style = MaterialTheme.typography.bodySmall)
+}
+
+/** How hard [mmPerHour] is: 0 light, 1 moderate, 2 heavy, 3 violent (the usual bounds: 2.5, 10, 50). */
+private fun rateClass(mmPerHour: Double): Int = when {
+    mmPerHour < 2.5 -> 0
+    mmPerHour < 10 -> 1
+    mmPerHour < 50 -> 2
+    else -> 3
+}
+
+/**
+ * The basin's average rain, hour by hour: one bar an hour on a common baseline, the past day
+ * greyed and the next two in the basin's blue, a tick at now. Scaled to the wettest hour, or 2 mm
+ * when none is wetter (so a drizzle doesn't look like a storm). The words above carry the numbers.
+ */
+@Composable
+private fun RainBars(rain: BasinRain) {
+    // Rain in the basin's streams' blue (the map's), readable on light and dark cards alike.
+    val ahead = androidx.compose.ui.graphics.Color(0xFF42A5F5)
+    val past = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    val rule = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    val top = maxOf(rain.hours.maxOfOrNull { it.meanMm } ?: 0.0, 2.0)
+    // Time runs left to right, in Hebrew too: the labels with the bars.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Column {
+        Canvas(Modifier.fillMaxWidth().height(44.dp).padding(top = 4.dp)) {
+            val n = rain.hours.size.coerceAtLeast(1)
+            val gap = 1.dp.toPx()
+            val w = (size.width - gap * (n - 1)) / n
+            val corner = CornerRadius(minOf(2.dp.toPx(), w / 2))
+            for ((i, h) in rain.hours.withIndex()) {
+                val bar = (h.meanMm / top * size.height).toFloat()
+                if (bar <= 0f) continue
+                val x = i * (w + gap)
+                drawRoundRect(
+                    color = if (h.timeMillis + BasinRain.HOUR_MS > rain.nowMillis) ahead else past,
+                    topLeft = Offset(x, size.height - bar),
+                    size = Size(w, bar),
+                    cornerRadius = corner,
+                )
+            }
+            drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1.dp.toPx())
+            val nowAt = rain.hours.indexOfFirst { it.timeMillis + BasinRain.HOUR_MS > rain.nowMillis }
+            if (nowAt > 0) {
+                val x = nowAt * (w + gap) - gap / 2
+                drawLine(rule, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            val small = MaterialTheme.typography.labelSmall
+            val ink = MaterialTheme.colorScheme.onSurfaceVariant
+            val nowShare = (BasinRain.PAST_HOURS.toFloat() / (BasinRain.PAST_HOURS + BasinRain.NEXT_HOURS))
+            Text(T.stats.rainChartPast, style = small, color = ink, modifier = Modifier.weight(nowShare))
+            Text(T.stats.rainChartNow, style = small, color = ink, modifier = Modifier.weight(1 - nowShare))
+            Text(T.stats.rainChartNext, style = small, color = ink)
+        }
+    } }
 }
 
 /** How the water's way ends, in words. */

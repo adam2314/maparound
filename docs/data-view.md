@@ -334,6 +334,13 @@ often from rain far upstream.
   - **Where the water goes:** the path from the outlet drawn on, and where it ends. That's the sea,
     a lake (a level surface of 3 km² or more), a closed basin, or where the elevation data ends,
     each with the distance. It's followed at 90 m for up to 300 km. Then **Pin where it ends**.
+  - **Rain over the basin:**
+    - **The radar now** (RainViewer's newest picture): how much of the basin is under rain or
+      snow, and the heaviest, in mm an hour.
+    - **Open-Meteo's forecast** at up to nine points over it: the past 24 hours and the next 48,
+      the basin's average and its wettest point, when the most falls, and a bar an hour.
+    - **Always the note:** floods come from rain upstream, even under a clear sky; it's a guide,
+      not a warning.
   - notes when it's too big to work out whole (the edge is dashed where cut), when it needs more
     terrain than is fetched without asking, when it's on a slope rather than a stream, and when
     it's rough (small or flat).
@@ -350,8 +357,7 @@ often from rain far upstream.
 It doesn't say when a flood would arrive: the formulas for that are fitted to particular regions,
 and a wrong time in a stream bed is dangerous. Checked against published areas (USGS gauges in
 Arizona within 1.3 %, but one at +7.8 %; the Dead Sea's Darga and Teqoa within 3 %): see
-[DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md), which also has what's next (the rain over the
-basin).
+[DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
 ### In both levels
 
@@ -533,7 +539,7 @@ time zones' clocks), the rain radar's past two hours as an animation, Israel's o
 stations and radar (the Israel Meteorological Service gives a token on request), planes and boats
 through a small relay, and Windy's live webcams once there's a key. Licences vary here: the main world protected-areas database restricts
 commercial use, for example. Check each one before using it.
-- **Drainage basins, further:** the rain over the basin. Plan:
+- **Drainage basins, further:** sharing the outline (GeoJSON, GPX, KML). Plan:
   [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
 **6. Android and iPhone.** The code is shared; provide `StatsData` on each.

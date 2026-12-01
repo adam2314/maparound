@@ -250,6 +250,18 @@ class StatsData(
         return fetch(Weather.forecastUrl(base, lat, lon))?.let { runCatching { Weather.parseForecast(it, lat, lon) }.getOrNull() }
     }
 
+    /**
+     * The rain over [points] (spread over a basin, [BasinRain.points]), hour by hour, the past day
+     * and the next two; null when the weather's source is off or it couldn't be had.
+     */
+    suspend fun basinRain(points: List<app.maparound.routing.GeoPoint>): BasinRain? {
+        val base = app.maparound.sources.Sources.address(app.maparound.sources.SourceKind.WEATHER) ?: return null
+        return fetch(BasinRain.url(base, points))?.let { runCatching { BasinRain.parse(it, clock()) }.getOrNull() }
+    }
+
+    /** Whether the rain over a basin can be had (the weather's source isn't off). */
+    val hasRain: Boolean get() = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.WEATHER)
+
     /** The rain radar's pictures (the past two hours, oldest first), or null when it's off or couldn't be had. */
     suspend fun radarFrames(): List<RainRadar.Frame>? {
         val url = app.maparound.sources.Sources.address(app.maparound.sources.SourceKind.RAIN_RADAR) ?: return null
