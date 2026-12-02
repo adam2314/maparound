@@ -247,7 +247,7 @@ class StatsData(
     /** A place's forecast, or null when it's off or couldn't be had. */
     suspend fun forecast(lat: Double, lon: Double): Forecast? {
         val base = app.maparound.sources.Sources.address(app.maparound.sources.SourceKind.WEATHER) ?: return null
-        return fetch(Weather.forecastUrl(base, lat, lon))?.let { runCatching { Weather.parseForecast(it, lat, lon) }.getOrNull() }
+        return fetch(Weather.forecastUrl(base, lat, lon))?.let { runCatching { Weather.parseForecast(it, lat, lon) { zone, ms -> zoneOffset(zone, ms) } }.getOrNull() }
     }
 
     /**

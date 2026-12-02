@@ -77,8 +77,18 @@ open class LiveTexts {
     open fun gusts(speed: String) = "gusts $speed"
     open fun humidity(pct: Int) = "Humidity ${ltr("$pct%")}"
     open fun clouds(pct: Int) = "Clouds ${ltr("$pct%")}"
-    open val nextHours = "Next hours (local time there)"
-    open val nextDays = "Next 7 days"
+    open val nextHours = "Hour by hour (local time there)"
+    open fun nextDays(n: Int) = "Next $n days"
+    /** Under the hours' chart; [speedUnit]: "km/h". */
+    open fun hoursKey(speedUnit: String) =
+        "Line: the temperature; dashed: what it feels like. Arrows: the wind, the way it blows, in $speedUnit, " +
+            "with its gusts under it. Bars: rain in mm, with its chance."
+    open val tapDay = "Tap a day to see its hours."
+    open val dayBefore = "The day before"
+    open val dayAfter = "The day after"
+    open fun feelsRange(low: String, high: String) = "feels like $low to $high"
+    open fun rainChance(pct: Int) = "rain ${ltr("$pct%")}"
+    open fun uv(index: Int) = "UV $index"
     open val today = "Today"
     open fun sun(rise: String, set: String) = "Sunrise $rise · sunset $set"
     open fun mm(v: String) = "$v mm"
@@ -198,17 +208,29 @@ object LiveTextsHe : LiveTexts() {
     override val loading = "טוען…"
 
     override val weatherHere = "מזג האוויר כאן"
-    override fun atHeight(height: String) = "בגובה ${ltr(height)}"
+    // A left-to-right mark before a value with its unit keeps a minus with it and reads "26 קמ״ש" in
+    // order; an isolate (ltr()) made it one left-to-right piece, read "קמ״ש 26" (as the basin's heights).
+    override fun atHeight(height: String) = "בגובה ‎$height"
     override fun feelsLike(t: String) = "מורגש כמו ${ltr(t)}"
-    override fun wind(dir: String, speed: String) = "רוח $dir ${ltr(speed)}"
-    override fun gusts(speed: String) = "משבים ${ltr(speed)}"
+    override fun wind(dir: String, speed: String) = "רוח $dir ‎$speed"
+    override fun gusts(speed: String) = "משבים ‎$speed"
     override fun humidity(pct: Int) = "לחות ${ltr("$pct%")}"
     override fun clouds(pct: Int) = "עננות ${ltr("$pct%")}"
-    override val nextHours = "השעות הקרובות (לפי השעון שם)"
-    override val nextDays = "7 הימים הקרובים"
+    override val nextHours = "שעה אחר שעה (לפי השעון שם)"
+    override fun nextDays(n: Int) = "$n הימים הקרובים"
+    override fun hoursKey(speedUnit: String) =
+        "קו: הטמפרטורה; מקווקו: כמה היא מורגשת. חצים: הרוח, לאן היא נושבת, ב־$speedUnit, " +
+            "והמשבים מתחתיה. עמודות: גשם במ״מ, והסיכוי לו."
+    override val tapDay = "הקשה על יום מציגה את השעות שלו."
+    override val dayBefore = "היום הקודם"
+    override val dayAfter = "היום הבא"
+    override fun feelsRange(low: String, high: String) = "מורגש כמו ${ltr(low)} עד ${ltr(high)}"
+    override fun rainChance(pct: Int) = "גשם ${ltr("$pct%")}"
+    override fun uv(index: Int) = "UV ${ltr("$index")}"
     override val today = "היום"
     override fun sun(rise: String, set: String) = "זריחה ${ltr(rise)} · שקיעה ${ltr(set)}"
-    override fun mm(v: String) = ltr("$v מ״מ")
+    // Never below zero, and also alone on a line: no mark, so the line stays right to left.
+    override fun mm(v: String) = "$v מ״מ"
     override val weatherCredit = "נתוני מזג אוויר: Open-Meteo.com (CC BY 4.0)"
     override val weatherKinds = listOf(
         "בהיר", "מעונן חלקית", "מעונן", "ערפל", "טפטוף", "גשם", "גשם קופא", "שלג", "ממטרים", "ממטרי שלג", "סופת רעמים",
@@ -231,7 +253,7 @@ object LiveTextsHe : LiveTexts() {
     override val stopped = "עומד"
     override val busesCredit = "Open Bus (הסדנא לידע ציבורי), מנתוני הזמן האמת של משרד התחבורה"
 
-    override fun speedLimit(v: String) = "מהירות מותרת: ${ltr(v)}"
+    override fun speedLimit(v: String) = "מהירות מותרת: ‎$v"
     override fun facing(dir: String) = "מופנית לכיוון $dir"
     override fun operatedBy(op: String) = "מופעלת על ידי $op"
     override fun watches(what: String) = when (what) {

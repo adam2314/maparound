@@ -378,6 +378,16 @@
   every ten), and the **temperature** or **wind now** at points over the view (Open-Meteo), in °C or
   °F and your speed unit. Tapping a point shows its forecast: now, the next hours, seven days,
   sunrise and sunset, by the clocks there.
+- **A fuller forecast, 16 days ahead** (data view → a weather point, or the map under a weather
+  map): every hour as a chart you scroll sideways (the temperature and what it feels like, the wind
+  as an arrow with its speed and gusts, red when strong, the rain with its chance), and each of the
+  16 days with low and high, what it feels like, the wind and gusts, rain and the UV index. Tapping
+  a day takes the hours to it. Times stay right across a change to or from summer time.
+- **The data explorer's tab doesn't cover a card any more** on a phone: it sits in the middle of the
+  room between the note at the top (no offline maps yet) and the cards at the bottom, and folds away
+  while a tall card leaves no room, until it closes.
+- **Hebrew: speeds, heights and rain read in order** in the data view's cards ("26 קמ״ש", not
+  "קמ״ש 26"; "בגובה 751 מ׳"; "3.1 מ״מ").
 - **Countries named on the map**, in the app's language (Hebrew or English): the big ones from far
   out, the small ones as you zoom in. Tapping a country now also shows its **flag**, its **area**
   (km², square miles or square nautical miles, as your distance unit), its **capital** and its

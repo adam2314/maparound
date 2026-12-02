@@ -88,6 +88,49 @@ class LiveDataTest {
         assertEquals(1794979200_000L, d.sunriseMillis)
     }
 
+    @Test fun forecastHourByHourForSixteenDays() {
+        val url = Weather.forecastUrl(Weather.OPEN_METEO, 31.75, 35.25)
+        assertTrue("forecast_days=16" in url && "forecast_hours" !in url, url)
+        assertTrue("apparent_temperature,precipitation" in url && "wind_gusts_10m_max" in url && "uv_index_max" in url, url)
+        // 18 Nov 2026 by Israel's winter clocks (+2), then the clocks go forward (+3) an hour before
+        // the 19th: its midnight is 21:00 UTC, an hour earlier than the offset now would say.
+        val day1 = 1794952800L
+        val day2 = day1 + 86400 - 3600
+        val json = """{"latitude":31.76,"longitude":35.23,"utc_offset_seconds":7200,"timezone":"Asia/Jerusalem",
+            "hourly":{"time":[${day2 - 7200},$day2],"temperature_2m":[11.2,9.0],"apparent_temperature":[9.5,6.1],
+              "wind_speed_10m":[12.0,30.0],"wind_direction_10m":[270,315],"wind_gusts_10m":[25.0,62.0]},
+            "daily":{"time":[$day1,$day2],"weather_code":[61,3],"temperature_2m_max":[19.4,15.0],"temperature_2m_min":[9.1,7.0],
+              "apparent_temperature_max":[18.0,13.2],"apparent_temperature_min":[7.5,4.0],"wind_speed_10m_max":[18.0,35.0],
+              "wind_gusts_10m_max":[40.0,70.0],"wind_direction_10m_dominant":[280,310],"uv_index_max":[4.2,2.0]}}"""
+        val switch = (day2 - 3600) * 1000
+        val zones = mutableListOf<String>()
+        val f = Weather.parseForecast(json, 31.75, 35.25) { zone, ms -> zones += zone; if (ms >= switch) 10800 else 7200 }
+        assertEquals("Asia/Jerusalem", zones.first())
+        val h = f.hours[1]
+        assertEquals(6.1, h.feelsC)
+        assertEquals(315.0, h.windFrom)
+        assertEquals(62.0, h.gustKmh)
+        assertEquals(10800, h.offsetSeconds)
+        assertEquals(7200, f.hours[0].offsetSeconds)
+        // Each day's own midnight, so the 19th's first hour is the one at 00:00 there.
+        val (d1, d2) = f.days
+        assertEquals((day1 + 7200) * 1000, d1.dayMillis)
+        assertEquals((day1 + 7200 + 86400) * 1000, d2.dayMillis)
+        assertEquals(f.dayNumber(d1) + 1, f.dayNumber(d2))
+        assertEquals(f.dayNumber(d1), f.hours[0].localDay)
+        assertEquals(1, f.firstHourOf(f.dayNumber(d2)))
+        assertEquals(-1, f.firstHourOf(f.dayNumber(d2) + 1))
+        assertEquals(4.0, d2.feelsMinC)
+        assertEquals(13.2, d2.feelsMaxC)
+        assertEquals(70.0, d2.gustMaxKmh)
+        assertEquals(310.0, d2.windFrom)
+        assertEquals(2.0, d2.uvMax)
+        // Without the zone's rules, the offset now throughout: the 19th's first hour falls on the 18th.
+        val plain = Weather.parseForecast(json, 31.75, 35.25)
+        assertEquals(7200, plain.hours[1].offsetSeconds)
+        assertEquals(plain.dayNumber(plain.days[0]), plain.hours[1].localDay)
+    }
+
     @Test fun rainRadarPictures() {
         val json = """{"version":"2.0","generated":1794979528,"host":"https://tilecache.rainviewer.com","radar":{"past":[
             {"time":1794979200,"path":"/v2/radar/55bd9c258333"},{"time":1794972000,"path":"/v2/radar/7c73b7f5c22b"}],"nowcast":[]},"satellite":{"infrared":[]}}"""

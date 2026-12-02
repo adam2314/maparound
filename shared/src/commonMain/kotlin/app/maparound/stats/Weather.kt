@@ -34,8 +34,28 @@ data class WeatherNow(
     val humidityPct: Int? = null,
 )
 
-/** An hour of the forecast ([timeMillis]: its start, UTC). */
-data class HourWeather(val timeMillis: Long, val tempC: Double?, val precipMm: Double?, val chancePct: Int?, val code: Int?)
+/**
+ * An hour of the forecast ([timeMillis]: its start, UTC; [offsetSeconds]: the clocks' offset there
+ * then, so a change to or from summer time in the coming days is kept); wind in km/h, [windFrom] in
+ * degrees (where it comes from).
+ */
+data class HourWeather(
+    val timeMillis: Long,
+    val tempC: Double?,
+    val precipMm: Double?,
+    val chancePct: Int?,
+    val code: Int?,
+    val feelsC: Double? = null,
+    val windKmh: Double? = null,
+    val windFrom: Double? = null,
+    val gustKmh: Double? = null,
+    val offsetSeconds: Int = 0,
+) {
+    /** The day (days since 1970, by the clocks there) it's in. */
+    val localDay: Long get() = (timeMillis + offsetSeconds * 1000L).floorDiv(DAY_MS)
+}
+
+private const val DAY_MS = 86_400_000L
 
 /** A day of the forecast ([dayMillis]: its local midnight as if it were UTC, for its date). */
 data class DayWeather(
@@ -48,6 +68,11 @@ data class DayWeather(
     val windMaxKmh: Double?,
     val sunriseMillis: Long?,
     val sunsetMillis: Long?,
+    val feelsMinC: Double? = null,
+    val feelsMaxC: Double? = null,
+    val gustMaxKmh: Double? = null,
+    val windFrom: Double? = null,
+    val uvMax: Double? = null,
 )
 
 /** A place's forecast: now, the coming hours and days; [utcOffsetSeconds]: its clocks' offset. */
@@ -59,7 +84,13 @@ data class Forecast(
     val now: WeatherNow?,
     val hours: List<HourWeather>,
     val days: List<DayWeather>,
-)
+) {
+    /** [day]'s number, as [HourWeather.localDay]'s. */
+    fun dayNumber(day: DayWeather): Long = day.dayMillis.floorDiv(DAY_MS)
+
+    /** The first of [hours] on day [day] (an [HourWeather.localDay]), or -1. */
+    fun firstHourOf(day: Long, hours: List<HourWeather> = this.hours): Int = hours.indexOfFirst { it.localDay == day }
+}
 
 /** What the weather points show. */
 enum class WeatherLayer {
@@ -167,17 +198,32 @@ object Weather {
         )
     }
 
-    /** A place's forecast: now, 48 hours, 7 days, in its own time zone (times as Unix seconds). */
+    /** How many days a place's forecast covers (Open-Meteo's most), each hour by hour. */
+    const val FORECAST_DAYS = 16
+
+    /**
+     * A place's forecast: now, then every hour and every day for [FORECAST_DAYS] days (temperature,
+     * feels like, rain, wind and gusts), in its own time zone (times as Unix seconds).
+     */
     fun forecastUrl(base: String, lat: Double, lon: Double): String =
         "$base?latitude=${fmt(lat)}&longitude=${fmt(lon)}" +
             "&current=$NOW_FIELDS,apparent_temperature,relative_humidity_2m" +
-            "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code" +
-            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" +
-            "&wind_speed_unit=kmh&timezone=auto&forecast_days=7&forecast_hours=48&timeformat=unixtime"
+            "&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code," +
+            "wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min," +
+            "precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant," +
+            "uv_index_max,sunrise,sunset" +
+            "&wind_speed_unit=kmh&timezone=auto&forecast_days=$FORECAST_DAYS&timeformat=unixtime"
 
-    fun parseForecast(json: String, lat: Double, lon: Double): Forecast {
+    /**
+     * The answer to [forecastUrl]. [offsetAt]: the offset of the place's time zone (its name, as
+     * Open-Meteo gives it) at a moment, where it's known (the browser's rules), for the hours after
+     * a change of clocks; else the offset now is used throughout.
+     */
+    fun parseForecast(json: String, lat: Double, lon: Double, offsetAt: (zone: String, epochMillis: Long) -> Int? = { _, _ -> null }): Forecast {
         val o = Json.parseToJsonElement(json) as JsonObject
         val offset = o.num("utc_offset_seconds")?.roundToInt() ?: 0
+        val zone = (o["timezone"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val h = o["hourly"] as? JsonObject
         val hours = h?.let {
             val times = it.longs("time")
@@ -185,8 +231,16 @@ object Weather {
             val precip = it.nums("precipitation")
             val chance = it.nums("precipitation_probability")
             val code = it.nums("weather_code")
+            val feels = it.nums("apparent_temperature")
+            val wind = it.nums("wind_speed_10m")
+            val from = it.nums("wind_direction_10m")
+            val gust = it.nums("wind_gusts_10m")
             times.indices.map { i ->
-                HourWeather(times[i] * 1000, temp.getOrNull(i), precip.getOrNull(i), chance.getOrNull(i)?.roundToInt(), code.getOrNull(i)?.roundToInt())
+                HourWeather(
+                    times[i] * 1000, temp.getOrNull(i), precip.getOrNull(i), chance.getOrNull(i)?.roundToInt(), code.getOrNull(i)?.roundToInt(),
+                    feels.getOrNull(i), wind.getOrNull(i), from.getOrNull(i), gust.getOrNull(i),
+                    zone?.let { z -> offsetAt(z, times[i] * 1000) } ?: offset,
+                )
             }
         }.orEmpty()
         val d = o["daily"] as? JsonObject
@@ -200,11 +254,18 @@ object Weather {
             val wind = it.nums("wind_speed_10m_max")
             val rise = it.longs("sunrise")
             val set = it.longs("sunset")
+            val feelsMin = it.nums("apparent_temperature_min")
+            val feelsMax = it.nums("apparent_temperature_max")
+            val gust = it.nums("wind_gusts_10m_max")
+            val from = it.nums("wind_direction_10m_dominant")
+            val uv = it.nums("uv_index_max")
             times.indices.map { i ->
                 DayWeather(
-                    (times[i] + offset) * 1000, code.getOrNull(i)?.roundToInt(), min.getOrNull(i), max.getOrNull(i),
+                    // Its midnight, the nearest to the offset now's (an hour off after a change of clocks).
+                    ((times[i] + offset) * 1000 + DAY_MS / 2).floorDiv(DAY_MS) * DAY_MS, code.getOrNull(i)?.roundToInt(), min.getOrNull(i), max.getOrNull(i),
                     sum.getOrNull(i), chance.getOrNull(i)?.roundToInt(), wind.getOrNull(i),
                     rise.getOrNull(i)?.takeIf { s -> s > 0 }?.times(1000), set.getOrNull(i)?.takeIf { s -> s > 0 }?.times(1000),
+                    feelsMin.getOrNull(i), feelsMax.getOrNull(i), gust.getOrNull(i), from.getOrNull(i), uv.getOrNull(i),
                 )
             }
         }.orEmpty()

@@ -372,7 +372,7 @@ object StatsTextsHe : StatsTexts() {
     override fun residents(n: Int) = "${ltr(group(n.toDouble()))} תושבים"
     override fun arabsShare(pct: Int) = "תושבים ערבים: ${ltr("$pct%")}"
     override fun foundedIn(year: Int) = "נוסד ב־$year"
-    override fun altitudeOf(height: String) = "גובה: ${ltr(height)}"
+    override fun altitudeOf(height: String) = "גובה: ‎$height"
     override fun clusterOf(c: Int) = "אשכול חברתי־כלכלי: $c מתוך 10"
     override val byAge = "תושבים לפי גיל"
     override fun asOf(year: Int) = "($year)"
@@ -402,7 +402,7 @@ object StatsTextsHe : StatsTexts() {
     // A left-to-right mark before each height keeps its minus with it and reads "996 מ׳" in order;
     // an isolate (ltr()) made the whole height one left-to-right piece, read "מ׳ 996".
     override fun basinHeights(outlet: String, top: String) = "מ־‎$outlet במוצא שלו עד ‎$top בנקודה הגבוהה"
-    override fun longestFlow(d: String) = "דרך הזרימה הארוכה: ${ltr(d)}"
+    override fun longestFlow(d: String) = "דרך הזרימה הארוכה: ‎$d"
     override fun meanSlope(deg: Int) = "שיפוע ממוצע: $deg°"
     override val basinCapped = "גדול מכדי לחשב כאן בשלמותו: הקו המקווקו חוצה אותו."
     override val basinTerrainShort = "חלק ממנו צריך יותר נתוני גובה ממה שמורד בלי לשאול, אז ייתכן שהוא נמשך הלאה."

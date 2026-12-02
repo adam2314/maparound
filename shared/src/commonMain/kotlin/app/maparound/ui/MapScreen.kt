@@ -1358,7 +1358,7 @@ fun MapScreen(
 
         if (onOpenOffline != null && showingOffline && localMaps.isEmpty() && streamed.isEmpty() && !planner.active && !tools.active && !nav.active) {
             ElevatedCard(
-                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH),
+                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH).topCardForDataTab(),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(T.map.noOfflineMapsYet, style = MaterialTheme.typography.titleMedium)
@@ -1382,7 +1382,7 @@ fun MapScreen(
         } else if (onOpenOffline != null && offer != null && !planner.active && !tools.active && !nav.active) {
             // Looking where no installed map reaches: the one made for it.
             ElevatedCard(
-                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH),
+                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH).topCardForDataTab(),
             ) {
                 Row(Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -1471,11 +1471,16 @@ fun MapScreen(
     /** The cards and buttons along the bottom, the panels, the data explorer's drawer. */
     @Composable
     fun BoxScope.MapPanels() {
+        // Where the cards begin (on the screen): the explorer's tab stays above them.
+        var cardsTop by remember { mutableStateOf<Float?>(null) }
         // Beside the explorer's drawer on a wide screen.
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = if (explorerBeside) explorerWidth else 0.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         // The cards: as wide as the screen on a phone, no wider than CARD_MAX_WIDTH on a big one.
-        Column(Modifier.weight(1f).padding(start = 8.dp, bottom = 8.dp).wrapContentWidth(Alignment.Start).widthIn(max = CARD_MAX_WIDTH)) {
+        Column(
+            Modifier.weight(1f).padding(start = 8.dp, bottom = 8.dp).wrapContentWidth(Alignment.Start).widthIn(max = CARD_MAX_WIDTH)
+                .onGloballyPositioned { cardsTop = it.positionInRoot().y },
+        ) {
             Cards()
             Spacer(Modifier.padding(top = 6.dp))
             Text(
@@ -1598,6 +1603,7 @@ fun MapScreen(
             },
             inView = dataView,
             onOpen = { explorerOpen = true },
+            tabAbove = cardsTop,
         )
     }
 

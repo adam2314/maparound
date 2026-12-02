@@ -17,7 +17,10 @@ The explorer is a drawer of its own along the screen's start edge (the left; the
 It opens when the data view is switched on, and again from the **Data layers** button on the
 view's panel. On a phone it covers most of the map, over a dimmed strip that closes it, with
 **Show the map** at its foot; on a wider screen (600 dp and more) it stays open beside the map,
-which can be used meanwhile, and the panel and credits move over to its side.
+which can be used meanwhile, and the panel and credits move over to its side. Folded away on a
+phone, it leaves a tab on that edge, in the middle of the room between a note along the top (no
+offline maps yet) and the cards at the bottom, so it covers neither. With no room between them (a
+tall forecast or basin card) the tab folds away until the card closes.
 
 From the top:
 - **Search.** Finds a layer by its name, its branch, where its data comes from, or words about it
@@ -213,10 +216,23 @@ from calm to gale; tapping a class hides those points, as in the other legends.
 Temperatures are in °F where heights are in feet (the US's units), else °C; wind speeds in the
 speed unit chosen (Settings → Units & formats), with the compass point the wind comes from.
 
-Tapping a point opens its forecast: the weather now (what it's like, feels like, wind and gusts,
-humidity, clouds), the next 24 hours every three (temperature, chance of rain), the next seven
-days (what they're like, low and high, rain), and today's sunrise and sunset, all by the clocks
-there (Open-Meteo works out the place's time zone).
+Tapping a point opens its forecast, Open-Meteo's for the next 16 days:
+- **Now:** what it's like, the temperature and what it feels like, the wind and its gusts,
+  humidity, clouds, and today's sunrise and sunset.
+- **Hour by hour,** every hour from now to the end of the 16 days, side by side and scrolled
+  sideways (‹ and › jump a day): the temperature as a line with its value, what it feels like as a
+  dashed line and a number, the wind as an arrow the way it blows with its speed (red when strong:
+  40 km/h, or gusts of 60) and its gusts under it, and the rain as a bar (in mm) with its chance.
+  A line and the day's name where each day starts; scrolled into a day, its name stays at the
+  left. The temperature's and the rain's scales are the hours' in view, so each day's rise and fall
+  shows; they ease to the new ones as the hours scroll. Time runs left to right, in Hebrew too.
+- **Day by day,** the 16 days: what they're like, low and high, rain (mm, or its chance when
+  there's none to measure); under them what they feel like, the strongest wind (and gusts) and where
+  it comes from, the chance of rain and the UV index. Tapping a day takes the hours to it, and the
+  day the hours show is lit.
+
+All by the clocks there: Open-Meteo works out the place's time zone, and the browser's rules for it
+keep the hours right across a change to or from summer time.
 
 ### Weather maps
 

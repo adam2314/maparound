@@ -62,4 +62,20 @@ class I18nTest {
         assertEquals("NNE", Fmt.cardinal(20f))
         assertEquals("4 h 10 min", Fmt.duration(15_000))
     }
+
+    @Test
+    fun hebrewValuesWithUnitsKeepTheirOrder() {
+        I18n.apply("he")
+        val isolate = Regex("[⁦⁩]")
+        // A left-to-right mark before the value, not an isolate around it (which read "קמ״ש 26").
+        val wind = T.live.wind("מערב", "26 קמ״ש")
+        assertEquals("רוח מערב ‎26 קמ״ש", wind)
+        for (s in listOf(wind, T.live.gusts("47 קמ״ש"), T.live.atHeight("-12 מ׳"), T.stats.altitudeOf("751 מ׳"), T.stats.longestFlow("5.2 ק״מ"))) {
+            assertFalse(isolate.containsMatchIn(s), s)
+            assertTrue("‎" in s, s)
+        }
+        // Rain also stands alone on a line: no mark, so the line stays right to left.
+        assertEquals("3.1 מ״מ", T.live.mm("3.1"))
+        assertFalse(isolate.containsMatchIn(T.live.hoursKey("מייל/ש׳")))
+    }
 }

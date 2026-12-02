@@ -20,6 +20,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -95,6 +99,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -325,6 +331,12 @@ object DataView {
     var explorerOpen by mutableStateOf(false)
 
     /**
+     * A card along the map's top while there is one (the note that there are no offline maps yet),
+     * where it is on the screen: the explorer's folded tab stays under it where they'd meet.
+     */
+    var topCard by mutableStateOf<Rect?>(null)
+
+    /**
      * Layers picked in the explorer: the map screen sets this to its own (which also brings back
      * the classes hidden in the legend of what changed).
      */
@@ -341,6 +353,12 @@ object DataView {
         on = false
         explorerOpen = false
     }
+}
+
+/** A card along the map's top: where it is ([DataView.topCard]) while it's there, so the explorer's tab stays under it. */
+fun Modifier.topCardForDataTab(): Modifier = composed {
+    DisposableEffect(Unit) { onDispose { DataView.topCard = null } }
+    onGloballyPositioned { DataView.topCard = it.boundsInRoot() }
 }
 
 /** What the data view can offer here: what [stats] has, the sources that aren't off. */
@@ -418,7 +436,19 @@ fun RowScope.DataExplorerTitle() {
     }
 }
 
-/** The explorer in a drawer over the map's side (a phone; on a big screen it's in the side panel). */
+/** The least room for the explorer's folded tab (its height and a margin); with less, it folds away. */
+private val TAB_ROOM = 80.dp
+
+/** How far the folded tab reaches in from the edge (its width, with its shadow). */
+private val TAB_WIDTH = 44.dp
+
+/**
+ * The explorer in a drawer over the map's side (a phone; on a big screen it's in the side panel).
+ * Folded away, its tab is in the middle of the map's side between [DataView.topCard] and
+ * [tabAbove] (where the cards at the bottom begin, on the screen), so it covers neither. With no
+ * room between them (a tall card on a phone) it folds away until the card closes; the explorer then
+ * opens from the legend's Data layers too.
+ */
 @Composable
 fun DataExplorerDrawer(
     open: Boolean,
@@ -431,16 +461,29 @@ fun DataExplorerDrawer(
     onLeave: () -> Unit,
     inView: Boolean = open,
     onOpen: () -> Unit = {},
+    tabAbove: Float? = null,
 ) {
     val s = T.stats
     // Kept while it's closed: what was being looked for, which branches are open.
     val query = rememberSaveable { mutableStateOf("") }
     val expandedBranches = remember { mutableStateMapOf<String, Boolean>() }
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    Box(Modifier.fillMaxSize()) {
-        // Folded away: its tab on the edge, the layers' icon and an arrow out.
+    val density = LocalDensity.current
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { bounds = it.boundsInRoot() }) {
+        // Folded away: its tab on the edge, the layers' icon and an arrow out, in the middle of the
+        // room between a card at the top (where it reaches the edge) and the cards at the bottom.
+        val b = bounds
+        val reach = with(density) { TAB_WIDTH.toPx() }
+        val over = DataView.topCard?.takeIf { c -> b != null && if (ltr) c.left < b.left + reach else c.right > b.right - reach }
+        val from = maxOf(b?.top ?: 0f, over?.bottom ?: 0f)
+        val room = if (b == null) null else with(density) { ((tabAbove ?: b.bottom) - from).toDp() }
+        Box(
+            if (b == null || room == null) Modifier.fillMaxSize()
+            else Modifier.padding(top = with(density) { (from - b.top).toDp() }).fillMaxWidth().height(room.coerceAtLeast(0.dp)),
+        ) {
         AnimatedVisibility(
-            inView && !open,
+            inView && !open && (room == null || room >= TAB_ROOM),
             modifier = Modifier.align(Alignment.CenterStart),
             enter = slideInHorizontally { if (ltr) -it else it } + fadeIn(),
             exit = slideOutHorizontally { if (ltr) -it else it } + fadeOut(),
@@ -458,6 +501,7 @@ fun DataExplorerDrawer(
                     }
                 }
             }
+        }
         }
         AnimatedVisibility(open && narrow, enter = fadeIn(), exit = fadeOut()) {
             Box(

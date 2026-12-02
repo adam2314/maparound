@@ -50,7 +50,6 @@ import app.maparound.map.maplibre.MapStyle
 import app.maparound.shared.util.nowMillis
 import app.maparound.stats.Buses
 import app.maparound.stats.Cameras
-import app.maparound.stats.Forecast
 import app.maparound.stats.RainRadar
 import app.maparound.stats.StatsData
 import app.maparound.stats.StreetPhotos
@@ -383,7 +382,7 @@ private fun deviceClock(stats: StatsData, millis: Long): String {
 }
 
 /** [millis] by clocks [offsetSeconds] ahead of UTC, as a date and time there. */
-private fun at(millis: Long, offsetSeconds: Int) =
+internal fun at(millis: Long, offsetSeconds: Int) =
     Instant.fromEpochMilliseconds(millis + offsetSeconds * 1000L).toLocalDateTime(TimeZone.UTC)
 
 /** "5 min ago" */
@@ -394,7 +393,7 @@ private fun ago(millis: Long): String {
 
 /** A card's top line: its title (and a line under it), and the close button. */
 @Composable
-private fun CardTitle(title: String, subtitle: String?, onClose: () -> Unit) {
+internal fun CardTitle(title: String, subtitle: String?, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(top = 8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -407,120 +406,8 @@ private fun CardTitle(title: String, subtitle: String?, onClose: () -> Unit) {
 }
 
 @Composable
-private fun Small(text: String, modifier: Modifier = Modifier) =
+internal fun Small(text: String, modifier: Modifier = Modifier) =
     Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
-
-/**
- * A tapped weather point: the weather there now (what it's like, feels like, wind, humidity,
- * clouds), the coming hours every three, the next seven days, and today's sunrise and sunset;
- * times by the clocks there.
- */
-@Composable
-fun WeatherCard(lat: Double, lon: Double, stats: StatsData, onClose: () -> Unit) {
-    val l = T.live
-    var forecast by remember(lat, lon) { mutableStateOf<Forecast?>(null) }
-    var failed by remember(lat, lon) { mutableStateOf(false) }
-    LaunchedEffect(lat, lon) {
-        forecast = stats.forecast(lat, lon)
-        failed = forecast == null
-    }
-    val f = forecast
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp)) {
-            CardTitle(
-                l.weatherHere,
-                listOfNotNull(ltr(Fmt.point(lat, lon)), f?.elevationM?.let { l.atHeight(Fmt.height(it)) }).joinToString(" · "),
-                onClose,
-            )
-            if (f == null) {
-                Text(if (failed) l.couldntGet else l.gettingWeather, style = MaterialTheme.typography.bodyMedium)
-                return@Column
-            }
-            Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()).padding(end = 12.dp)) {
-                f.now?.let { n -> WeatherNowLines(n) }
-                val now = nowMillis()
-                val hours = f.hours.filter { it.timeMillis >= now - 3_600_000L }.filterIndexed { i, _ -> i % 3 == 0 }.take(8)
-                if (hours.isNotEmpty()) {
-                    Text(l.nextHours, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        for (h in hours) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                val t = at(h.timeMillis, f.utcOffsetSeconds)
-                                Small(Fmt.clock(t.hour, t.minute, null))
-                                Text(h.tempC?.let { Weather.degrees(it) } ?: "–", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                Small(h.chancePct?.let { ltr("$it%") } ?: "")
-                            }
-                        }
-                    }
-                }
-                if (f.days.isNotEmpty()) {
-                    Text(l.nextDays, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
-                    f.days.forEachIndexed { i, d ->
-                        val date = at(d.dayMillis, 0).date
-                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (i == 0) l.today else "${l.weekdays[date.dayOfWeek.ordinal]} ${Fmt.day(date, withYear = false)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(0.3f),
-                            )
-                            Text(d.code?.let { l.weatherKinds[Weather.kindOf(it)] }.orEmpty(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(0.32f))
-                            Text(
-                                ltr("${d.minC?.let { Weather.degrees(it) } ?: "–"} / ${d.maxC?.let { Weather.degrees(it) } ?: "–"}"),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(0.2f),
-                            )
-                            Text(
-                                d.precipMm?.takeIf { it >= 0.1 }?.let { l.mm(Fmt.oneDecimal(it)) } ?: d.chancePct?.takeIf { it > 0 }?.let { ltr("$it%") } ?: "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(0.18f),
-                            )
-                        }
-                    }
-                    val today = f.days.first()
-                    val rise = today.sunriseMillis
-                    val set = today.sunsetMillis
-                    if (rise != null && set != null) {
-                        val r = at(rise, f.utcOffsetSeconds)
-                        val s = at(set, f.utcOffsetSeconds)
-                        Text(
-                            l.sun(Fmt.clock(r.hour, r.minute, null), Fmt.clock(s.hour, s.minute, null)),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-                Small(l.weatherCredit, Modifier.padding(top = 6.dp))
-            }
-        }
-    }
-}
-
-/** The weather now: the temperature and what it's like, then what it feels like, wind, humidity, clouds. */
-@Composable
-private fun WeatherNowLines(n: WeatherNow) {
-    val l = T.live
-    Row(verticalAlignment = Alignment.Bottom) {
-        n.tempC?.let { Text(ltr(Weather.degrees(it)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium) }
-        n.code?.let {
-            Text(l.weatherKinds[Weather.kindOf(it)], style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 10.dp, bottom = 3.dp))
-        }
-    }
-    val wind = n.windKmh?.let { kmh ->
-        val dir = n.windFrom?.takeIf { kmh >= 1 }?.let { Fmt.heading(it.toFloat()) }.orEmpty()
-        listOfNotNull(
-            l.wind(dir, Fmt.speed(kmh / 3.6)).replace("  ", " "),
-            n.gustKmh?.takeIf { it > kmh + 5 }?.let { l.gusts(Fmt.speed(it / 3.6)) },
-        ).joinToString(", ")
-    }
-    Text(
-        listOfNotNull(n.feelsC?.let { l.feelsLike(Weather.degrees(it)) }, wind).joinToString(" · "),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    val more = listOfNotNull(n.humidityPct?.let(l::humidity), n.cloudPct?.let(l::clouds), n.precipMm?.takeIf { it > 0 }?.let { l.mm(Fmt.oneDecimal(it)) })
-    if (more.isNotEmpty()) Text(more.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-}
 
 /**
  * A tapped street photo: the picture (tapped: bigger; an all-round one can be looked around by
