@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.5.4 (not released yet)
+## 1.0.0 (version code 15: out of beta)
+
+Everything since 0.5.3: what the beta's 0.5.4 to 0.5.6 brought (version codes 10 to 14), and the
+first release out of beta on Google Play.
 
 ### Line of sight: buildings and trees
 - **Line of sight counts what stands on the ground**: the offline map's buildings, woods,
