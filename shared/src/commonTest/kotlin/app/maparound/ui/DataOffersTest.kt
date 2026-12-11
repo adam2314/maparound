@@ -26,10 +26,12 @@ class DataOffersTest {
     fun thePhonesOfferBasinsTheRainAndTheWeather() = runTest {
         val stats = StatsData("/tmp/stats", kinds = DataKind.PHONES, basinTerrain = terrain)
         val o = dataOffers(stats)
-        assertEquals(DataOffers(basins = true, radar = true, weather = true, weatherMaps = true), o)
+        assertEquals(DataOffers(basins = true, radar = true, weather = true, weatherMaps = true, gpsTraces = true), o)
         // The Layers sheet's Data tab: drainage basins, the rain radar, the temperature and the wind
-        // now (one or the other), the weather maps' wind and their three fields (one at a time).
-        assertEquals(8 to 0, dataLayerCount(DataLayers(), o))
+        // now (one or the other), the weather maps' wind and their three fields (one at a time), the
+        // GPS traces.
+        assertEquals(9 to 0, dataLayerCount(DataLayers(), o))
+        assertEquals(1, dataLayerCount(DataLayers(gpsTraces = true), o).second)
         assertEquals(1, dataLayerCount(DataLayers(basins = true), o).second)
         assertEquals(3, dataLayerCount(DataLayers(basins = true, rainRadar = true, weather = app.maparound.stats.WeatherLayer.WIND), o).second)
         assertEquals(2, dataLayerCount(DataLayers(weatherMap = app.maparound.stats.WeatherMapField.TEMPERATURE, windAnimation = true), o).second)
@@ -63,6 +65,7 @@ class DataOffersTest {
         assertFalse(used(app.maparound.sources.SourceKind.BUSES))
         assertFalse(used(app.maparound.sources.SourceKind.STREET_PHOTOS))
         assertTrue(used(app.maparound.sources.SourceKind.WEATHER_MAPS))
+        assertTrue(used(app.maparound.sources.SourceKind.GPS_TRACES))
         // Basins alone still have the rain over them.
         assertTrue(app.maparound.stats.DataKind.BASINS in dataSourceKinds(app.maparound.sources.SourceKind.WEATHER))
         // Every data source belongs to a layer the web app has.

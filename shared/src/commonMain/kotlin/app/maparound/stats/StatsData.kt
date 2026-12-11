@@ -90,10 +90,11 @@ enum class DataKind {
     companion object {
         /**
          * What the phones (Android, iPhone) offer so far, one layer at a time: drainage basins, the
-         * rain radar, the weather at points over the view (and a tapped point's forecast), and the
-         * weather maps, drawn by the shared code ([WeatherDrawing], the wind's particles).
+         * rain radar, the weather at points over the view (and a tapped point's forecast), the
+         * weather maps, drawn by the shared code ([WeatherDrawing], the wind's particles), and the
+         * GPS traces' heat map (OpenStreetMap's tiles over the map, like the radar).
          */
-        val PHONES: Set<DataKind> = setOf(BASINS, RAIN_RADAR, WEATHER, WEATHER_MAPS)
+        val PHONES: Set<DataKind> = setOf(BASINS, RAIN_RADAR, WEATHER, WEATHER_MAPS, GPS_TRACES)
     }
 }
 

@@ -5,8 +5,8 @@ numbers: how many people live there, how old they are, how rich, how high, how l
 time it is there, what the weather is doing, what the streets look like, and where people and buses
 go. They're in the Layers sheet's **Data** tab, picked like the other layers, with no mode of their
 own. The web app has all of them; the Android and iPhone apps some so far: **Land → Drainage
-basins**, and the **Weather** branch: the rain radar, the weather maps and the weather now (see
-[On the phones](#on-the-phones)).
+basins**, the **Weather** branch (the rain radar, the weather maps and the weather now) and
+**Movement → GPS traces** (see [On the phones](#on-the-phones)).
 
 **The goal:** more data to explore the world. The first version covers every country and one
 country in depth (Israel, down to each of its localities). This page describes what's there, where
@@ -398,8 +398,8 @@ often from rain far upstream.
 #### On the phones
 
 Android and the iPhone have this data layer, **Layers → Data → Land → Drainage basins**, and the
-weather's [rain radar](#rain-radar), [weather maps](#weather-maps) and [weather now](#weather-now)
-(`DataKind.PHONES`). Everything
+weather's [rain radar](#rain-radar), [weather maps](#weather-maps) and [weather now](#weather-now),
+and the GPS traces (`DataKind.PHONES`). Everything
 above works as on the web, from the app's own elevation tiles (Offline maps → Terrain): the card,
 where the water goes, the rain over the basin, and **Share**, through the phone's share sheet. The
 other layers stay the web app's for now: each platform says which it offers (`StatsData.kinds`).
@@ -506,7 +506,8 @@ lists no licence for it.
 ## How it's built
 
 All the logic is shared Kotlin. The web app switches all of it on; the Android and iPhone apps
-the drainage basins, the rain radar, the weather maps and the weather now so far (`DataKind.PHONES`).
+the drainage basins, the rain radar, the weather maps, the weather now and the GPS traces so far
+(`DataKind.PHONES`).
 
 | Part | Where | What it does |
 |---|---|---|
@@ -647,8 +648,8 @@ commercial use, for example. Check each one before using it.
 - **Drainage basins, further:** slope and aspect as layers of their own in the Land branch; the
   rest under "Later, maybe" in [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
-**6. Android and iPhone.** Started (2026-12): the phones have the Drainage basins layer and the
-Weather branch. The rest is shared code too; each layer needs its kind in the phones'
+**6. Android and iPhone.** Started (2026-12): the phones have the Drainage basins layer, the
+Weather branch and the GPS traces. The rest is shared code too; each layer needs its kind in the phones'
 `StatsData.kinds`, and what it needs from the platform (the countries' outlines and the time zones'
 file in their assets).
 

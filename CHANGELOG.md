@@ -46,12 +46,15 @@
   heat map in smooth colours under the map's labels, and the **wind, moving**: particles drifting
   with it and leaving fading trails, which go with the map as it moves. The legend's slider picks
   the hour. The phone draws them itself from the same pictures as the web app, in the same colours.
+- **And the GPS traces' heat map** (Layers → Data → Movement), on the phones too: the public GPS
+  tracks people uploaded to OpenStreetMap, over the map; the denser the lines, the more people went
+  that way.
 - **The forecast anywhere**: with the temperature or the wind on, a tap on a point, or anywhere on
   the map, opens the forecast there: now, hour by hour, and the next 16 days. Zoomed in so far that
   no point is in view (they're a few km apart), the legend says so instead of "Getting the
   weather…" for ever.
 - **Settings → Sources lists the data sources this app uses**: on a phone the weather's, the
-  weather maps' and the radar's, not the web app's photos, buses or cameras.
+  weather maps', the radar's and the GPS traces', not the web app's photos, buses or cameras.
 - **When terrain can't be downloaded** (Wi‑Fi only on mobile data, no room), the basin's card says
   so, instead of working on with gaps.
 
