@@ -1,16 +1,14 @@
 <en-US>
-• Android Auto: say "Navigate to…", search on the car screen, a dark map at night, 3D buildings.
-• Dark map: Settings → Screen (follows the phone's dark mode).
-• Tap a route on the map: distance, elevation graph, navigate, edit or hide.
-• 3D: your position and the party on the terrain, and a button back to you.
-• Offline maps: now the default map; search every region at once; downloads show %, speed and time left.
-• Fixed: joining a party without location access closed the app.
+• Line of sight counts the offline map's buildings and trees, with a detailed side view: zoom in, and drag A's or B's end to set its height.
+• Layers → Data: drainage basins (tap a stream bed), the rain radar, and weather maps with moving wind.
+• The tools and the data's cards fold down to one line, with fewer buttons beside them.
+• Paper map scales: tap the scale line for 1:25,000 to 1:250,000.
+• The map: clearer paths, flash-flood streams dashed.
 </en-US>
 <iw-IL>
-• Android Auto: אפשר לומר "נווט ל…", חיפוש במסך הרכב, מפה כהה בלילה, בניינים בתלת־ממד.
-• מפה כהה: הגדרות ← מסך (לפי המצב הכהה של הטלפון).
-• הקשה על מסלול במפה: מרחק, גרף גבהים, ניווט, עריכה או הסתרה.
-• תלת־ממד: המיקום שלך והקבוצה על התבליט, וכפתור שחוזר אליך.
-• מפות אופליין: עכשיו מפת ברירת המחדל; חיפוש בכל האזורים בבת אחת; בהורדה רואים אחוזים, מהירות וזמן שנותר.
-• תוקן: הצטרפות לקבוצה בלי גישה למיקום סגרה את האפליקציה.
+• קו ראייה מתחשב במבנים ובעצים של המפה האופליין, עם מבט צד מפורט: אפשר להגדיל, ולגרור את הקצה של A או של B כדי לשנות את הגובה.
+• שכבות ← נתונים: אגני ניקוז (הקשה על ערוץ נחל), מכ"ם גשם, ומפות מזג אוויר עם רוח בתנועה.
+• הכלים וכרטיסי הנתונים מתקפלים לשורה אחת, עם פחות כפתורים לידם.
+• קני מידה של מפות נייר: הקשה על קו קנה המידה עוברת ל־1:25,000 עד 1:250,000.
+• המפה: שבילים ברורים יותר, נחלי שיטפונות בקו מקווקו.
 </iw-IL>
