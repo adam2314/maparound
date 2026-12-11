@@ -2,10 +2,63 @@
 
 ## 0.5.4 (not released yet)
 
+### Line of sight: buildings and trees
+- **Line of sight counts what stands on the ground**: the offline map's buildings, woods,
+  orchards, scrub and trees along the line, at the height the map gives (a height or a number of
+  floors) or a usual one ("about 15 m" for woods). It says what blocks the view ("Blocked 1.0 km
+  from A by woods about 15 m high"), and when bare terrain would have let you see B. The building
+  you stand on and the trees right around you don't count. **Buildings and trees** in the Sight
+  tool turns it off for bare terrain. A radio link counts them in the Fresnel zone too.
+- **A more detailed side view**: taller, with height lines and distances along the bottom, the
+  buildings and trees drawn on the ground in their colours with a key, and **+ / −** to zoom in to
+  about 100 m across (a slider moves along the line). Pointed at, it also tells what stands there
+  and how high. On Android, the iPhone and the web.
+- **Drag a height in the side view**: A's end (the eye or antenna) and B's end (the target) are
+  handles. Drag one up or down and the sight line follows with the height beside it ("A · 12 m"),
+  and it's checked again when you let go: the same as typing it in the Eye and Target fields.
+
+### Data layers, in Layers, on phones too
+- **The data view is now a tab of Layers: Data**, with no mode to switch on or leave. Its layers
+  (the countries' figures, Israel's localities, time zones, the weather, drainage basins…) go on
+  and off like the other layers, and the tab shows how many are on. While any is, a legend over the
+  map says what it is: its **Data layers** button opens the tab, its ✕ takes them all off. On the
+  web the tab keeps the search box and what's on the map as chips. The explorer's drawer, its tab
+  on the map's edge, and the Data view button in the side rail are gone.
+- **On a phone, the data's legend and cards are in a drawer**, the same as the map tools': its
+  handle (tapped or dragged down) folds it to one line with the name or the gist ("Drainage basin
+  1.1 km²", "Drainage basins") and its buttons; a new card opens it again. One drawer at a time:
+  the tools', the planner's or a replay's takes its place while open. On a tablet or a computer
+  they stay cards beside the buttons.
+- **Fewer buttons beside a drawer on a phone**: while the map tools, the planner, a replay or the
+  data's drawer is open, the zoom, record and 3D buttons go away, and the buttons that don't fit
+  above the location button are left out instead of going under it.
+- **Android and the iPhone have their first data layer: Land → Drainage basins** (Layers →
+  Data). Tap a stream bed to see all the land that drains to it,
+  worked out on the phone from the elevation data (30 m at High detail, fetched by itself as
+  needed): its area, heights, longest flow path and slope, where the water goes, the rain over it,
+  and **Share** as GeoJSON, GPX or KML.
+- **Then the weather and the rain** (Layers → Data → Weather), on Android and the iPhone too:
+  the **rain radar** (RainViewer, a new picture every 10 minutes) and the **temperature** or the
+  **wind now** at points over the view (Open-Meteo), each in its class's colour with its value, the
+  wind with an arrow the way it blows.
+- **And the weather maps, as on the web** (Layers → Data → Weather): NOAA's forecast for the next
+  48 hours, on Android and the iPhone: the **temperature**, **clouds** or **rain and snow** as a
+  heat map in smooth colours under the map's labels, and the **wind, moving**: particles drifting
+  with it and leaving fading trails, which go with the map as it moves. The legend's slider picks
+  the hour. The phone draws them itself from the same pictures as the web app, in the same colours.
+- **The forecast anywhere**: with the temperature or the wind on, a tap on a point, or anywhere on
+  the map, opens the forecast there: now, hour by hour, and the next 16 days. Zoomed in so far that
+  no point is in view (they're a few km apart), the legend says so instead of "Getting the
+  weather…" for ever.
+- **Settings → Sources lists the data sources this app uses**: on a phone the weather's, the
+  weather maps' and the radar's, not the web app's photos, buses or cameras.
+- **When terrain can't be downloaded** (Wi‑Fi only on mobile data, no room), the basin's card says
+  so, instead of working on with gaps.
+
 ### Big screens: the map with a side bar
 - **On a tablet, an unfolded foldable or a computer, the tabs are in a rail down the side of the
-  map** instead of the bar along the bottom: Library, Party, Offline (and Sensors on Android; the
-  Data view on the web) and, at its foot, Settings. The screen's size decides, the same on Android,
+  map** instead of the bar along the bottom: Library, Party, Offline (and Sensors on Android) and,
+  at its foot, Settings. The screen's size decides, the same on Android,
   iPad and the web; a phone, also turned sideways, and a narrow browser window keep the bar.
 - **Each opens in a panel at the map's side, and the map stays in view.** A track or place shown
   from Library, a member from Party or a map from Offline goes there on the map with the panel

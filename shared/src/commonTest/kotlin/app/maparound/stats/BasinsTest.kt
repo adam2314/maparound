@@ -155,7 +155,7 @@ class BasinsTest {
             override fun missingFine(bounds: GeoBounds) = emptyList<Pair<Int, Int>>()
             override suspend fun read(bounds: GeoBounds, perDegree: Int) = DemGrid.from(bounds, perDegree) { _, _ -> Double.NaN }
         }
-        assertEquals(BasinState.NoData, Basins.work(GeoPoint(0.5, 0.5), t, "test"))
+        assertEquals(BasinState.NoData(), Basins.work(GeoPoint(0.5, 0.5), t, "test"))
     }
 
     /**

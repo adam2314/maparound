@@ -34,11 +34,15 @@ import app.maparound.shared.fileSystem
 import app.maparound.shared.net.HttpException
 import app.maparound.shared.net.httpGetText
 import app.maparound.shared.net.userAgent
+import app.maparound.shared.toByteArray
 import app.maparound.shared.toUint8Array
 import app.maparound.shared.util.urlEncode
+import app.maparound.tools.SurfaceAlong
 import app.maparound.tools.ToolsSession
 import app.maparound.tracks.TrackRepository
 import kotlinx.coroutines.MainScope
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -137,6 +141,14 @@ class WebApp(
         userAgent = "MapAround (web; offline OSM map viewer)"
         ToolsSession.terrainSource = { demDir to terrain.state.value.version }
         ToolsSession.terrainData = terrain
+        // The line of sight's buildings and trees: read by the tile worker, which has the maps.
+        ToolsSession.surfaceSource = { a, b ->
+            if (!maps.available) {
+                null
+            } else {
+                suspendCoroutine { c -> tilesAsk(SurfaceAlong.path(a, b)) { c.resume(it?.toByteArray()?.let(SurfaceAlong::decode)) } }
+            }
+        }
         PlannerSession.library = tracks
         PlannerSession.router = { points, profile -> route(points, profile) }
     }
@@ -178,7 +190,8 @@ class WebApp(
         val native = WebNativeMap(EMPTY_STYLE, symbols) { url ->
             runCatching { tiles.respond(url.removePrefix(TILE_BASE))?.bytes?.toUint8Array() }.getOrNull()
         }
-        return MapLibreSurface(native, tiles, styles::styleFor).also { map = it }
+        // The weather maps: weather.js draws them on the graphics card.
+        return MapLibreSurface(native, tiles, styles::styleFor).also { it.drawsWeatherMaps = true; map = it }
     }
 
     /**
@@ -198,6 +211,9 @@ class WebApp(
 }
 
 private fun tilesTerrain(name: String, bytes: JsAny?): Unit = js("{ MapAroundTiles.dem(name, bytes); }")
+
+/** Another answer of the tile worker's tile service, as a Uint8Array (null: none). */
+private fun tilesAsk(path: String, done: (JsAny?) -> Unit): Unit = js("{ MapAroundTiles.ask(path, done); }")
 
 /** Routes from the public brouter.de server (as Android's online fallback); "Line" measures straight lines. */
 private fun route(points: List<GeoPoint>, profile: RouteProfile): RouteResult {

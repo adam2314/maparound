@@ -89,6 +89,8 @@ internal fun SourcesPage() {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
+    // The data layers offered here (all in the web app, some on the phones).
+    val dataKinds = app.maparound.stats.LocalStats.current?.kinds.orEmpty()
     val shown = SourceKind.entries.filter { k ->
         when (k) {
             SourceKind.STREAMED_MAPS -> offline.streamed != null
@@ -96,9 +98,9 @@ internal fun SourcesPage() {
             // With elevation: one dialog has both.
             SourceKind.RELIEF_3D -> false
             SourceKind.PARTY -> !party.watchOnly
-            // Where there's a data view.
+            // Where a data layer uses it (a drainage basin's card has the rain over it, and the radar's).
             SourceKind.GPS_TRACES, SourceKind.RAIN_RADAR, SourceKind.WEATHER, SourceKind.STREET_PHOTOS, SourceKind.BUSES, SourceKind.CAMERAS, SourceKind.WEATHER_MAPS ->
-                app.maparound.stats.LocalStats.current != null
+                dataSourceKinds(k).any { it in dataKinds }
             else -> true
         }
     }
@@ -111,7 +113,7 @@ internal fun SourcesPage() {
                 SourceGroup.TERRAIN -> T.settings.groupTerrain
                 SourceGroup.ROUTING -> T.settings.groupRouting
                 SourceGroup.PLACES -> T.settings.groupPlaces
-                SourceGroup.DATA -> T.stats.dataView
+                SourceGroup.DATA -> T.stats.layers
                 SourceGroup.PARTY -> T.settings.party
             },
         )
@@ -169,6 +171,18 @@ private fun title(k: SourceKind): String = when (k) {
     SourceKind.BUSES -> T.live.buses
     SourceKind.CAMERAS -> T.live.camerasLayer
     SourceKind.WEATHER_MAPS -> T.live.weatherMaps
+}
+
+/** The data layers that use a data source (none: it isn't one of theirs). */
+internal fun dataSourceKinds(k: SourceKind): Set<app.maparound.stats.DataKind> = when (k) {
+    SourceKind.GPS_TRACES -> setOf(app.maparound.stats.DataKind.GPS_TRACES)
+    SourceKind.RAIN_RADAR -> setOf(app.maparound.stats.DataKind.RAIN_RADAR, app.maparound.stats.DataKind.BASINS)
+    SourceKind.WEATHER -> setOf(app.maparound.stats.DataKind.WEATHER, app.maparound.stats.DataKind.BASINS)
+    SourceKind.STREET_PHOTOS -> setOf(app.maparound.stats.DataKind.PHOTOS)
+    SourceKind.BUSES -> setOf(app.maparound.stats.DataKind.BUSES)
+    SourceKind.CAMERAS -> setOf(app.maparound.stats.DataKind.CAMERAS)
+    SourceKind.WEATHER_MAPS -> setOf(app.maparound.stats.DataKind.WEATHER_MAPS)
+    else -> emptySet()
 }
 
 /** A server's name from its address ("brouter.de"). */

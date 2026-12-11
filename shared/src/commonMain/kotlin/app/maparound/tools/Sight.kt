@@ -134,16 +134,25 @@ class LineOfSight(
     val k: Double = Geodesy.OPTICAL_K,
     /** For a radio link: the first Fresnel zone along the path, and the expected losses. */
     val fresnel: Fresnel? = null,
+    /** What stands on the ground along the line (buildings, woods, trees), counted in; null: bare terrain. */
+    val surface: SurfaceAlong? = null,
+    /** Whether B would be in sight over the bare terrain (without [surface]). */
+    val bareVisible: Boolean = targetVisible,
 ) {
     /**
-     * [zone]: for a radio link, how much of the first Fresnel zone's radius is clear above the
-     * ground here (1 = all, 0.6 = the usual rule of thumb, below 0 = the ground is above the
-     * direct line); NaN otherwise.
+     * [visible]: whether A sees the top of what's here (the ground, or a roof or treetops on it).
+     * [zone]: for a radio link, how much of the first Fresnel zone's radius is clear above that top
+     * (1 = all, 0.6 = the usual rule of thumb, below 0 = it's above the direct line); NaN
+     * otherwise. [cover]: what stands on the ground here, if anything.
      */
     class Sample(
         val distanceM: Double, val lat: Double, val lon: Double, val groundM: Double, val visible: Boolean,
         val zone: Double = Double.NaN,
-    )
+        val cover: SurfaceAlong.Item? = null,
+    ) {
+        /** The top of what's here: the ground, or the roof or treetops on it. */
+        val topM: Double get() = groundM + (cover?.heightM ?: 0.0)
+    }
 
     /**
      * The radio side of a path: the first Fresnel zone (the ellipsoid around the direct line in
@@ -196,16 +205,21 @@ class LineOfSight(
          * @param targetHeightM height above ground of what we look for at b
          * @param frequencyMHz for a radio link between antennas at those heights: adds the
          *   Fresnel zone and the losses, with radio's curvature ([Geodesy.RADIO_K])
+         * @param surface what stands on the ground along A–B: its tops block the view like the
+         *   ground does, and it's looked at where each thing begins and ends (a house is narrower
+         *   than the terrain's step)
          */
         fun compute(
             dem: Elevation, a: GeoPoint, b: GeoPoint, observerHeightM: Double, targetHeightM: Double, stepM: Double = 25.0,
-            frequencyMHz: Double? = null,
+            frequencyMHz: Double? = null, surface: SurfaceAlong? = null,
         ): LineOfSight? {
             val k = if (frequencyMHz != null) Geodesy.RADIO_K else Geodesy.OPTICAL_K
             val wavelength = frequencyMHz?.let { SPEED_OF_LIGHT / (it * 1e6) }
             val dist = Geo.distance(a, b)
             if (dist < 1) return null
-            val raw = (doubleArrayOf(0.0) + Geodesy.sightSteps(dist, stepM)).map { d ->
+            val distances = withEdges(doubleArrayOf(0.0) + Geodesy.sightSteps(dist, stepM), surface, dist)
+            val covers = surface?.coverAt(distances)
+            val raw = distances.map { d ->
                 val t = d / dist
                 val lat = a.lat + (b.lat - a.lat) * t
                 val lon = a.lon + (b.lon - a.lon) * t
@@ -214,6 +228,7 @@ class LineOfSight(
             if (raw.first().second.isNaN() || raw.last().second.isNaN()) return null
             val eye = raw.first().second + observerHeightM
             var maxSlope = Double.NEGATIVE_INFINITY
+            var maxBare = Double.NEGATIVE_INFINITY // the same over the bare ground
             var worst: Pair<Int, Double>? = null // index, height above sight line
             val samples = ArrayList<Sample>(raw.size)
             val targetGround = raw.last().second
@@ -227,7 +242,9 @@ class LineOfSight(
                     samples += Sample(0.0, lat, lon, ground, true)
                     continue
                 }
-                val z = (if (ground.isNaN()) Double.NEGATIVE_INFINITY else ground) - Geodesy.curvatureDrop(d, k)
+                val cover = covers?.get(i)?.takeIf { i < raw.lastIndex }
+                val bare = (if (ground.isNaN()) Double.NEGATIVE_INFINITY else ground) - Geodesy.curvatureDrop(d, k)
+                val z = bare + (cover?.heightM ?: 0.0)
                 val slope = (z - eye) / d
                 val clear = eye + sightSlope * d - z // gap between the direct line and the ground
                 val zone = if (wavelength != null && i < raw.lastIndex && !ground.isNaN()) {
@@ -236,9 +253,10 @@ class LineOfSight(
                     Double.NaN
                 }
                 // A point on the ground is visible if nothing nearer rises above the line to it.
-                samples += Sample(d, lat, lon, ground, slope >= maxSlope, zone)
+                samples += Sample(d, lat, lon, ground, slope >= maxSlope, zone, cover)
                 if (i < raw.lastIndex) {
                     maxSlope = max(maxSlope, slope)
+                    maxBare = max(maxBare, (bare - eye) / d)
                     if (worst == null || -clear > worst.second) worst = i to -clear
                     if (!zone.isNaN() && (tightest == null || zone < samples[tightest].zone)) tightest = i
                 }
@@ -270,7 +288,25 @@ class LineOfSight(
                 marginM = worst?.second?.let { -it } ?: 0.0,
                 k = k,
                 fresnel = fresnel,
+                surface = surface,
+                bareVisible = sightSlope >= maxBare,
             )
+        }
+
+        /** The terrain's sample distances and the [surface]'s edges, in order, A at 0 and B at [dist]. */
+        private fun withEdges(steps: DoubleArray, surface: SurfaceAlong?, dist: Double): DoubleArray {
+            if (surface == null || surface.isEmpty) return steps
+            val all = (steps.asList() + surface.edges().filter { it > 0 && it < dist }).sorted()
+            val out = ArrayList<Double>(all.size)
+            for (d in all) {
+                // One sample where two fall together; B's stays where it is.
+                if (out.isNotEmpty() && d - out.last() <= 0.01) {
+                    if (d == dist) out[out.lastIndex] = d
+                    continue
+                }
+                out += d
+            }
+            return out.toDoubleArray()
         }
     }
 }

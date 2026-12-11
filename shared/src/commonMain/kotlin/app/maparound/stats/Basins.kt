@@ -1,9 +1,11 @@
 package app.maparound.stats
 
 import app.maparound.data.TerrainData
+import app.maparound.data.TerrainStore
 import app.maparound.map.maplibre.GeoJson
 import app.maparound.routing.GeoPoint
 import app.maparound.terrain.DemGrid
+import app.maparound.terrain.DemIndex
 import app.maparound.terrain.GeoBounds
 import app.maparound.tools.Basin
 import app.maparound.tools.Drainage
@@ -34,6 +36,31 @@ interface BasinTerrain {
     suspend fun read(bounds: GeoBounds, perDegree: Int): DemGrid
 }
 
+/**
+ * Drainage basins on the phones (Android, iPhone): from the app's own elevation tiles, at 30 m
+ * when the user keeps high detail (Offline maps → Terrain, the phones' default), else at 90 m. At
+ * 30 m, the area's 3″ tiles are fetched again at 1″, so the grid has no 90 m patches.
+ */
+class StoreBasinTerrain(private val store: TerrainStore) : BasinTerrain {
+    override val data: TerrainData = object : TerrainData by store {
+        override fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean): String? =
+            if (highDetail) store.downloadFine(label, bounds) else store.download(label, bounds, false, remember)
+    }
+
+    override val fine: Boolean get() = store.autoHighDetail
+
+    override fun missingFine(bounds: GeoBounds): List<Pair<Int, Int>> = store.missingFine(bounds)
+
+    /** The tiles, read again when they've changed (the store's version). */
+    private var tiles: Pair<Int, DemIndex>? = null
+
+    override suspend fun read(bounds: GeoBounds, perDegree: Int): DemGrid {
+        val version = store.state.value.version
+        val dem = tiles?.takeIf { it.first == version }?.second ?: DemIndex(store.demDir).also { tiles = version to it }
+        return DemGrid.read(dem, bounds, perDegree)
+    }
+}
+
 /** How working out a tapped basin stands. */
 sealed class BasinState {
     /** Getting the terrain ([done] of [total] tiles), or (null) working the basin out. */
@@ -41,18 +68,20 @@ sealed class BasinState {
 
     /**
      * Worked out. [capped]: too big to work out whole here, so it's bigger; [terrainShort]: part of
-     * it has no elevation data (more tiles than are fetched without asking), so it may be bigger.
-     * [lakeM]: the tap was on a lake, at this height: the basin is the whole lake's.
+     * it has no elevation data (more tiles than are fetched without asking, or [why] they weren't
+     * fetched), so it may be bigger. [lakeM]: the tap was on a lake, at this height: the basin is
+     * the whole lake's.
      */
     data class Done(
         val basin: Basin,
         val capped: Boolean = false,
         val terrainShort: Boolean = false,
         val lakeM: Int? = null,
+        val why: String? = null,
     ) : BasinState()
 
-    /** No elevation data at the tap. */
-    data object NoData : BasinState()
+    /** No elevation data at the tap ([why] it wasn't fetched, if it wasn't: Wi‑Fi only, no room…). */
+    data class NoData(val why: String? = null) : BasinState()
 
     /** The tap was on the sea. */
     data object Sea : BasinState()
@@ -124,20 +153,22 @@ object Basins {
         var window = Drainage.firstWindow(tap)
         // Once 90 m takes over: the 30 m basin's outlet and area, so it goes on from the same stream.
         var carried: Pair<GeoPoint, Double>? = null
+        // Why terrain wasn't fetched, when it wasn't (Wi‑Fi only on mobile data, no room…).
+        var why: String? = null
         while (true) {
-            val complete = fetch(terrain, window, perDegree == FINE, tried, label) { d, t -> report(BasinState.Working(d, t)) }
+            val complete = fetch(terrain, window, perDegree == FINE, tried, label, { why = it }) { d, t -> report(BasinState.Working(d, t)) }
             report(BasinState.Working())
             val grid = terrain.read(window, perDegree)
             val flow = FlowGrid.compute(grid)
             val outlet = carried?.let { (p, area) -> flow.snapByArea(p, Drainage.SNAP_M, area * 0.95) } ?: flow.snap(tap, Drainage.SNAP_M)
-            if (outlet < 0) return BasinState.NoData
+            if (outlet < 0) return BasinState.NoData(why)
             // On water: the sea has no basin to show; a lake's is all that drains into it.
             val water = flow.waterAt(outlet)
             if (water?.sea == true) return BasinState.Sea
             // A lake's basin: all that drains into it, with the lake where the water ends.
             val basin = if (water == null) flow.basin(outlet) else FlowGrid.compute(grid, sinks = water.cells).basin(outlet, water = water)
             val lakeM = water?.heightM
-            if (!complete) return BasinState.Done(basin, terrainShort = true, lakeM = lakeM)
+            if (!complete) return BasinState.Done(basin, terrainShort = true, lakeM = lakeM, why = why)
             var next = Drainage.grow(window, basin, perDegree, maxCells)
             if (next == null && !basin.whole && perDegree == FINE) {
                 perDegree = COARSE
@@ -203,7 +234,8 @@ object Basins {
 
     /**
      * Gets the tiles [bounds] lacks (at 30 m if [fine]) that weren't [tried] before, and waits for
-     * them. False when more are missing than are fetched without asking: it goes on without them.
+     * them. False when more are missing than are fetched without asking, or when the download
+     * can't start ([refused] hears why: Wi‑Fi only on mobile data, no room…): it goes on without them.
      */
     private suspend fun fetch(
         terrain: BasinTerrain,
@@ -211,17 +243,23 @@ object Basins {
         fine: Boolean,
         tried: MutableSet<Pair<Int, Int>>,
         label: String,
+        refused: (String) -> Unit = {},
         progress: (done: Int, total: Int) -> Unit,
     ): Boolean {
         val data = terrain.data
-        val missing = (if (fine) terrain.missingFine(bounds) else data.missingCells(bounds)).filterNot { it in tried }
+        fun missing() = if (fine) terrain.missingFine(bounds) else data.missingCells(bounds)
+        val missing = missing().filterNot { it in tried }
         if (missing.isEmpty()) return true
         if (missing.size > TerrainData.AUTO_MAX_CELLS) return false
         // Another download first (the map's, a tool's): one at a time.
         data.state.first { it.progress == null }
         tried += missing
-        // Null: it started (else why not: already there, Wi-Fi only…; it goes on with what there is).
-        if (data.download(label, bounds, fine, remember = false) != null) return true
+        // Null: it started. Else why not; unless another download got them meanwhile, it goes on without them.
+        data.download(label, bounds, fine, remember = false)?.let { why ->
+            if (missing().none { it in missing }) return true
+            refused(why)
+            return false
+        }
         data.state.takeWhile { it.progress != null }.collect { s ->
             s.progress?.let { progress(it.done, it.total) }
         }

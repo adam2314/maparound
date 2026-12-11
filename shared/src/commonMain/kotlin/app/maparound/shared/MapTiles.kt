@@ -87,6 +87,28 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
         return t.encode()
     }
 
+    /**
+     * What stands along the line A–B in the maps (buildings, woods, trees: see
+     * [app.maparound.tools.SurfaceAlong]), the streamed ones too where they reach it. Not from a
+     * world overview map, which has none. [complete] tells whether a streamed map was left out.
+     */
+    fun surface(a: app.maparound.routing.GeoPoint, b: app.maparound.routing.GeoPoint): app.maparound.tools.SurfaceAlong {
+        val box = GeoBox(
+            (minOf(a.lat, b.lat) * 1e6).toInt(), (minOf(a.lon, b.lon) * 1e6).toInt(),
+            (maxOf(a.lat, b.lat) * 1e6).toInt(), (maxOf(a.lon, b.lon) * 1e6).toInt(),
+        )
+        complete = true
+        val local = opened.filterNot { MapNames.isWorld(it.first.substringAfterLast('/').substringAfterLast('\\')) }.map { it.second }
+        val far = if (remote.isNotEmpty()) opened(remote.filter { it.reaches(box) }).map { it.second } else emptyList()
+        return try {
+            app.maparound.tools.SurfaceAlong.read(local + far, a, b)
+        } catch (e: StreamUnavailable) {
+            complete = false
+            MapStream.missed()
+            app.maparound.tools.SurfaceAlong.read(local, a, b)
+        }
+    }
+
     private fun make(z: Int, x: Int, y: Int, box: GeoBox, countries: Boolean, far: List<Pair<RemoteMap, MapsforgeFile>>, ground: ((Double, Double) -> Float)?): MvtTile {
         val t = MvtTile(z, x, y)
         val all = if (far.isEmpty()) maps else maps + far.map { it.second }

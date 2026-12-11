@@ -1,32 +1,13 @@
 package app.maparound.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.RadioButton
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -41,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Videocam
@@ -59,9 +39,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.MutableState
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.maparound.i18n.ltr
 import app.maparound.shared.util.nowMillis
@@ -99,8 +76,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -110,6 +85,7 @@ import app.maparound.i18n.T
 import app.maparound.stats.AGE_GROUPS
 import app.maparound.stats.Country
 import app.maparound.stats.CountryIndicator
+import app.maparound.stats.DataKind
 import app.maparound.stats.Figure
 import app.maparound.stats.Locality
 import app.maparound.stats.LocalityIndicator
@@ -119,7 +95,17 @@ import app.maparound.stats.StatClass
 /** "#rrggbb" as a colour. */
 internal fun hexColor(hex: String): Color = Color(0xFF000000 or hex.removePrefix("#").toLong(16))
 
-/** What the data view shows: its layers, as the explorer's tree has them. */
+/** The data's cards are in the map's drawer (a phone): on the drawer itself, not cards of their own. */
+val LocalInDataDrawer = androidx.compose.runtime.compositionLocalOf { false }
+
+/** A data card's frame: a card over the map (a big screen), or nothing but its content in the drawer. */
+@Composable
+fun DataCardFrame(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    if (LocalInDataDrawer.current) Column(Modifier.fillMaxWidth(), content = content)
+    else Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp), content = content)
+}
+
+/** What the data layers show: each one's on or off, as the Layers sheet's Data tab has them. */
 data class DataLayers(
     /** What colours the countries; null: nothing (or the time zones do). Nothing on to start with. */
     val country: CountryIndicator? = null,
@@ -161,8 +147,8 @@ data class DataLayers(
 }
 
 /**
- * A data view to open from a link: the web app's `data=<name>` in its address (`data=maps`: how
- * MapAround's maps stand, as the support page embeds it). The map screen opens it once it's there.
+ * Data layers to show from a link: the web app's `data=<name>` in its address (`data=maps`: how
+ * MapAround's maps stand, as the support page embeds it). The map screen shows them once it's there.
  */
 object DataViewLink {
     /** A `data=` to open ([MapAddress.data]), and what's tapped in it (a tap key), if anything. */
@@ -172,14 +158,16 @@ object DataViewLink {
     /** The layers a link's `data=` stands for, or null. */
     fun layers(name: String): DataLayers? = MapAddress.data(name)
 
-    /** The data view as shown now, for the web app's address: its `data=` (null: off), and the tapped key. */
+    /** The data layers shown now, for the web app's address: its `data=` (null: none), and the tapped key. */
     val current = MutableStateFlow<String?>(null)
     val currentSelected = MutableStateFlow<String?>(null)
 
 }
 
-/** What the data view can offer: the layers there's data for, whose source isn't off. */
+/** What the data layers can offer: those there's data for, whose source isn't off. */
 data class DataOffers(
+    val countries: Boolean = false,
+    val localities: Boolean = false,
     val timeZones: Boolean = false,
     val gpsTraces: Boolean = false,
     val radar: Boolean = false,
@@ -191,10 +179,12 @@ data class DataOffers(
     val mapBuilds: Boolean = false,
     val basins: Boolean = false,
     val watersheds: Boolean = false,
+    /** Live webcams, shown as coming soon. */
+    val webcams: Boolean = false,
 )
 
 /**
- * A leaf of the explorer's tree: its title, where its data comes from, whether it's on, whether it
+ * A leaf of the Data tab's tree: its title, where its data comes from, whether it's on, whether it
  * goes instead of others ([exclusive]: one of a kind, a radio button; else a check box), the words
  * that find it, and what a tap does.
  */
@@ -219,11 +209,11 @@ private fun branches(layers: DataLayers, offers: DataOffers, onPick: (DataLayers
     val s = T.stats
     val l = T.live
     return buildList {
-        add(Branch("world", s.world, Icons.Filled.Public, CountryIndicator.entries.map { i ->
+        if (offers.countries) add(Branch("world", s.world, Icons.Filled.Public, CountryIndicator.entries.map { i ->
             val on = layers.country == i && !layers.timeZones
             Leaf(i.title, s.countrySource(i), on, true, s.countriesKeywords) { onPick(layers.copy(country = if (on) null else i, timeZones = false, mapBuilds = false)) }
         }))
-        add(Branch("israel", s.israel, Icons.Filled.LocationCity, LocalityIndicator.entries.map { i ->
+        if (offers.localities) add(Branch("israel", s.israel, Icons.Filled.LocationCity, LocalityIndicator.entries.map { i ->
             val on = layers.locality == i
             Leaf(i.title, s.localitySource(i), on, true, s.localitiesKeywords) { onPick(layers.copy(locality = if (on) null else i, mapBuilds = false)) }
         }))
@@ -292,250 +282,92 @@ private fun branches(layers: DataLayers, offers: DataOffers, onPick: (DataLayers
             })
         }
         if (movement.isNotEmpty()) add(Branch("movement", s.movement, Icons.Filled.Route, movement))
-        add(Branch("cameras", l.cameras, Icons.Filled.Videocam, buildList {
+        val cameras = buildList {
             if (offers.cameras) add(Leaf(l.camerasLayer, l.camerasSource, layers.cameras, false, l.camerasKeywords) {
                 onPick(if (layers.cameras) layers.copy(cameras = false) else layers.withOverlay { copy(cameras = true) })
             })
-            add(Leaf(l.webcams, l.webcamsSource, false, false, l.webcamsKeywords, soon = true) {})
-        }))
+            if (offers.webcams) add(Leaf(l.webcams, l.webcamsSource, false, false, l.webcamsKeywords, soon = true) {})
+        }
+        if (cameras.isNotEmpty()) add(Branch("cameras", l.cameras, Icons.Filled.Videocam, cameras))
     }
 }
 
-/** A branch this long or shorter starts open in the explorer (a longer one, Israel's, folded). */
+/** A branch this long or shorter starts open (a longer one, Israel's, folded). */
 private const val SHORT_BRANCH = 5
 
-/** The explorer drawer's width, at most. */
-val EXPLORER_WIDTH = 380.dp
+/** With more layers than this, the Data tab has a search box and what's on the map as chips. */
+private const val SEARCH_FROM = 8
 
 /**
- * The data view's explorer, in a drawer of its own along the screen's start edge: a search box,
- * what's on the map now (each can be taken off, or all), and the tree of everything the view can
- * show, each layer with where its data comes from. On a narrow screen ([narrow]) it covers most of
- * the map, over a scrim that closes it; on a wide one the map stays in use beside it.
- *
- * It folds away ([onClose]) with the data staying on the map; while the data view is on ([inView])
- * and it's folded, a tab on the screen's edge brings it back ([onOpen]).
- */
-/**
- * The data view's state, shared by the map (what it draws) and the explorer, which is in the side
- * panel on a big screen (like the tabs) and in a drawer over the map on a phone.
+ * What the data layers show, shared by the map (what it draws) and the Layers sheet's Data tab,
+ * where they're picked like the other layers: no mode of their own.
  */
 object DataView {
-    /** Whether it's on the map. */
-    var on by mutableStateOf(false)
-
-    /** What it shows: nothing to start with, until picked. */
+    /** What's on the map: nothing to start with, until picked. */
     var layers by mutableStateOf(DataLayers())
 
-    /** Whether its explorer is open. */
-    var explorerOpen by mutableStateOf(false)
+    /** Whether any data layer is on (its legend shows, a tap on the map can open its card). */
+    val on: Boolean get() = layers != DataLayers()
 
-    /**
-     * A card along the map's top while there is one (the note that there are no offline maps yet),
-     * where it is on the screen: the explorer's folded tab stays under it where they'd meet.
-     */
-    var topCard by mutableStateOf<Rect?>(null)
-
-    /**
-     * Layers picked in the explorer: the map screen sets this to its own (which also brings back
-     * the classes hidden in the legend of what changed).
-     */
-    var pick: (DataLayers) -> Unit = { layers = it }
-
-    /** On, with the explorer open. */
-    fun open() {
-        on = true
-        explorerOpen = true
-    }
-
-    /** Off, the explorer closed. */
-    fun leave() {
-        on = false
-        explorerOpen = false
-    }
+    /** Kept while the Layers sheet is closed: what was being looked for, which branches are open. */
+    val query = mutableStateOf("")
+    val expanded = mutableStateMapOf<String, Boolean>()
 }
 
-/** A card along the map's top: where it is ([DataView.topCard]) while it's there, so the explorer's tab stays under it. */
-fun Modifier.topCardForDataTab(): Modifier = composed {
-    DisposableEffect(Unit) { onDispose { DataView.topCard = null } }
-    onGloballyPositioned { DataView.topCard = it.boundsInRoot() }
+/** What the data layers can offer here: the kinds [stats] offers, with their data, whose sources aren't off. */
+fun dataOffers(stats: app.maparound.stats.StatsData): DataOffers {
+    fun on(kind: DataKind, source: app.maparound.sources.SourceKind? = null) =
+        kind in stats.kinds && (source == null || !app.maparound.sources.Sources.isOff(source))
+    return DataOffers(
+        countries = stats.hasCountries,
+        localities = stats.hasLocalities,
+        timeZones = stats.hasTimeZones,
+        gpsTraces = on(DataKind.GPS_TRACES) && app.maparound.map.TileSources.gpsTraces != null,
+        radar = on(DataKind.RAIN_RADAR, app.maparound.sources.SourceKind.RAIN_RADAR),
+        weather = on(DataKind.WEATHER, app.maparound.sources.SourceKind.WEATHER),
+        photos = on(DataKind.PHOTOS, app.maparound.sources.SourceKind.STREET_PHOTOS),
+        buses = stats.hasBuses,
+        cameras = on(DataKind.CAMERAS, app.maparound.sources.SourceKind.CAMERAS),
+        weatherMaps = on(DataKind.WEATHER_MAPS, app.maparound.sources.SourceKind.WEATHER_MAPS),
+        mapBuilds = stats.hasMapBuilds,
+        basins = on(DataKind.BASINS) && stats.basinTerrain != null,
+        // Worked out on the device, like the basins, from the 3D view's relief tiles.
+        watersheds = on(DataKind.WATERSHEDS, app.maparound.sources.SourceKind.RELIEF_3D) && stats.basinTerrain != null,
+        webcams = on(DataKind.CAMERAS),
+    )
 }
 
-/** What the data view can offer here: what [stats] has, the sources that aren't off. */
-fun dataOffers(stats: app.maparound.stats.StatsData): DataOffers = DataOffers(
-    timeZones = stats.hasTimeZones,
-    gpsTraces = app.maparound.map.TileSources.gpsTraces != null,
-    radar = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.RAIN_RADAR),
-    weather = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.WEATHER),
-    photos = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.STREET_PHOTOS),
-    buses = stats.hasBuses,
-    cameras = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.CAMERAS),
-    weatherMaps = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.WEATHER_MAPS),
-    mapBuilds = stats.hasMapBuilds,
-    basins = stats.basinTerrain != null,
-    // Worked out in the browser, like the basins, from the 3D view's relief tiles.
-    watersheds = stats.basinTerrain != null && !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.RELIEF_3D),
-)
+/** How many data layers there are here (none: the Layers sheet has no Data tab), and how many are on. */
+fun dataLayerCount(layers: DataLayers, offers: DataOffers): Pair<Int, Int> {
+    val leaves = branches(layers, offers) {}.flatMap { it.leaves }.filterNot { it.soon }
+    return leaves.size to leaves.count { it.on }
+}
 
 /**
- * The explorer: what's on the map, the search, the tree of what the data view can show, and
- * leaving it at the bottom. [header]: its top row (the drawer's, or the side panel's with its ✕);
- * [bottomEnd]: after "Leave". [query] and [expanded] are kept by whoever keeps them across closing.
+ * The Layers sheet's Data tab: the tree of everything the data layers can show, each with where its
+ * data comes from; with many of them (more than [SEARCH_FROM]), a search box and what's on the map
+ * first. It goes in the sheet's own scrolling column.
  */
 @Composable
-fun DataExplorer(
-    layers: DataLayers,
-    offers: DataOffers,
-    onLayers: (DataLayers) -> Unit,
-    onLeave: () -> Unit,
-    modifier: Modifier = Modifier,
-    query: MutableState<String> = rememberSaveable { mutableStateOf("") },
-    expanded: MutableMap<String, Boolean> = remember { mutableStateMapOf() },
-    header: @Composable RowScope.() -> Unit,
-    bottomEnd: @Composable RowScope.() -> Unit = {},
-) {
-    val s = T.stats
-    Column(modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, content = header)
+fun DataLayersTab(layers: DataLayers, offers: DataOffers, onLayers: (DataLayers) -> Unit) {
+    val tree = branches(layers, offers, onLayers)
+    val many = tree.sumOf { b -> b.leaves.count { !it.soon } } > SEARCH_FROM
+    var query by DataView.query
+    if (many) {
         OutlinedTextField(
-            value = query.value,
-            onValueChange = { query.value = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             singleLine = true,
-            placeholder = { Text(s.findData) },
+            placeholder = { Text(T.stats.findData) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            trailingIcon = if (query.value.isNotEmpty()) ({
-                Tip(T.library.clear) { IconButton(onClick = { query.value = "" }) { Icon(Icons.Filled.Close, contentDescription = T.library.clear) } }
+            trailingIcon = if (query.isNotEmpty()) ({
+                Tip(T.library.clear) { IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = T.library.clear) } }
             }) else null,
         )
-        val tree = branches(layers, offers, onLayers)
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            OnTheMap(tree, onClear = { onLayers(DataLayers()) })
-            Tree(tree, query.value, expanded)
-        }
-        HorizontalDivider()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onLeave) {
-                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(s.leaveDataView)
-            }
-            Spacer(Modifier.weight(1f))
-            bottomEnd()
-        }
+        OnTheMap(tree, onClear = { onLayers(DataLayers()) })
     }
-}
-
-/** The explorer's title: the layers' icon, "Data view" and what it's for. */
-@Composable
-fun RowScope.DataExplorerTitle() {
-    Icon(Icons.Filled.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 12.dp))
-    Column(Modifier.weight(1f)) {
-        Text(T.stats.dataView, style = MaterialTheme.typography.titleMedium)
-        Text(T.stats.explorerSubtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** The least room for the explorer's folded tab (its height and a margin); with less, it folds away. */
-private val TAB_ROOM = 80.dp
-
-/** How far the folded tab reaches in from the edge (its width, with its shadow). */
-private val TAB_WIDTH = 44.dp
-
-/**
- * The explorer in a drawer over the map's side (a phone; on a big screen it's in the side panel).
- * Folded away, its tab is in the middle of the map's side between [DataView.topCard] and
- * [tabAbove] (where the cards at the bottom begin, on the screen), so it covers neither. With no
- * room between them (a tall card on a phone) it folds away until the card closes; the explorer then
- * opens from the legend's Data layers too.
- */
-@Composable
-fun DataExplorerDrawer(
-    open: Boolean,
-    narrow: Boolean,
-    width: Dp,
-    layers: DataLayers,
-    offers: DataOffers,
-    onLayers: (DataLayers) -> Unit,
-    onClose: () -> Unit,
-    onLeave: () -> Unit,
-    inView: Boolean = open,
-    onOpen: () -> Unit = {},
-    tabAbove: Float? = null,
-) {
-    val s = T.stats
-    // Kept while it's closed: what was being looked for, which branches are open.
-    val query = rememberSaveable { mutableStateOf("") }
-    val expandedBranches = remember { mutableStateMapOf<String, Boolean>() }
-    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val density = LocalDensity.current
-    var bounds by remember { mutableStateOf<Rect?>(null) }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { bounds = it.boundsInRoot() }) {
-        // Folded away: its tab on the edge, the layers' icon and an arrow out, in the middle of the
-        // room between a card at the top (where it reaches the edge) and the cards at the bottom.
-        val b = bounds
-        val reach = with(density) { TAB_WIDTH.toPx() }
-        val over = DataView.topCard?.takeIf { c -> b != null && if (ltr) c.left < b.left + reach else c.right > b.right - reach }
-        val from = maxOf(b?.top ?: 0f, over?.bottom ?: 0f)
-        val room = if (b == null) null else with(density) { ((tabAbove ?: b.bottom) - from).toDp() }
-        Box(
-            if (b == null || room == null) Modifier.fillMaxSize()
-            else Modifier.padding(top = with(density) { (from - b.top).toDp() }).fillMaxWidth().height(room.coerceAtLeast(0.dp)),
-        ) {
-        AnimatedVisibility(
-            inView && !open && (room == null || room >= TAB_ROOM),
-            modifier = Modifier.align(Alignment.CenterStart),
-            enter = slideInHorizontally { if (ltr) -it else it } + fadeIn(),
-            exit = slideOutHorizontally { if (ltr) -it else it } + fadeOut(),
-        ) {
-            Tip(s.layers) {
-                Surface(
-                    onClick = onOpen,
-                    shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
-                    tonalElevation = 2.dp,
-                    shadowElevation = 6.dp,
-                ) {
-                    Column(Modifier.padding(start = 6.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Filled.Layers, contentDescription = s.layers, tint = MaterialTheme.colorScheme.primary)
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
-        }
-        AnimatedVisibility(open && narrow, enter = fadeIn(), exit = fadeOut()) {
-            Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
-            )
-        }
-        AnimatedVisibility(
-            open,
-            modifier = Modifier.align(Alignment.TopStart),
-            enter = slideInHorizontally { if (ltr) -it else it } + fadeIn(),
-            exit = slideOutHorizontally { if (ltr) -it else it } + fadeOut(),
-        ) {
-            Surface(
-                Modifier.width(width).fillMaxHeight(),
-                shape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
-                tonalElevation = 2.dp,
-                shadowElevation = 8.dp,
-            ) {
-                DataExplorer(
-                    layers, offers, onLayers, onLeave,
-                    query = query, expanded = expandedBranches,
-                    header = {
-                        DataExplorerTitle()
-                        // Folds it away; the data stays on the map (leaving the data view is at the bottom).
-                        Tip(s.showTheMap) {
-                            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = s.showTheMap) }
-                        }
-                    },
-                    bottomEnd = { if (narrow) Button(onClick = onClose) { Text(s.showTheMap) } },
-                )
-            }
-        }
-    }
+    Tree(tree, if (many) query else "", DataView.expanded)
 }
 
 /** What's on the map now: each layer with its branch, a tap on it (or its ✕) takes it off; and "Clear". */
@@ -646,9 +478,9 @@ private fun Tree(tree: List<Branch>, query: String, expandedBranches: MutableMap
 }
 
 /**
- * The data view's panel over the map: what colours the map now and its legend (a tap hides a
- * class), the live layers' legends and notes, what's loading, the way to the other level, the
- * button to the explorer ([onExplore]), and the way out.
+ * The data layers' panel over the map, while one is on: what colours the map now and its legend (a
+ * tap hides a class), the live layers' legends and notes, what's loading, the way to the other
+ * level, the button to the Layers sheet's Data tab ([onExplore]), and the ✕ that takes them all off.
  */
 @Composable
 fun DataViewPanel(
@@ -672,33 +504,19 @@ fun DataViewPanel(
     weatherTime: @Composable () -> Unit = {},
 ) {
     val s = T.stats
+    val inDrawer = LocalInDataDrawer.current
     Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = if (inDrawer) 4.dp else 8.dp),
         shape = RoundedCornerShape(16.dp),
-        tonalElevation = 3.dp,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        tonalElevation = if (inDrawer) 0.dp else 3.dp,
+        color = if (inDrawer) Color.Transparent else MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
     ) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
             // What's shown where the map is now: the localities zoomed in, else what colours the world.
             val zones = !showLocalities && layers.timeZones
             val locality = layers.locality
             val country = layers.country
-            val l = T.live
-            val (group, title) = when {
-                layers.mapBuilds -> s.mapAround to s.mapBuilds
-                showLocalities && locality != null -> s.localities to locality.title
-                zones -> s.time to s.timeZones
-                !showLocalities && country != null -> s.countries to country.title
-                layers.weatherMap != null -> l.weather to layers.weatherMap.title
-                layers.weather != null -> l.weather to layers.weather.title
-                layers.windAnimation -> l.weather to l.windAnimation
-                layers.rainRadar -> l.weather to l.rainRadar
-                layers.buses -> s.movement to l.buses
-                layers.cameras -> l.cameras to l.camerasLayer
-                layers.photos -> l.lookAround to l.streetPhotos
-                layers.gpsTraces -> s.movement to s.gpsTraces
-                else -> null to s.dataView
-            }
+            val (group, title) = dataLegendTitle(layers, showLocalities)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     if (group != null) Text(group, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -709,7 +527,7 @@ fun DataViewPanel(
                     Spacer(Modifier.width(4.dp))
                     Text(s.layers)
                 }
-                Tip(s.leaveDataView) { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = s.leaveDataView) } }
+                Tip(s.takeDataOff) { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = s.takeDataOff) } }
             }
             when {
                 // At every zoom: a region's map, close up too.
@@ -738,11 +556,38 @@ fun DataViewPanel(
             if (layers.cameras) Legend(app.maparound.stats.Cameras.classes, hiddenCameras, onToggleCameras, noData = false)
             for (n in notes) Text(n, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (layers.gpsTraces) Text(s.gpsTracesNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (layers == DataLayers(country = null, locality = null)) {
-                Text(s.nothingOnTheMap, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
             if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
+    }
+}
+
+/**
+ * What the data's legend is about, as its branch and name ("Land", "Drainage basins"): the
+ * localities zoomed in ([showLocalities]), else what colours the world, else what's over the map.
+ */
+fun dataLegendTitle(layers: DataLayers, showLocalities: Boolean): Pair<String?, String> {
+    val s = T.stats
+    val l = T.live
+    val locality = layers.locality
+    val country = layers.country
+    return when {
+        layers.mapBuilds -> s.mapAround to s.mapBuilds
+        showLocalities && locality != null -> s.localities to locality.title
+        !showLocalities && layers.timeZones -> s.time to s.timeZones
+        !showLocalities && country != null -> s.countries to country.title
+        layers.weatherMap != null -> l.weather to layers.weatherMap.title
+        layers.weather != null -> l.weather to layers.weather.title
+        layers.windAnimation -> l.weather to l.windAnimation
+        layers.rainRadar -> l.weather to l.rainRadar
+        layers.buses -> s.movement to l.buses
+        layers.cameras -> l.cameras to l.camerasLayer
+        layers.photos -> l.lookAround to l.streetPhotos
+        layers.gpsTraces -> s.movement to s.gpsTraces
+        layers.basins -> s.land to s.drainageBasins
+        layers.watersheds -> s.land to s.watersheds
+        // Israel's localities, zoomed out (and nothing else colouring the world).
+        locality != null -> s.localities to locality.title
+        else -> null to s.layers
     }
 }
 
@@ -787,7 +632,7 @@ private fun Legend(classes: List<StatClass>, hidden: Set<Int>, onToggle: (Int) -
 @Composable
 fun CountryCard(country: Country, figures: Map<CountryIndicator, Map<String, Figure>>, flagUrl: String?, onClose: () -> Unit) {
     val platform = app.maparound.ui.LocalPlatform.current
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp)) {
             val he = I18n.language == app.maparound.i18n.Language.HE
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -837,7 +682,7 @@ private val FLAG_HEIGHT = 26.dp
 /** A tapped locality: what it is, its people (by age), and a way to pin it (for What's here, Wikipedia…). */
 @Composable
 fun LocalityCard(l: Locality, onPin: () -> Unit, onClose: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(top = 8.dp)) {
@@ -906,7 +751,7 @@ fun ZoneCard(zone: String, offsetAt: (zone: String?, epochMillis: Long) -> Int?,
     val change = remember(zone, minute) { TimeZones.nextChange(now) { offsetAt(zone, it) } }
     val offset = offsetAt(zone, now)
     val mine = offsetAt(null, now)
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val place = TimeZones.place(zone)
@@ -970,7 +815,7 @@ fun MapBuildCard(data: MapBuildsData, path: String, onClose: () -> Unit) {
     val b = data.builds[path]
     val s = T.stats
     val wholes = data.wholesAround(region).mapNotNull { w -> data.builds[w.path]?.let { w to it } }
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(

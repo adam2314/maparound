@@ -76,6 +76,65 @@ open class ToolsTexts {
     open val seenFromA = "Seen from A"
     open val hiddenFromA = "Hidden from A"
 
+    // ---- buildings and trees on the sight line ----
+    open val buildingsAndTrees = "Buildings and trees"
+    open val buildingsAndTreesDetail = "From the offline map, in the way of the sight line"
+    open fun clearsAllBy(height: String) = "The sight line clears the terrain, buildings and trees by at least $height."
+
+    /** [what]: [aBuilding], [woods]…; [height]: its height ("14 m", "about 15 m"); [distance]: how far from A. */
+    open fun blockedByCover(what: String, distance: String, height: String, above: String) =
+        "Blocked $distance from A by $what $height high, $above above the sight line."
+    open val bareWouldSee = "Over bare terrain, B would be in sight."
+
+    /** A height the map doesn't give: the usual one for such a thing. */
+    open fun about(height: String) = "about $height"
+    open val aBuilding = "a building"
+    open val woods = "woods"
+    open val anOrchard = "an orchard"
+    open val scrub = "scrub"
+    open val aTree = "a tree"
+
+    /** Names in the side view's key, and where it's pointed at. */
+    open val buildingName = "Building"
+    open val woodsName = "Woods"
+    open val orchardName = "Orchard"
+    open val scrubName = "Scrub"
+    open val treeName = "Tree"
+    open val buildingsKey = "Buildings"
+    open val treesKey = "Trees"
+    open val orchardsKey = "Orchards"
+    open val sightNoteSurface = "Terrain with Earth curvature and refraction, and the offline map's buildings and trees " +
+        "(at usual heights where the map gives none)."
+    open val sightNoteNoMap = "Bare terrain with Earth curvature and refraction: there's no offline map here for buildings and trees."
+    open val radioNoteSurface = "Terrain with radio's 4/3 Earth radius, and the offline map's buildings and trees (at usual " +
+        "heights where the map gives none); antenna gain and cable loss aren't included. The extra loss is the tightest " +
+        "point as a single knife edge (ITU-R P.526)."
+
+    /** What stands at a radio link's tightest point, starting a sentence: [coverHigh] of [aBuildingStart]… */
+    open fun coverHigh(what: String, height: String) = "$what $height high"
+    open val aBuildingStart = "A building"
+    open val woodsStart = "Woods"
+    open val anOrchardStart = "An orchard"
+    open val scrubStart = "Scrub"
+    open val aTreeStart = "A tree"
+
+    /** Like [fresnelPartly], where [what] ([coverHigh]) stands at the tightest point. */
+    open fun fresnelPartlyBy(what: String, at: String, percent: String, extraDb: Int) =
+        "$what, $at from A, reaches into the Fresnel zone: only $percent of it is clear. " +
+            "Expect about $extraDb dB of extra loss."
+
+    /** Like [fresnelAbove], where [what] ([coverHigh]) stands at the tightest point. */
+    open fun fresnelAboveBy(what: String, at: String, above: String, extraDb: Int) =
+        "$what, $at from A, rises $above above the direct line between the antennas. " +
+            "Expect about $extraDb dB of extra loss (diffraction over it); the signal may still get through."
+
+    /** Zooming the side view in and out. */
+    open val zoomInProfile = "Zoom in"
+    open val zoomOutProfile = "Zoom out"
+
+    /** Under the side view: its ends are handles. */
+    open val dragHeights = "Drag A's or B's end up or down to change its height."
+
     // ---- radio link ----
     open val radioBlocked = "Radio path blocked"
     open val radioClear = "Clear radio path"
@@ -254,6 +313,48 @@ object ToolsTextsHe : ToolsTexts() {
     override val sightNote = "לפי פני השטח בלבד, כולל עקמומיות כדור הארץ ושבירת האור; עצים ומבנים לא נלקחים בחשבון."
     override val seenFromA = "נראה מ־A"
     override val hiddenFromA = "מוסתר מ־A"
+
+    override val buildingsAndTrees = "מבנים ועצים"
+    override val buildingsAndTreesDetail = "מהמפה האופליין, כמכשולים על קו הראייה"
+    override fun clearsAllBy(height: String) = "קו הראייה עובר לפחות $height מעל פני השטח, המבנים והעצים."
+    override fun blockedByCover(what: String, distance: String, height: String, above: String) =
+        "חסום במרחק $distance מ־A על ידי $what בגובה $height, $above מעל קו הראייה."
+    override val bareWouldSee = "בלי המבנים והעצים היה אפשר לראות את B."
+    override fun about(height: String) = "כ־$height"
+    override val aBuilding = "בניין"
+    override val woods = "יער"
+    override val anOrchard = "מטע"
+    override val scrub = "חורש"
+    override val aTree = "עץ"
+    override val buildingName = "בניין"
+    override val woodsName = "יער"
+    override val orchardName = "מטע"
+    override val scrubName = "חורש"
+    override val treeName = "עץ"
+    override val buildingsKey = "מבנים"
+    override val treesKey = "עצים"
+    override val orchardsKey = "מטעים"
+    override val sightNoteSurface = "לפי פני השטח, כולל עקמומיות כדור הארץ ושבירת האור, ולפי המבנים והעצים שבמפה האופליין " +
+        "(בגובה מקובל כשהמפה לא מציינת גובה)."
+    override val sightNoteNoMap = "לפי פני השטח בלבד, כולל עקמומיות כדור הארץ ושבירת האור: אין כאן מפה אופליין למבנים ולעצים."
+    override val radioNoteSurface = "לפי פני השטח, ברדיוס כדור ארץ אפקטיבי של 4/3 כמקובל ברדיו, ולפי המבנים והעצים שבמפה " +
+        "האופליין (בגובה מקובל כשהמפה לא מציינת גובה); הגבר אנטנות והפסדי כבלים לא נלקחים בחשבון. ההנחתה הנוספת " +
+        "מחושבת בנקודה הצרה ביותר כשפת סכין יחידה (ITU-R P.526)."
+    override fun coverHigh(what: String, height: String) = "$what בגובה $height"
+    override val aBuildingStart = "בניין"
+    override val woodsStart = "יער"
+    override val anOrchardStart = "מטע"
+    override val scrubStart = "חורש"
+    override val aTreeStart = "עץ"
+    override fun fresnelPartlyBy(what: String, at: String, percent: String, extraDb: Int) =
+        "$what, במרחק $at מ־A, נכנס לאזור פרנל: רק $percent ממנו פנוי. " +
+            "צפויה הנחתה נוספת של כ־${ltr("$extraDb dB")}."
+    override fun fresnelAboveBy(what: String, at: String, above: String, extraDb: Int) =
+        "$what, במרחק $at מ־A, מתנשא ${ltr(above)} מעל הקו הישר בין האנטנות. " +
+            "צפויה הנחתה נוספת של כ־${ltr("$extraDb dB")} (עקיפה מעל המכשול); ייתכן שהאות עדיין יעבור."
+    override val zoomInProfile = "הגדלה"
+    override val zoomOutProfile = "הקטנה"
+    override val dragHeights = "אפשר לגרור את הקצה של A או של B למעלה או למטה כדי לשנות את הגובה שלו."
 
     override val radioBlocked = "נתיב הרדיו חסום"
     override val radioClear = "נתיב רדיו פנוי"

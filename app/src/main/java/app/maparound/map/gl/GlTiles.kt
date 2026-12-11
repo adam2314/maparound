@@ -63,6 +63,10 @@ object GlTiles {
                 world = AppGraph.worldTile
             })
         }
+        // The line of sight's buildings and trees, read like the map's tiles.
+        app.maparound.tools.ToolsSession.surfaceSource = { a, b ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { surface(a, b) }
+        }
         MapLibre.getInstance(context.applicationContext)
         HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().addInterceptor(Answer).build())
         stayConnected(context.applicationContext)
@@ -102,6 +106,13 @@ object GlTiles {
             workers.put(w)
         }
     }
+
+    /**
+     * What stands along A–B in the offline maps (buildings, woods, trees), for the line of sight:
+     * read on a tile worker, as the map readers aren't thread safe. Blocking.
+     */
+    fun surface(a: app.maparound.routing.GeoPoint, b: app.maparound.routing.GeoPoint): app.maparound.tools.SurfaceAlong? =
+        onWorker(app.maparound.tools.SurfaceAlong.path(a, b))?.bytes?.let(app.maparound.tools.SurfaceAlong::decode)
 
     // ---- requests ------------------------------------------------------------------------------------
 

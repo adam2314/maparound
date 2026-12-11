@@ -7,9 +7,9 @@ import kotlin.math.roundToLong
 
 /** The data view (the web app): countries and Israel's localities coloured by their figures. */
 open class StatsTexts {
-    open val dataView = "Data view"
-    open val dataViewSubtitle = "Countries and Israel's localities by their figures, time zones, weather and rain radar, street photos, buses now, GPS traces"
-    open val leaveDataView = "Leave the data view"
+    /** The Layers sheet's tab of the data layers. */
+    open val dataTab = "Data"
+    open val takeDataOff = "Take the data layers off the map"
     open val countries = "Countries"
     open val localities = "Israel's localities"
     open val sizeIsPopulation = "Circles: as many people, as big"
@@ -129,6 +129,8 @@ open class StatsTexts {
     open fun basinGettingTerrain(done: Int, total: Int) = "Getting the terrain ($done of $total)…"
     open val basinWorking = "Working out the basin…"
     open val basinNoData = "No elevation data here."
+    /** No elevation data at the tap, as it couldn't be downloaded ([why]: Wi‑Fi only on mobile data, no room…). */
+    open fun basinNoDataWhy(why: String) = "No elevation data here yet: $why."
     open val basinOnSlope = "That's a slope: tap the stream bed below it for its basin."
     open val basinFrom30 = "From 30 m heights"
     open val basinFrom90 = "From 90 m heights (too big for 30 m here)"
@@ -138,6 +140,8 @@ open class StatsTexts {
     open fun meanSlope(deg: Int) = "Average slope: $deg°"
     open val basinCapped = "Too big to work out whole here: the dashed edge cuts it off."
     open val basinTerrainShort = "Part of it needs more terrain than is fetched without asking, so it may go on further."
+    /** Part of the basin's terrain couldn't be downloaded ([why]). */
+    open fun basinTerrainNotFetched(why: String) = "It may go on further: the elevation data around it wasn't downloaded ($why)."
     open val basinRough = "Rough: in a basin this small or this flat, channels, roads and culverts the elevation data can't see decide where the water goes."
     open val basinTop = "Highest point of the basin"
     open val pinTop = "Pin the highest point"
@@ -227,12 +231,10 @@ open class StatsTexts {
     open val timeZonesKeywords = "clock hour utc gmt daylight saving summer time dst offset"
     open val gpsKeywords = "heat map heatmap tracks traces activity hiking where people go"
     open val offsetsNow = "Hours from UTC, now"
-    open val explorerSubtitle = "The world through its numbers: pick what to show"
     open val onTheMap = "On the map"
     open val nothingOnTheMap = "Nothing on the map yet: pick a layer below."
     open val clearAll = "Clear all"
     open val takeOff = "Take off the map"
-    open val showTheMap = "Show the map"
     /** Where each layer's data comes from, under its name. */
     open fun countrySource(i: CountryIndicator) = if (i == CountryIndicator.GDP) "World Bank, via Our World in Data" else "UN, via Our World in Data"
     open fun localitySource(i: LocalityIndicator) = when {
@@ -310,9 +312,8 @@ open class StatsTexts {
 }
 
 object StatsTextsHe : StatsTexts() {
-    override val dataView = "תצוגת נתונים"
-    override val dataViewSubtitle = "מדינות ויישובי ישראל לפי הנתונים שלהם, אזורי זמן, מזג אוויר ומכ״ם גשם, תמונות רחוב, אוטובוסים עכשיו, מסלולי GPS"
-    override val leaveDataView = "יציאה מתצוגת הנתונים"
+    override val dataTab = "נתונים"
+    override val takeDataOff = "הסרת שכבות הנתונים מהמפה"
     override val countries = "מדינות"
     override val localities = "יישובי ישראל"
     override val sizeIsPopulation = "עיגולים: ככל שיותר תושבים, גדול יותר"
@@ -395,6 +396,7 @@ object StatsTextsHe : StatsTexts() {
     override fun basinGettingTerrain(done: Int, total: Int) = "מוריד נתוני גובה ($done מתוך $total)…"
     override val basinWorking = "מחשב את האגן…"
     override val basinNoData = "אין כאן נתוני גובה."
+    override fun basinNoDataWhy(why: String) = "עדיין אין כאן נתוני גובה: $why."
     override val basinOnSlope = "זה מדרון: כדי לראות אגן יש להקיש על ערוץ הנחל שמתחתיו."
     override val basinFrom30 = "מגבהים ברזולוציה של 30 מ׳"
     override val basinFrom90 = "מגבהים ברזולוציה של 90 מ׳ (גדול מדי ל־30 מ׳ כאן)"
@@ -406,6 +408,7 @@ object StatsTextsHe : StatsTexts() {
     override fun meanSlope(deg: Int) = "שיפוע ממוצע: $deg°"
     override val basinCapped = "גדול מכדי לחשב כאן בשלמותו: הקו המקווקו חוצה אותו."
     override val basinTerrainShort = "חלק ממנו צריך יותר נתוני גובה ממה שמורד בלי לשאול, אז ייתכן שהוא נמשך הלאה."
+    override fun basinTerrainNotFetched(why: String) = "ייתכן שהוא נמשך הלאה: נתוני הגובה סביבו לא הורדו ($why)."
     override val basinRough = "משוער: באגן קטן או שטוח כזה, ערוצים, כבישים ומעבירי מים שנתוני הגובה לא רואים קובעים לאן המים זורמים."
     override val basinTop = "הנקודה הגבוהה באגן"
     override val pinTop = "סימון הנקודה הגבוהה"
@@ -487,12 +490,10 @@ object StatsTextsHe : StatsTexts() {
     override val timeZonesKeywords = "שעון שעה שעות UTC GMT שעון קיץ חורף הפרש time zones"
     override val gpsKeywords = "מפת חום הקלטות מסלולים טיולים פעילות heat map gps traces"
     override val offsetsNow = "שעות מ־UTC, עכשיו"
-    override val explorerSubtitle = "העולם דרך המספרים שלו: מה להציג"
     override val onTheMap = "על המפה"
     override val nothingOnTheMap = "עדיין אין כלום על המפה: אפשר לבחור שכבה למטה."
     override val clearAll = "ניקוי הכול"
     override val takeOff = "הסרה מהמפה"
-    override val showTheMap = "הצגת המפה"
     override fun countrySource(i: CountryIndicator) = if (i == CountryIndicator.GDP) "הבנק העולמי, דרך Our World in Data" else "האו״ם, דרך Our World in Data"
     override fun localitySource(i: LocalityIndicator) = when {
         i.fromAges -> "רשות האוכלוסין · data.gov.il"

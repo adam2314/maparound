@@ -156,6 +156,20 @@ class MapStyle(
                 layers[i] = NightStyle.base(l, imagery = l.source() == "satellite" || imagery && l.source() == "online")
             }
         }
+        // The phones' weather map (the web draws its own, weather.js): over the base map, under its labels.
+        tiles.weather?.takeUnless { forTextures }?.let { w ->
+            sources[WEATHER] = buildJsonObject {
+                put("type", "raster")
+                putJsonArray("tiles") { add(JsonPrimitive("$tilesBaseUrl/weather/${w.key}/{z}/{x}/{y}.png")) }
+                put("tileSize", app.maparound.stats.WeatherField.SIZE)
+                put("maxzoom", app.maparound.stats.WeatherField.MAX_ZOOM)
+            }
+            val labels = layers.indexOfFirst { (it as JsonObject).type() == "symbol" }
+            layers.add(if (labels < 0) layers.size else labels, layer(WEATHER, "raster") {
+                put("source", WEATHER)
+                put("paint", obj("raster-fade-duration" to 0))
+            })
+        }
         if (trailOverlay) {
             sources["trails-online"] = rasterSource(TileSources.trailsOverlay)
             // From the zoom the downloaded trails start at: zoomed out, Europe's long-distance routes
@@ -764,6 +778,9 @@ class MapStyle(
 
         /** The viewshed image's source and layer. */
         const val VIEWSHED = "mr-viewshed"
+
+        /** The phones' weather map's source and layer ([TileService.weather]). */
+        const val WEATHER = "mr-weather"
 
         /** The offline maps' buildings standing up ([build]'s buildings3d). */
         const val BUILDINGS_3D = "buildings-3d"

@@ -28,6 +28,7 @@ import app.maparound.party.LocalPartyPlatform
 import app.maparound.places.LocalPlaces
 import app.maparound.raster.LocalRasters
 import app.maparound.sensors.LocalDeviceSensors
+import app.maparound.stats.LocalStats
 import app.maparound.tracks.LocalTracks
 import app.maparound.ui.theme.MapAroundTheme
 import kotlinx.coroutines.flow.merge
@@ -58,6 +59,7 @@ fun MainViewController(newMap: () -> NativeMapView): UIViewController = ComposeU
         LocalParty provides PendingParty,
         LocalPartyPlatform provides PendingPartyPlatform,
         LocalOfflineData provides app.offline,
+        LocalStats provides app.stats,
     ) {
         MapAroundTheme {
             MapAroundRoot(

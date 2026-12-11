@@ -19,7 +19,7 @@ open class LiveTexts {
     open val busesKeywords = "bus buses public transport transit live real time where is my bus line"
     /** Where each layer's data comes from, under its name in the explorer. */
     open val radarSource = "RainViewer · the last 10 minutes"
-    open val weatherSource = "Open-Meteo · tap a point for its forecast"
+    open val weatherSource = "Open-Meteo · tap the map for the forecast"
     open val photosSource = "Panoramax · open street-level photos"
     open val busesSource = "Open Bus · live, a minute or two behind"
 
@@ -53,8 +53,9 @@ open class LiveTexts {
     open fun radarAt(time: String) = "Rain radar at $time, a new picture every 10 minutes."
     open val radarScale = "Light blue: light rain · dark blue: heavy · yellow to red: very heavy. Sharp to zoom 8, enlarged closer in."
     open val gettingRadar = "Getting the rain radar…"
-    open fun weatherAt(time: String) = "At $time. Tap a point for its forecast."
+    open fun weatherAt(time: String) = "At $time. Tap a point, or anywhere on the map, for the forecast there."
     open val gettingWeather = "Getting the weather…"
+    open val weatherNoPoint = "No weather point in view: zoom out to see them, or tap the map for the forecast there."
     open val photosNote = "Orange lines: where people took photos along the way. Zoom in and tap a dot to see one."
     open val photosZoomIn = "Zoom in for the photos themselves."
     open fun busesAt(count: Int, time: String) = "$count buses, as of $time (a minute or two behind). Tap one for its line."
@@ -184,15 +185,16 @@ object LiveTextsHe : LiveTexts() {
     override val comingSoon = "בקרוב"
     override val cameraKinds = listOf("מצלמת מהירות", "מצלמת אבטחה", "מצלמת רשת")
     override val radarSource = "RainViewer · 10 הדקות האחרונות"
-    override val weatherSource = "Open-Meteo · הקשה על נקודה מציגה תחזית"
+    override val weatherSource = "Open-Meteo · הקשה על המפה מציגה תחזית"
     override val photosSource = "Panoramax · תמונות רחוב פתוחות"
     override val busesSource = "Open Bus · בזמן אמת, באיחור של דקה־שתיים"
 
     override fun radarAt(time: String) = "מכ״ם הגשם ב־${ltr(time)}, תמונה חדשה כל 10 דקות."
     override val radarScale = "תכלת: גשם קל · כחול כהה: חזק · צהוב עד אדום: חזק מאוד. חד עד זום 8, מוגדל מקרוב יותר."
     override val gettingRadar = "מוריד את מכ״ם הגשם…"
-    override fun weatherAt(time: String) = "ב־${ltr(time)}. הקשה על נקודה מציגה את התחזית שם."
+    override fun weatherAt(time: String) = "ב־${ltr(time)}. הקשה על נקודה, או בכל מקום במפה, מציגה את התחזית שם."
     override val gettingWeather = "מוריד את מזג האוויר…"
+    override val weatherNoPoint = "אין נקודת מזג אוויר בתצוגה: אפשר להקטין את המפה כדי לראות אותן, או להקיש על המפה לתחזית שם."
     override val photosNote = "קווים כתומים: איפה צילמו לאורך הדרך. יש להתקרב ולהקיש על נקודה כדי לראות תמונה."
     override val photosZoomIn = "יש להתקרב כדי לראות את התמונות עצמן."
     override fun busesAt(count: Int, time: String) = "${ltr("$count")} אוטובוסים, נכון ל־${ltr(time)} (באיחור של דקה־שתיים). הקשה על אוטובוס מציגה את הקו."

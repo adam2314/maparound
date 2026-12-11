@@ -54,6 +54,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -184,12 +187,30 @@ private suspend fun radarOver(stats: StatsData, b: app.maparound.tools.Basin): R
     return BasinRadar.read(b, frame.timeMillis) { x, y -> got[x to y] }
 }
 
+/** A tapped basin in a line, for the folded drawer: its area ("1.1 km²"), or how it's going. */
+fun basinSummary(view: BasinView): String {
+    val s = T.stats
+    return when (val state = view.state) {
+        is BasinState.Working -> if (state.total != null) s.basinGettingTerrain(state.done ?: 0, state.total) else s.basinWorking
+        is BasinState.NoData -> state.why?.let(s::basinNoDataWhy) ?: s.basinNoData
+        is BasinState.Sea -> s.seaTap
+        is BasinState.Done -> {
+            val km2 = state.basin.areaM2 / 1e6
+            when {
+                km2 < Basins.SLOPE_KM2 && state.lakeM == null -> s.basinOnSlope
+                state.capped || state.terrainShort -> s.atLeast(s.areaValue(km2))
+                else -> s.areaValue(km2)
+            }
+        }
+    }
+}
+
 /** A tapped drainage basin: how it's being worked out, or its figures and where its water goes. */
 @Composable
 fun BasinCard(view: BasinView, onPin: (GeoPoint, String) -> Unit, onClose: () -> Unit) {
     val s = T.stats
     val state = view.state
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(top = 8.dp)) {
@@ -204,12 +225,16 @@ fun BasinCard(view: BasinView, onPin: (GeoPoint, String) -> Unit, onClose: () ->
                 }
                 Tip(T.common.close) { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = T.common.close) } }
             }
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Scrolls past its room (with the rain, taller than a phone's map), as the forecast's card.
+            Column(
+                Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()).padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 when (state) {
                     is BasinState.Working -> Progress(
                         if (state.total != null) s.basinGettingTerrain(state.done ?: 0, state.total) else s.basinWorking,
                     )
-                    is BasinState.NoData -> Text(s.basinNoData, style = MaterialTheme.typography.bodyMedium)
+                    is BasinState.NoData -> Text(state.why?.let(s::basinNoDataWhy) ?: s.basinNoData, style = MaterialTheme.typography.bodyMedium)
                     is BasinState.Sea -> Text(s.seaTap, style = MaterialTheme.typography.bodyMedium)
                     is BasinState.Done -> BasinFigures(state, view, onPin)
                 }
@@ -242,7 +267,7 @@ private fun BasinFigures(state: BasinState.Done, view: BasinView, onPin: (GeoPoi
     Text(s.meanSlope(b.meanSlopeDeg.roundToInt()), style = MaterialTheme.typography.bodyMedium)
     val notes = listOfNotNull(
         s.basinCapped.takeIf { state.capped },
-        s.basinTerrainShort.takeIf { state.terrainShort },
+        (state.why?.let(s::basinTerrainNotFetched) ?: s.basinTerrainShort).takeIf { state.terrainShort },
         s.basinRough.takeIf { Basins.rough(b) && state.lakeM == null },
     )
     for (n in notes) Text(n, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -312,7 +337,7 @@ private fun basinWords(state: BasinState.Done, down: Downstream?): BasinWords {
         s.longestFlow(Fmt.distance(b.longestFlowM.toFloat())),
         s.meanSlope(b.meanSlopeDeg.roundToInt()),
         s.basinCapped.takeIf { state.capped },
-        s.basinTerrainShort.takeIf { state.terrainShort },
+        (state.why?.let(s::basinTerrainNotFetched) ?: s.basinTerrainShort).takeIf { state.terrainShort },
         s.basinRough.takeIf { Basins.rough(b) && state.lakeM == null },
         down?.let(::wayText),
         if (b.cellM > 50) s.basinFrom90 else s.basinFrom30,

@@ -257,6 +257,19 @@ interface MapSurface : ZoomTarget {
     /** The data view's weather map (the web app): its spec, or null for none. */
     fun setWeatherMap(spec: String?) {}
 
+    /**
+     * Whether the map draws [setWeatherMap]'s spec itself (the web: weather.js); else the shared
+     * code draws the weather maps: their field as tiles ([setWeatherField]), the wind's particles
+     * over the map (the phones).
+     */
+    val drawsWeatherMaps: Boolean get() = false
+
+    /** The weather map's field, drawn under the labels, or null for none (see [drawsWeatherMaps]). */
+    fun setWeatherField(field: app.maparound.stats.WeatherField?) {}
+
+    /** Where the map looks now, for drawing over it, or null where it can't say. */
+    fun viewFrame(): ViewFrame? = null
+
     fun onResume()
     fun onPause()
     fun destroy()

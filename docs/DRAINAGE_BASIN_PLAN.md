@@ -1,9 +1,9 @@
 # Drainage basins in the data view (plan)
 
 Status (2026-12-01): all six steps are built and tested (see [Steps](#steps)), on branch
-`drainage-basins`: the basin, where its water goes, the rain over it, and sharing it. For the web
-app only, like the rest of the data view ([data-view.md](data-view.md)); the engine is common
-code.
+`drainage-basins`: the basin, where its water goes, the rain over it, and sharing it. First in the
+web app's data view ([data-view.md](data-view.md)); since 2026-12-10 on Android and the iPhone
+too, as the first layer of their data view (see [On phones](#on-phones)).
 
 ## Goal
 
@@ -378,10 +378,61 @@ Each step is useful on its own.
   - MapAround's own, made by the pipeline from Terrain Tiles. GitHub's free machines limit how much
     that can cover.
 - **Israel's drainage authorities' boundaries,** if data.gov.il has them under an open licence.
-- **On phones.** The engine is common code, so a "Drainage basin" map tool beside the viewshed would
-  only need its screen. Not planned: the data view is web-only for now.
+- **On phones:** done (2026-12-10), as the phones' first data layer (Layers → Data): see
+  [On phones](#on-phones).
 - **Divides on screen:** planned (2026-12-01) as a layer of its own: see
   [WATERSHEDS_PLAN.md](WATERSHEDS_PLAN.md).
+
+## On phones
+
+Asked for on 2026-12-10: the data view on Android and the iPhone, drainage basins first. The
+screens and the engine were shared already; what the phones needed:
+
+- **`LocalStats`:** a `StatsData` in `AppGraph` (Android) and `IosApp` (iPhone), offering only
+  `DataKind.BASINS`. The explorer shows the branches of the kinds a platform offers, so the phones'
+  explorer has Land → Drainage basins alone, and the countries and localities aren't fetched when
+  the view opens. The Layers switch's subtitle names the layers offered ("Drainage basins").
+- **The terrain:** `StoreBasinTerrain` over the phones' `TerrainStore` (`files/dem`, `.hgt` tiles
+  cut at the installed maps' coastline). 30 m when the user keeps High detail (Offline maps →
+  Terrain, the phones' default), else 90 m. At 30 m the window's tiles kept at 3″ count as missing
+  and are fetched again at 1″ (`TerrainStore.downloadFine`), so the grid has no 90 m patches. The
+  tiles are read through `DemIndex` (memory-mapped), a new one when the store's version changes.
+- **Downloads that can't start:** the phones' store refuses on mobile data with Wi‑Fi only, or
+  without room. `Basins.work` then stops growing, as past six tiles, and the card says why
+  (`BasinState.NoData.why`, `Done.why`) instead of working on with holes and saying nothing.
+- **The clock:** the rain's hours need the device's offset from UTC; the phones give
+  `systemZoneOffset` (kotlinx-datetime, the system's rules), the web app the browser's.
+- **Sharing:** `PlatformActions.shareTextFile`, the share sheet on both.
+- **`MapScreen` on Android:** 8,431 code units (dexdump of the debug APK), under the 10,000 where ART
+  stops compiling it.
+- **Two things the phone showed:**
+  - The phones' `TerrainStore` set a download's progress only once its job ran, so the basin
+    didn't wait for its tile and said "No elevation data here". It's now set before `download`
+    returns, as the web's store does (and cleared if the job is cancelled before it runs).
+  - With the rain shown, the card was taller than a phone's map and **Share** was out of reach. Its
+    body now scrolls past 400 dp, as the forecast's card does (on the web too).
+- **Checked on the Android emulator** (API 34, the debug APK): Layers → Data view ("Drainage
+  basins"), the explorer with Land → Drainage basins alone, a tap on Darga's outlet downloading
+  `N31E035` (25.9 MB, 1″) with its progress on the card. Darga came out as on the web: 75 km², −21
+  to 821 m, longest flow path 31.1 km, slope 11°, from 30 m. Where the water goes: a closed basin at
+  −456 m after 10.3 km. The radar at the phone's local time, and the forecast. **Share → KML** wrote
+  the 73.6 KB file and opened Android's share sheet (that emulator has no app that takes it).
+- **Not checked yet:** the iPhone (its builds are CI only), and a real phone.
+- **The data view became data layers** (asked for on 2026-12-10: "data mode should be streamlined
+  into layers"). No mode any more: the layers are in the Layers sheet's **Data** tab, on every
+  platform, each on and off like the other layers; `DataView.on` is just whether any is. The
+  explorer's drawer, its tab on the map's edge, the "Data view" switch and its subtitle
+  (`dataViewSubtitle`), and the side rail's Data view button are gone. The legend over the map
+  stays while a data layer is on (Land · Drainage basins, "Tap a stream bed…"), with **Data
+  layers** (the tab) and ✕ (all off). On a phone the tab is Land → Drainage basins alone, with no
+  search box (that comes past eight layers, as on the web). `MapScreen`: 8,220 code units.
+  Checked on the emulator: Layers → Data → Drainage basins, a tap on a stream bed (a 1.1 km²
+  basin in Jerusalem), Back closing the card with the layer staying on, the legend's buttons.
+- **On a phone, a drawer** (asked for the same day: "data mode bubbles and tools should act on
+  mobile the same… foldable… show sum or name only; hide zoom, record and 3D"): the legend and the
+  cards are in the tools' `MapDrawer`, folded to "Drainage basin 1.1 km²" or "Drainage basins";
+  the zoom, record and 3D buttons step aside while any drawer is up, and the button column keeps
+  only the buttons that fit above the location button (`FitColumn`). `MapScreen`: 8,456 code units.
 
 ## 30 m in the web app
 

@@ -1,9 +1,12 @@
-# The data view
+# The data layers
 
-The **data view** turns the map into a way to explore places through their numbers: how many people
-live there, how old they are, how rich, how high, how long they live, what time it is there, what
-the weather is doing, what the streets look like, and where people and buses go. It's in the web
-app, under **Layers → Data view**.
+The **data layers** (once the "data view") turn the map into a way to explore places through their
+numbers: how many people live there, how old they are, how rich, how high, how long they live, what
+time it is there, what the weather is doing, what the streets look like, and where people and buses
+go. They're in the Layers sheet's **Data** tab, picked like the other layers, with no mode of their
+own. The web app has all of them; the Android and iPhone apps some so far: **Land → Drainage
+basins**, and the **Weather** branch: the rain radar, the weather maps and the weather now (see
+[On the phones](#on-the-phones)).
 
 **The goal:** more data to explore the world. The first version covers every country and one
 country in depth (Israel, down to each of its localities). This page describes what's there, where
@@ -11,27 +14,32 @@ the data comes from, how it's built, how to add more, and where it goes next.
 
 ## What it shows now
 
-### The explorer
+### The Data tab
 
-The explorer is a drawer of its own along the screen's start edge (the left; the right in Hebrew).
-It opens when the data view is switched on, and again from the **Data layers** button on the
-view's panel. On a phone it covers most of the map, over a dimmed strip that closes it, with
-**Show the map** at its foot; on a wider screen (600 dp and more) it stays open beside the map,
-which can be used meanwhile, and the panel and credits move over to its side. Folded away on a
-phone, it leaves a tab on that edge, in the middle of the room between a note along the top (no
-offline maps yet) and the cards at the bottom, so it covers neither. With no room between them (a
-tall forecast or basin card) the tab folds away until the card closes.
+The Layers sheet's **Data** tab (after Map, Terrain and Overlays; its badge counts the data layers
+that are on) has, from the top:
+- **Search**, where there are many layers (the web app's). Finds a layer by its name, its branch,
+  where its data comes from, or words about it ("clock", "UTC", "heat map", "rain", "שעון"), in
+  English or Hebrew.
+- **On the map**, with the search: what's shown now, as chips: tapping one (or its ✕) takes it
+  off; **Clear all** takes everything off.
+- **The tree** of everything the layers can show, each with where its data comes from under its
+  name. A round button means one of a kind (one country figure, or the time zones; one way to
+  colour the localities; one weather colour, a map's or the points'); a check box, one that goes
+  over the others.
 
-From the top:
-- **Search.** Finds a layer by its name, its branch, where its data comes from, or words about it
-  ("clock", "UTC", "heat map", "rain", "שעון"), in English or Hebrew.
-- **On the map.** What's shown now, as chips: tapping one (or its ✕) takes it off; **Clear all**
-  takes everything off.
-- **The tree** of everything the view can show, each layer with where its data comes from under
-  its name. A round button means one of a kind (one country figure, or the time zones; one way to
-  colour the localities; one weather colour, a map's or the points'); a check box, one that goes over
-  the others.
-- **Leave the data view** at its foot.
+The sheet stays open while layers are picked, as for the overlays, and it keeps what was searched
+for and which branches are open while it's closed. While any data layer is on, a **legend** says
+what it is: its **Data layers** button opens the Data tab again, its ✕ takes all the data layers
+off. Data layers stay on until they're taken off; Back closes a card they opened, not the layers.
+
+On a phone the legend and the cards (a basin, a country, a forecast…) are in a drawer along the
+bottom, the same `MapDrawer` as the map tools': folded, it's one line with the name or the gist
+("Drainage basin 1.1 km²", "Drainage basins") and its buttons, and a new card opens it again. One
+drawer at a time: the tools', the planner's or a replay's takes its place while open. While a
+drawer is up on a phone, the zoom, record and 3D buttons go away, and the buttons that don't fit
+above the location button are left out. On a big screen (600 × 480 dp and more, `LocalBigScreen`)
+the legend and cards are cards over the map's corner, beside the buttons.
 
 The tree's branches:
 
@@ -195,7 +203,7 @@ list, else MapAround's).
 
 OpenStreetMap's public GPS traces (the lines people uploaded to OpenStreetMap), drawn over the
 map and the view's colours and under Israel's localities. The denser the lines, the more people went
-that way; their colours show the direction of travel. It's in **Settings → Sources** (Data view), so
+that way; their colours show the direction of travel. It's in **Settings → Sources** (Data layers), so
 it can be turned off or replaced with other tiles.
 
 ### Rain radar
@@ -211,12 +219,15 @@ The temperature or the wind at points over the view, about forty of them on a la
 steps of latitude and longitude, so moving the map asks only for the points it brings in, and
 each point is kept for a quarter of an hour (Open-Meteo's forecasts now are per quarter hour).
 Temperatures are coloured in eight classes from below −10° to 35° and over, the wind in five
-from calm to gale; tapping a class hides those points, as in the other legends.
+from calm to gale; tapping a class hides those points, as in the other legends. The points are no
+closer than 0.05° (a few km, the forecasts' own grid): zoomed in further (a phone in a town), there
+may be none in view, and the legend says so (zoom out, or tap the map for the forecast there).
 
 Temperatures are in °F where heights are in feet (the US's units), else °C; wind speeds in the
 speed unit chosen (Settings → Units & formats), with the compass point the wind comes from.
 
-Tapping a point opens its forecast, Open-Meteo's for the next 16 days:
+Tapping a point, or anywhere on the map while the temperature or the wind is on, opens the
+forecast there, Open-Meteo's for the next 16 days:
 - **Now:** what it's like, the temperature and what it feels like, the wind and its gusts,
   humidity, clouds, and today's sunrise and sunset.
 - **Hour by hour,** every hour from now to the end of the 16 days, side by side and scrolled
@@ -273,7 +284,7 @@ A picture is about 0.3 MB, so each hour shown is about 0.6 MB, and the browser k
 pictures.
 
 The web map draws them with WebGL (`webApp/.../resources/weather.js`), as a MapLibre custom layer
-under the labels:
+under the labels (the phones draw them their own way: see [On the phones](#on-the-phones)):
 - **The field:** the picture, coloured by the scale in a shader.
 - **The wind's particles:**
   - their positions are kept in a texture, in its colours;
@@ -326,13 +337,13 @@ servers get busy: when they turn the request away, the panel says so and the app
 5 s, then 10, 20, up to two minutes, as Overpass asks clients to.
 
 **Live webcams** (coming soon): webcams' pictures now, from Windy's Webcams API. It needs a key
-(free, from a Windy account); the explorer shows it greyed, as coming soon, until then.
+(free, from a Windy account); the Data tab shows it greyed, as coming soon, until then.
 
 ### Drainage basins
 
 With **Land → Drainage basins** on, a tap on the map shows the drainage basin of the stream there:
-all the ground whose rain runs to that point. It's worked out in the browser from the elevation
-data, wherever in the world there is some. In the desert this is the land a flash flood comes from,
+all the ground whose rain runs to that point. It's worked out on the device (in the browser, on
+the phone) from the elevation data, wherever in the world there is some. In the desert this is the land a flash flood comes from,
 often from rain far upstream.
 
 - **Where the tap lands.** A tap snaps onto the nearest real channel within 150 m (one that
@@ -372,14 +383,37 @@ often from rain far upstream.
     terrain than is fetched without asking, when it's on a slope rather than a stream, and when
     it's rough (small or flat).
 - **The terrain** comes by itself, with its progress on the card: at most six 1° tiles without
-  asking.
-  - 30 m where the browser keeps it (High detail, the default; see
-    [Elevation data](guide/elevation)).
+  asking. When a download can't start (on a phone: Wi‑Fi only on mobile data, or no room), the
+  card says why, and works with what's there.
+  - 30 m where the browser keeps it, and on the phones at High detail (the default; see
+    [Elevation data](guide/elevation)). On a phone, tiles kept at Standard detail in the area are
+    fetched again at 1″, so the grid has no 90 m patches; with Standard chosen, basins are worked
+    out at 90 m.
   - A basin too big for 30 m (about 3,300 km² in Israel) goes on at 90 m from the same outlet,
     up to about 29,000 km².
 - **In the address:** `data=basins&sel=b:<lat>,<lon>` opens the same basin.
 - **On water:** a tap on the sea says so. A tap on a lake shows the basin of the whole lake: all
   that drains into it.
+
+#### On the phones
+
+Android and the iPhone have this data layer, **Layers → Data → Land → Drainage basins**, and the
+weather's [rain radar](#rain-radar), [weather maps](#weather-maps) and [weather now](#weather-now)
+(`DataKind.PHONES`). Everything
+above works as on the web, from the app's own elevation tiles (Offline maps → Terrain): the card,
+where the water goes, the rain over the basin, and **Share**, through the phone's share sheet. The
+other layers stay the web app's for now: each platform says which it offers (`StatsData.kinds`).
+
+The phones' MapLibre has no WebGL custom layer, so they draw the weather maps in shared Kotlin, from
+the same pictures and with the same colour scales (`MapSurface.drawsWeatherMaps` is false there):
+- **The field** is map tiles from the app's own tile server, `weather/<key>/<z>/<x>/<y>.png`
+  (`WeatherDrawing.kt`): the picture read (`Png.read`), each pixel's value between the four grid
+  points round it, coloured by the scale, up to zoom 6 (the map enlarges them closer in; the grid
+  is half a degree). The layer goes under the labels; a new run, hour or field is a new key.
+- **The wind's particles** are a Compose overlay over the map (`DataWindUi.kt`): about one for
+  each 180 square points, kept in Mercator so they go with the map when it moves, moved each frame
+  by the wind where they are, and drawn with trails of ten pieces, the older fainter (each age in
+  one path). Zoomed in or out, they start again over the view; a tilted map has none.
 
 It doesn't say when a flood would arrive: the formulas for that are fitted to particular regions,
 and a wrong time in a stream bed is dangerous. Checked against published areas (USGS gauges in
@@ -442,7 +476,7 @@ the view has stopped, and again when it moves out of what was worked out
 | Weather now and forecasts | [Open-Meteo](https://open-meteo.com) | data CC BY 4.0; its free API is for non-commercial use (under 10,000 requests a day) | its forecast API: the points over the view in one request, a forecast when one is tapped | a few kB |
 | Street photos | [Panoramax](https://panoramax.fr) (`api.panoramax.xyz`, the catalogue of all its servers) | each photo's own, mostly CC BY-SA 4.0 or Etalab 2.0 (shown with it) | vector map tiles to zoom 15; a tapped photo's details and pictures | per tile; about 0.5 MB a photo |
 | Cameras | [OpenStreetMap](https://www.openstreetmap.org) (`man_made=surveillance`, `highway=speed_camera`, webcam links), through Overpass (overpass-api.de, then overpass.private.coffee; or your own) | ODbL (© OpenStreetMap contributors) | an Overpass query for the area on screen, kept a day | a few to some tens of kB |
-| Drainage basins | worked out in the browser from the elevation data: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data (or the source set in Offline maps → Terrain) | © Mapzen and its sources, credited | the 1° tiles, 30 m kept in the browser's file storage, 90 m with the app's files | about 12 MB a tile to download; 29 MB kept (2.9 MB at standard detail) |
+| Drainage basins | worked out on the device (the browser, the phone) from the elevation data: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data (or the source set in Offline maps → Terrain) | © Mapzen and its sources, credited | the 1° tiles, 30 m kept in the browser's file storage, 90 m with the app's files; on the phones, the app's own tiles | about 12 MB a tile to download; 29 MB kept (2.9 MB at standard detail) |
 | Watersheds | worked out in the browser from the 3D view's relief tiles: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)' Terrarium PNGs on AWS Open Data (or the source set in Settings → Sources) | © Mapzen and its sources, credited | the tiles at the map's zoom for the view and a margin, and at zoom 7 for about 170 km round it, kept in memory while the page is open | about 65 KB a tile; 20 to 40 tiles for a new view |
 | Buses now | [Open Bus](https://open-bus-stride-api.hasadna.org.il/docs) (the Public Knowledge Workshop), from the Ministry of Transport's SIRI and GTFS | the Ministry's open data, republished; credit given | its API: the newest snapshot, the buses in the area, the lines seen | 0.1–1 MB a minute, by the area |
 
@@ -471,7 +505,8 @@ lists no licence for it.
 
 ## How it's built
 
-All the logic is shared Kotlin; only the web app switches it on.
+All the logic is shared Kotlin. The web app switches all of it on; the Android and iPhone apps
+the drainage basins, the rain radar, the weather maps and the weather now so far (`DataKind.PHONES`).
 
 | Part | Where | What it does |
 |---|---|---|
@@ -485,11 +520,12 @@ All the logic is shared Kotlin; only the web app switches it on.
 | Weather | `shared/.../stats/Weather.kt` | The lattice of points over a view, Open-Meteo's answers (now, forecast), the classes and colours, °C or °F, the points' GeoJSON, what a weather code says; and `RainRadar`: RainViewer's pictures as a map layer. |
 | Weather maps | `shared/.../stats/WeatherMap.kt` | The pipeline's manifest (run, hours, grid, ranges), the hour nearest now, each field's colour scale and legend, and the spec the web map draws from. |
 | Weather maps' drawing | `webApp/.../resources/weather.js` | The WebGL layer: the field coloured by its scale, and the wind's particles with their trails. Web only. |
+| Weather maps' drawing on the phones | `shared/.../stats/WeatherDrawing.kt`, `ui/DataWindUi.kt`, `map/ViewFrame.kt` | The pictures read and sampled, each field's colour scale (weather.js's), the field's tiles (served by `TileService`, under the labels: `MapStyle`), the wind; its particles over the map, and the view's pixels to Mercator and back. |
 | Weather maps' pictures | `weather.py` in the my-pipeline repository | Picks the newest complete GFS run, downloads its fields for each hour, and writes the PNGs and `manifest.json` (its workflow publishes them every six hours). |
 | Street photos | `shared/.../stats/StreetPhotos.kt` | Panoramax's tiles and a photo's details (pictures, date, author, licence, all-round or not), its viewer's link and Street View's. |
 | Buses | `shared/.../stats/Buses.kt` | Open Bus's newest snapshot, the buses in an area (each ride's last position), the lines from the timetable (number, operator, from and to), Israel's day, the GeoJSON. |
 | Cameras | `shared/.../stats/Cameras.kt` | The Overpass query and its answer (kind, limit, direction as degrees or a compass point, webcam link), the area asked for around a view, the GeoJSON. |
-| Drainage basins | `shared/.../stats/Basins.kt`, `tools/Drainage.kt`, `terrain/DemGrid.kt` | `Basins.work`: the growing window, its terrain fetched first (`BasinTerrain`: the web app's `WebTerrain`), 30 m then 90 m; the GeoJSON. `FlowGrid`: where each cell drains (Priority-Flood), snapping, the basin's figures, outline and streams. `DemGrid`: the heights of an area on the tiles' own grid. |
+| Drainage basins | `shared/.../stats/Basins.kt`, `tools/Drainage.kt`, `terrain/DemGrid.kt` | `Basins.work`: the growing window, its terrain fetched first (`BasinTerrain`: the web app's `WebTerrain`; the phones' `StoreBasinTerrain`, over `TerrainStore`), 30 m then 90 m; the GeoJSON. `FlowGrid`: where each cell drains (Priority-Flood), snapping, the basin's figures, outline and streams. `DemGrid`: the heights of an area on the tiles' own grid. |
 | Drainage basins' rain and files | `shared/.../stats/BasinRain.kt`, `BasinRadar.kt`, `BasinFiles.kt` | The forecast's points over a basin and Open-Meteo's answer; the radar's pictures read back to rain over the outline; the basin written out as GeoJSON, GPX or KML. |
 | Drainage basins on screen | `ui/DataBasinUi.kt` | `rememberBasin` (worked out and drawn while its key is tapped) and `BasinCard`, with its Share menu. |
 | Watersheds | `shared/.../tools/Watersheds.kt`, `stats/WatershedArea.kt`, `stats/WatershedLayer.kt` | `Watersheds.of`: an area's basins between stream junctions, their outlines and colours, the divides weighted by the water they part, the ends (seas, lakes, closed basins); `WaterEnds`, where water leaving the area ends, from a wider, coarser context. `WatershedArea`: the area, tiles' zoom and streams' size for a view, the heights from the relief tiles. `WatershedLayer`: the tiles kept, the context kept, the GeoJSON. |
@@ -497,14 +533,18 @@ All the logic is shared Kotlin; only the web app switches it on.
 | Live layers on screen | `ui/DataLiveUi.kt` | Keeps the radar, the weather points and the buses up to date while they're on (asking again when the view moves), and the weather maps' run and hour (with the hour's slider); their notes and credits; the weather, photo and bus cards. |
 | Map layers | `MapStyle.kt` | Three GeoJSON sources: the time zones (a fill, white borders, and labels from the zoom their size allows), a fill for the countries (to MapLibre's zoom 7) and circles for the localities (from 6); rasters for the GPS traces and the rain radar, and Panoramax's vector tiles, between the fills and the
 circles; the buses and the weather's points over them. The ids of what can be tapped start with `tap-`, so a tap reports the feature's `tap` key (`data:c:ISR`, `data:l:3000`, `data:z:Asia/Jerusalem`). |
-| Screen | `ui/DataViewUi.kt`, `ui/MapScreen.kt` | The explorer's drawer (`DataExplorerDrawer`: search, what's on, the tree), the panel (`DataViewPanel`: legend, notes, level button), the country, locality and time-zone cards, and the Layers switch. |
+| Screen | `ui/DataViewUi.kt`, `ui/MapScreen.kt` | The Layers sheet's Data tab (`DataLayersTab`: search and what's on where there are many, the tree), the legend over the map (`DataViewPanel`: legend, notes, level button), the country, locality and time-zone cards. What's on is `DataView.layers`; `DataView.on` is whether any is. |
 | Texts | `i18n/StatsTexts.kt`, `i18n/LiveTexts.kt` | English and Hebrew. |
 | Countries file | `tools/stats/make_countries.py` | Builds `countries.json` from Natural Earth (ISO code, English and Hebrew names, the outline simplified to about 1.5 km, the label point and its zoom) and Wikidata's query service (area, capitals and official languages, named in English and Hebrew, the languages most spoken first; Wikipedia titles); `--no-wikidata` builds it offline without them. With `--flags <folder>` it also writes the flags from Commons (free licences only) and their `LICENCES.md`. |
 | Time zones file | `tools/timezones/make_timezones.py` | Builds `timezones.bin` from timezone-boundary-builder's GeoJSON: each zone's IANA name and polygons, simplified to about 2 km (smaller islands and slivers left out), as varint deltas. |
 
-The view appears only where the app provides `LocalStats` (the web app, in `WebApp.kt` and
-`Main.kt`). Android and iPhone would need only that: a `StatsData` with a cache folder and the
-outlines file from their assets.
+The data layers appear where the app provides `LocalStats`: the web app (`WebApp.kt`, `Main.kt`), Android
+(`AppGraph.stats`, `MainActivity`) and the iPhone (`IosApp.stats`, `MainViewController`). Each
+`StatsData` names the layers it offers (`kinds`, a set of `DataKind`; the web app's default is all of
+them), and `dataOffers` turns that, with the data there is and the sources that aren't off, into the
+Data tab's tree (with none, the Layers sheet has no Data tab: `dataLayerCount`). Another layer
+on the phones: add its kind to their `kinds`, and hand in anything it needs from the platform (the
+countries' outlines from the app's assets, say).
 
 Tests: `shared/src/commonTest/.../stats/StatsTest.kt` covers the grid conversion, the tables, the
 CSV, the classes and the layers; `TimeZonesTest.kt` the time zones' file, lookup (with holes),
@@ -516,14 +556,19 @@ app's real regions are drawn, and how quickly;
 `LiveDataTest.kt` the weather's lattice, Open-Meteo's, RainViewer's, Panoramax's, Open Bus's and
 Overpass's answers (from real ones), the weather's classes and units, the buses' lines and places,
 and the cameras' kinds, directions and area; `WeatherMapTest.kt` the weather maps' manifest, the
-hour nearest now, the spec and the legends. In my-pipeline, `test_weather.py` covers splitting
+hour nearest now, the spec and the legends; `WeatherDrawingTest.kt` the phones' drawing of them
+(the pictures sampled round the world, the colour scales, the field's tiles and keys, the wind),
+`map/ViewFrameTest.kt` the view's pixels and Mercator, `map/maplibre/PngReadTest.kt` reading
+PNGs; `ui/DataOffersTest.kt` what the web app and the phones
+offer; `androidUnitTest/.../StoreBasinTerrainTest.kt` the phones' terrain for drainage basins (3″
+tiles fetched again for 30 m, both details read, why a download didn't start). In my-pipeline, `test_weather.py` covers splitting
 NOAA's GRIB files and packing the pictures.
 
 ## Adding data
 
-### Another layer in the explorer
+### Another layer in the Data tab
 
-Add a leaf to its branch in `Explorer` (`ui/DataViewUi.kt`), or a new branch, with its title and
+Add a leaf to its branch in `branches` (`ui/DataViewUi.kt`), or a new branch, with its title and
 the words that should find it (in `StatsTexts` or `LiveTexts`, English and Hebrew); keep its state
 in `DataLayers`. Draw it in `MapStyle.overlayLayers` and fill it from `MapScreen`'s data-view
 effect, or, for data about now, from `rememberLiveLayers` (`ui/DataLiveUi.kt`) through
@@ -602,7 +647,10 @@ commercial use, for example. Check each one before using it.
 - **Drainage basins, further:** slope and aspect as layers of their own in the Land branch; the
   rest under "Later, maybe" in [DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md).
 
-**6. Android and iPhone.** The code is shared; provide `StatsData` on each.
+**6. Android and iPhone.** Started (2026-12): the phones have the Drainage basins layer and the
+Weather branch. The rest is shared code too; each layer needs its kind in the phones'
+`StatsData.kinds`, and what it needs from the platform (the countries' outlines and the time zones'
+file in their assets).
 
 ### Principles for adding data
 

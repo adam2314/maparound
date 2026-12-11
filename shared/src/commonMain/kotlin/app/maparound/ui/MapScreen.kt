@@ -126,7 +126,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -145,6 +144,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.maparound.data.LocalOfflineData
 import app.maparound.data.LocalPrefs
 import app.maparound.i18n.I18n
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.CompositionLocalProvider
 import app.maparound.i18n.T
 import app.maparound.i18n.ltr
 import app.maparound.data.MapAroundMaps
@@ -608,18 +609,12 @@ fun MapScreen(
     // Where the buttons at the bottom right start: + and − above them show only if they fit.
     var bottomButtonsTop by remember { mutableStateOf<Float?>(null) }
 
-    // The data view (the web app): countries and Israel's localities coloured by their figures.
+    // The data layers: countries and Israel's localities coloured by their figures, the weather, drainage
+    // basins… (all of them in the web app; the phones offer some: StatsData.kinds). Picked in the
+    // Layers sheet's Data tab, like the other layers; [dataView]: any of them on.
     val stats = LocalStats.current
-    // Its state is shared with its explorer, which is in the side panel on a big screen ([DataView]).
-    var dataView by DataView::on
     var dataLayers by DataView::layers
-    // The data view's explorer, in its drawer over the map on a phone: opens with the view.
-    var explorerOpen by DataView::explorerOpen
-    val sidePanels = LocalSidePanels.current
-    var mapWidth by remember { mutableStateOf(0.dp) }
-    val narrowScreen = mapWidth < NARROW_SCREEN
-    val explorerWidth = minOf(EXPLORER_WIDTH, mapWidth * 0.88f)
-    val explorerBeside = dataView && explorerOpen && !narrowScreen && !sidePanels
+    val dataView = DataView.on
     val countryIndicator = dataLayers.country.takeUnless { dataLayers.timeZones }
     val localityIndicator = dataLayers.locality
     var hiddenCountryClasses by remember { mutableStateOf(emptySet<Int>()) }
@@ -656,8 +651,6 @@ fun MapScreen(
         }
         dataLayers = new
     }
-    // The explorer in the side panel picks through this too.
-    androidx.compose.runtime.SideEffect { DataView.pick = ::pickDataLayers }
     // The data view's effects, in a function of their own (see MapTop).
     @Composable
     fun DataViewEffects() {
@@ -699,11 +692,9 @@ fun MapScreen(
                 dataLayers = layers
                 dataSelected = DataViewLink.pendingSelected
                 DataViewLink.pendingSelected = null
-                explorerOpen = false
-                dataView = true
             }
         }
-        // Left (here or in the side panel): nothing stays tapped.
+        // All taken off: nothing stays tapped.
         LaunchedEffect(dataView) { if (!dataView) dataSelected = null }
         // The data view as it is now, for the web app's address.
         LaunchedEffect(dataView, dataLayers, dataSelected) {
@@ -773,7 +764,7 @@ fun MapScreen(
     // Back closes what's open over the map, the top one first (search, the 3D view, sheets and
     // dialogs close themselves); with nothing open it leaves the app. Not while navigating.
     val somethingOpen = pin != null || selectedPlace != null || selectedTrack != null || selectedParty != null || showMe ||
-        dataSelected != null || dataView || explorerOpen || tools.active || (planner.active && !nav.active) || replay != null
+        dataSelected != null || tools.active || (planner.active && !nav.active) || replay != null
     PlatformBackHandler(enabled = somethingOpen) {
         when {
             replay != null -> PartyReplay.close()
@@ -782,9 +773,7 @@ fun MapScreen(
             selectedTrack != null -> selectedTrack = null
             selectedParty != null -> selectedParty = null
             showMe -> showMe = false
-            explorerOpen -> explorerOpen = false
             dataSelected != null -> dataSelected = null
-            dataView -> dataView = false
             tools.active -> ToolsSession.close()
             planner.active -> PlannerSession.close()
         }
@@ -872,8 +861,8 @@ fun MapScreen(
                 }
                 // Watersheds on: the basin card of the one tapped, from its own stream.
                 dataView && stats != null && dataLayers.watersheds && live.watershedTap(point)?.also { dataSelected = it } != null -> true
-                // The weather map on: the forecast where it was tapped.
-                dataView && stats != null && dataLayers.weatherMaps -> {
+                // The weather on (its map or its points): the forecast where it was tapped.
+                dataView && stats != null && (dataLayers.weatherMaps || dataLayers.weather != null) -> {
                     val r = { v: Double -> kotlin.math.round(v * 1e4) / 1e4 }
                     dataSelected = app.maparound.stats.Weather.TAP + "${r(point.lat)},${r(point.lon)}"
                     true
@@ -1050,14 +1039,22 @@ fun MapScreen(
     var toolsFolded by rememberSaveable { mutableStateOf(false) }
     var plannerFolded by rememberSaveable { mutableStateOf(false) }
     var replayFolded by rememberSaveable { mutableStateOf(false) }
-    // Each drawer opens unfolded (see MapTop).
+    var dataFolded by rememberSaveable { mutableStateOf(false) }
+    // Each drawer opens unfolded (see MapTop); the data's again with each thing tapped.
     @Composable
     fun ResetFolds() {
         LaunchedEffect(tools.active) { if (tools.active) toolsFolded = false }
         LaunchedEffect(planner.active) { if (planner.active) plannerFolded = false }
         LaunchedEffect(replay?.memberId) { if (replay != null) replayFolded = false }
+        LaunchedEffect(dataView) { if (dataView) dataFolded = false }
+        LaunchedEffect(dataSelected) { if (dataSelected != null) dataFolded = false }
     }
     ResetFolds()
+    // On a phone the data's legend and cards are in a drawer, as the tools are: one drawer at a time.
+    val bigScreen = LocalBigScreen.current
+    val dataDrawer = !bigScreen && dataView && stats != null && pin == null && !nav.active && replay == null && !planner.active && !tools.active
+    // A drawer over a phone's map: the zoom, record and 3D buttons give way to it.
+    val drawerUp = !bigScreen && !nav.active && (dataDrawer || tools.active || planner.active || replay != null)
     var scene3d by remember { mutableStateOf<app.maparound.three.Camera3D?>(null) }
     var scene3dControl by remember { mutableStateOf<Scene3DControl?>(null) }
     var searching by remember { mutableStateOf(false) }
@@ -1077,11 +1074,8 @@ fun MapScreen(
         onSwitch3d: () -> Unit,
         bottomLimit: Float?,
     ) {
-        Column(
-            modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.End,
-        ) {
+        // Only those that fit above the buttons at the bottom (a drawer up on a phone): no overlap.
+        FitColumn(modifier.padding(12.dp), bottomLimit) {
             if (openFull != null) {
                 Tip(T.map.openMapInMapAround) { SmallFloatingActionButton(onClick = openFull) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = T.map.openMapInMapAround)
@@ -1149,7 +1143,7 @@ fun MapScreen(
                 in3d -> T.map.close3d
                 else -> T.map.view3dHere
             }
-            Tip(what) {
+            if (in3d || !drawerUp) Tip(what) {
                 SmallFloatingActionButton(
                     onClick = if (navigating) ({ prefs.setNavigation3d(!navigation3d) }) else onSwitch3d,
                     containerColor = if (lit) MaterialTheme.colorScheme.primary else FloatingActionButtonDefaults.containerColor,
@@ -1159,8 +1153,140 @@ fun MapScreen(
                     Text(if (lit) "2D" else "3D", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
             }
-            // + and −.
-            zoom?.let { ZoomButtons(it, Modifier.padding(top = 4.dp), bottomLimit = bottomLimit) }
+            // + and − (not beside a drawer on a phone).
+            zoom?.takeIf { in3d || !drawerUp }?.let { ZoomButtons(it, Modifier.padding(top = 4.dp), bottomLimit = bottomLimit) }
+        }
+    }
+
+    /**
+     * The data's card: a tapped basin, country, locality, zone, region, place's weather, photo,
+     * bus or camera; else the legend of what colours the map.
+     */
+    @Composable
+    fun DataCards() {
+        val stats = stats ?: return
+        // A tapped country or locality, else what colours the map.
+        val key = dataSelected
+        val country = key?.takeIf { it.startsWith(StatsLayers.TAP_COUNTRY) }?.let { statsCountries?.get(it.removePrefix(StatsLayers.TAP_COUNTRY)) }
+        val locality = key?.takeIf { it.startsWith(StatsLayers.TAP_LOCALITY) }
+            ?.let { k -> statsLocalities?.firstOrNull { it.code.toString() == k.removePrefix(StatsLayers.TAP_LOCALITY) } }
+        val zone = key?.takeIf { it.startsWith(TimeZones.TAP_ZONE) }?.removePrefix(TimeZones.TAP_ZONE)
+        val build = key?.takeIf { it.startsWith(app.maparound.stats.MapBuilds.TAP) }?.removePrefix(app.maparound.stats.MapBuilds.TAP)
+        val weatherAt = key?.takeIf { it.startsWith(app.maparound.stats.Weather.TAP) }?.let(app.maparound.stats.Weather::placeOf)
+        val photo = key?.takeIf { it.startsWith(app.maparound.stats.StreetPhotos.TAP) }?.removePrefix(app.maparound.stats.StreetPhotos.TAP)
+        val bus = key?.takeIf { it.startsWith(app.maparound.stats.Buses.TAP) }?.removePrefix(app.maparound.stats.Buses.TAP)?.toLongOrNull()
+            ?.let { ride -> live.buses.firstOrNull { it.rideId == ride } }
+        val camera = key?.takeIf { it.startsWith(app.maparound.stats.Cameras.TAP) }?.removePrefix(app.maparound.stats.Cameras.TAP)
+            ?.let { id -> live.cameras.firstOrNull { it.id == id } }
+        // Israel's localities' legend zoomed in, when they're on; else the countries'.
+        val showLocalities = dataZoom >= LOCALITIES_ZOOM && dataLayers.locality != null
+        when {
+            basin != null -> BasinCard(basin, onPin = { p, label -> pin = p; pinLabel = label; dataSelected = null }, onClose = { dataSelected = null })
+            camera != null -> CameraCard(camera, onClose = { dataSelected = null })
+            weatherAt != null -> WeatherCard(weatherAt.first, weatherAt.second, stats, onClose = { dataSelected = null })
+            photo != null -> PhotoCard(photo, stats, onClose = { dataSelected = null })
+            bus != null -> BusCard(bus, live.routes[bus.lineRef], stats, onClose = { dataSelected = null })
+            zone != null -> ZoneCard(zone, stats::zoneOffset, onClose = { dataSelected = null })
+            build != null && statsBuilds != null -> MapBuildCard(statsBuilds, build, onClose = { dataSelected = null })
+            country != null -> CountryCard(country, statsFigures, stats.flagUrl(country), onClose = { dataSelected = null })
+            locality != null -> LocalityCard(
+                locality,
+                onPin = {
+                    pin = GeoPoint(locality.lat, locality.lon)
+                    pinLabel = if (app.maparound.i18n.I18n.language == app.maparound.i18n.Language.HE) locality.nameHe else locality.nameEn
+                    dataSelected = null
+                },
+                onClose = { dataSelected = null },
+            )
+            else -> DataViewPanel(
+                showLocalities = showLocalities,
+                layers = dataLayers,
+                hidden = when {
+                    // The map builds' legend at every zoom; the time zones' (their classes kept alike).
+                    dataLayers.mapBuilds -> hiddenZoneClasses
+                    showLocalities -> hiddenLocalityClasses
+                    dataLayers.timeZones -> hiddenZoneClasses
+                    else -> hiddenCountryClasses
+                },
+                onToggleClass = { c ->
+                    when {
+                        dataLayers.mapBuilds -> hiddenZoneClasses = hiddenZoneClasses.toggled(c)
+                        showLocalities -> hiddenLocalityClasses = hiddenLocalityClasses.toggled(c)
+                        dataLayers.timeZones -> hiddenZoneClasses = hiddenZoneClasses.toggled(c)
+                        else -> hiddenCountryClasses = hiddenCountryClasses.toggled(c)
+                    }
+                },
+                hiddenWeather = live.hiddenWeather,
+                onToggleWeather = { c -> live.hiddenWeather = live.hiddenWeather.toggled(c) },
+                weatherTime = { WeatherTimeRow(live, stats) },
+                hiddenCameras = live.hiddenCameras,
+                onToggleCameras = { c -> live.hiddenCameras = live.hiddenCameras.toggled(c) },
+                notes = liveNotes(live, dataLayers, dataZoom, stats) + listOfNotNull(
+                    statsBuilds?.takeIf { dataLayers.mapBuilds }?.let { b ->
+                        T.stats.buildsSummary(b.built, b.total, b.latest?.let { Fmt.dayMonth(it) }) + " · " + T.stats.tapARegion
+                    },
+                ),
+                status = statsStatus,
+                onGoTo = {
+                    if (showLocalities) controller.moveTo(MapPos(30.0, 20.0, 2))
+                    else controller.animateTo(31.6, 35.0, minZoom = 7)
+                },
+                onExplore = {
+                    layersTab = LAYERS_TAB_DATA
+                    showLayers = true
+                },
+                onClose = { dataLayers = DataLayers(); dataSelected = null },
+            )
+        }
+    }
+
+    /**
+     * The data's drawer folded, in a line: what's tapped, by its name and what it is or has (a
+     * basin's area, a bus's operator), or the name of what the legend is about.
+     */
+    fun dataSummary(): Pair<String, String?> {
+        val key = dataSelected
+        val s = T.stats
+        val l = T.live
+        val he = I18n.language == app.maparound.i18n.Language.HE
+        fun after(prefix: String) = key?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)
+        basin?.let { return s.basinTitle to basinSummary(it) }
+        after(app.maparound.stats.Cameras.TAP)?.let { id -> live.cameras.firstOrNull { it.id == id } }
+            ?.let { return l.cameraKinds[it.kind.ordinal] to it.name }
+        key?.takeIf { it.startsWith(app.maparound.stats.Weather.TAP) }?.let(app.maparound.stats.Weather::placeOf)
+            ?.let { return l.weatherHere to app.maparound.i18n.ltr(Fmt.point(it.first, it.second)) }
+        if (after(app.maparound.stats.StreetPhotos.TAP) != null) return l.streetPhotos to null
+        after(app.maparound.stats.Buses.TAP)?.toLongOrNull()?.let { ride -> live.buses.firstOrNull { it.rideId == ride } }?.let { bus ->
+            val route = live.routes[bus.lineRef]
+            return (if (route != null && route.number.isNotBlank()) l.line(route.number) else l.buses) to route?.operator
+        }
+        after(TimeZones.TAP_ZONE)?.let { z -> return (TimeZones.place(z)?.first ?: s.atSea) to app.maparound.i18n.ltr(z) }
+        after(app.maparound.stats.MapBuilds.TAP)?.let { path -> statsBuilds?.region(path)?.let { return it.label to null } }
+        after(StatsLayers.TAP_COUNTRY)?.let { iso -> statsCountries?.get(iso)?.let { return it.name(he) to null } }
+        after(StatsLayers.TAP_LOCALITY)?.let { code ->
+            statsLocalities?.firstOrNull { it.code.toString() == code }?.let { return (if (he) it.nameHe else it.nameEn.ifBlank { it.nameHe }) to null }
+        }
+        return dataLegendTitle(dataLayers, dataZoom >= LOCALITIES_ZOOM && dataLayers.locality != null).second to null
+    }
+
+    /** The data's drawer folded: [dataSummary], the Data layers button (the legend's), and ✕. */
+    @Composable
+    fun RowScope.DataSummary() {
+        val (title, detail) = dataSummary()
+        Text(
+            title, Modifier.widthIn(max = 220.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(detail.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A card: ✕ closes it; the legend: its Data layers, and ✕ takes them all off.
+        val card = dataSelected != null
+        if (!card) Tip(T.stats.layers) {
+            IconButton(onClick = { layersTab = LAYERS_TAB_DATA; showLayers = true }) { Icon(Icons.Filled.Layers, contentDescription = T.stats.layers) }
+        }
+        val close = if (card) T.common.close else T.stats.takeDataOff
+        Tip(close) {
+            IconButton(onClick = { if (card) dataSelected = null else dataLayers = DataLayers() }) { Icon(Icons.Filled.Close, contentDescription = close) }
         }
     }
 
@@ -1275,78 +1401,8 @@ fun MapScreen(
                     },
                 )
             }
-            if (dataView && stats != null && pin == null && !(explorerOpen && narrowScreen && !sidePanels)) {
-                // A tapped country or locality, else what colours the map.
-                val key = dataSelected
-                val country = key?.takeIf { it.startsWith(StatsLayers.TAP_COUNTRY) }?.let { statsCountries?.get(it.removePrefix(StatsLayers.TAP_COUNTRY)) }
-                val locality = key?.takeIf { it.startsWith(StatsLayers.TAP_LOCALITY) }
-                    ?.let { k -> statsLocalities?.firstOrNull { it.code.toString() == k.removePrefix(StatsLayers.TAP_LOCALITY) } }
-                val zone = key?.takeIf { it.startsWith(TimeZones.TAP_ZONE) }?.removePrefix(TimeZones.TAP_ZONE)
-                val build = key?.takeIf { it.startsWith(app.maparound.stats.MapBuilds.TAP) }?.removePrefix(app.maparound.stats.MapBuilds.TAP)
-                val weatherAt = key?.takeIf { it.startsWith(app.maparound.stats.Weather.TAP) }?.let(app.maparound.stats.Weather::placeOf)
-                val photo = key?.takeIf { it.startsWith(app.maparound.stats.StreetPhotos.TAP) }?.removePrefix(app.maparound.stats.StreetPhotos.TAP)
-                val bus = key?.takeIf { it.startsWith(app.maparound.stats.Buses.TAP) }?.removePrefix(app.maparound.stats.Buses.TAP)?.toLongOrNull()
-                    ?.let { ride -> live.buses.firstOrNull { it.rideId == ride } }
-                val camera = key?.takeIf { it.startsWith(app.maparound.stats.Cameras.TAP) }?.removePrefix(app.maparound.stats.Cameras.TAP)
-                    ?.let { id -> live.cameras.firstOrNull { it.id == id } }
-                // Israel's localities' legend zoomed in, when they're on; else the countries'.
-                val showLocalities = dataZoom >= LOCALITIES_ZOOM && dataLayers.locality != null
-                when {
-                    basin != null -> BasinCard(basin, onPin = { p, label -> pin = p; pinLabel = label; dataSelected = null }, onClose = { dataSelected = null })
-                    camera != null -> CameraCard(camera, onClose = { dataSelected = null })
-                    weatherAt != null -> WeatherCard(weatherAt.first, weatherAt.second, stats, onClose = { dataSelected = null })
-                    photo != null -> PhotoCard(photo, stats, onClose = { dataSelected = null })
-                    bus != null -> BusCard(bus, live.routes[bus.lineRef], stats, onClose = { dataSelected = null })
-                    zone != null -> ZoneCard(zone, stats::zoneOffset, onClose = { dataSelected = null })
-                    build != null && statsBuilds != null -> MapBuildCard(statsBuilds, build, onClose = { dataSelected = null })
-                    country != null -> CountryCard(country, statsFigures, stats.flagUrl(country), onClose = { dataSelected = null })
-                    locality != null -> LocalityCard(
-                        locality,
-                        onPin = {
-                            pin = GeoPoint(locality.lat, locality.lon)
-                            pinLabel = if (app.maparound.i18n.I18n.language == app.maparound.i18n.Language.HE) locality.nameHe else locality.nameEn
-                            dataSelected = null
-                        },
-                        onClose = { dataSelected = null },
-                    )
-                    else -> DataViewPanel(
-                        showLocalities = showLocalities,
-                        layers = dataLayers,
-                        hidden = when {
-                            // The map builds' legend at every zoom; the time zones' (their classes kept alike).
-                            dataLayers.mapBuilds -> hiddenZoneClasses
-                            showLocalities -> hiddenLocalityClasses
-                            dataLayers.timeZones -> hiddenZoneClasses
-                            else -> hiddenCountryClasses
-                        },
-                        onToggleClass = { c ->
-                            when {
-                                dataLayers.mapBuilds -> hiddenZoneClasses = hiddenZoneClasses.toggled(c)
-                                showLocalities -> hiddenLocalityClasses = hiddenLocalityClasses.toggled(c)
-                                dataLayers.timeZones -> hiddenZoneClasses = hiddenZoneClasses.toggled(c)
-                                else -> hiddenCountryClasses = hiddenCountryClasses.toggled(c)
-                            }
-                        },
-                        hiddenWeather = live.hiddenWeather,
-                        onToggleWeather = { c -> live.hiddenWeather = live.hiddenWeather.toggled(c) },
-                        weatherTime = { WeatherTimeRow(live, stats) },
-                        hiddenCameras = live.hiddenCameras,
-                        onToggleCameras = { c -> live.hiddenCameras = live.hiddenCameras.toggled(c) },
-                        notes = liveNotes(live, dataLayers, dataZoom, stats) + listOfNotNull(
-                            statsBuilds?.takeIf { dataLayers.mapBuilds }?.let { b ->
-                                T.stats.buildsSummary(b.built, b.total, b.latest?.let { Fmt.dayMonth(it) }) + " · " + T.stats.tapARegion
-                            },
-                        ),
-                        status = statsStatus,
-                        onGoTo = {
-                            if (showLocalities) controller.moveTo(MapPos(30.0, 20.0, 2))
-                            else controller.animateTo(31.6, 35.0, minZoom = 7)
-                        },
-                        onExplore = { explorerOpen = true },
-                        onClose = { dataView = false; dataSelected = null; explorerOpen = false },
-                    )
-                }
-            }
+            // The data's legend and cards (on a phone, in their drawer: MapPanels).
+            if (bigScreen && dataView && stats != null && pin == null) DataCards()
     }
 
     // What's over the map, and the sheets over the screen, in functions of their own as Cards is:
@@ -1358,7 +1414,7 @@ fun MapScreen(
 
         if (onOpenOffline != null && showingOffline && localMaps.isEmpty() && streamed.isEmpty() && !planner.active && !tools.active && !nav.active) {
             ElevatedCard(
-                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH).topCardForDataTab(),
+                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(T.map.noOfflineMapsYet, style = MaterialTheme.typography.titleMedium)
@@ -1382,7 +1438,7 @@ fun MapScreen(
         } else if (onOpenOffline != null && offer != null && !planner.active && !tools.active && !nav.active) {
             // Looking where no installed map reaches: the one made for it.
             ElevatedCard(
-                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH).topCardForDataTab(),
+                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH),
             ) {
                 Row(Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -1468,18 +1524,14 @@ fun MapScreen(
         }
     }
 
-    /** The cards and buttons along the bottom, the panels, the data explorer's drawer. */
+    /** The cards and buttons along the bottom, and the panels. */
     @Composable
     fun BoxScope.MapPanels() {
-        // Where the cards begin (on the screen): the explorer's tab stays above them.
-        var cardsTop by remember { mutableStateOf<Float?>(null) }
-        // Beside the explorer's drawer on a wide screen.
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = if (explorerBeside) explorerWidth else 0.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         // The cards: as wide as the screen on a phone, no wider than CARD_MAX_WIDTH on a big one.
         Column(
-            Modifier.weight(1f).padding(start = 8.dp, bottom = 8.dp).wrapContentWidth(Alignment.Start).widthIn(max = CARD_MAX_WIDTH)
-                .onGloballyPositioned { cardsTop = it.positionInRoot().y },
+            Modifier.weight(1f).padding(start = 8.dp, bottom = 8.dp).wrapContentWidth(Alignment.Start).widthIn(max = CARD_MAX_WIDTH),
         ) {
             Cards()
             Spacer(Modifier.padding(top = 6.dp))
@@ -1508,7 +1560,7 @@ fun MapScreen(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (!recorder.recording && !embedded) {
+            if (!recorder.recording && !embedded && !drawerUp) {
                 Tip(T.map.recordTrack) { SmallFloatingActionButton(onClick = startRecording) {
                     Icon(Icons.Filled.FiberManualRecord, contentDescription = T.map.recordTrack, tint = Color(0xFFD50000))
                 } }
@@ -1586,25 +1638,14 @@ fun MapScreen(
                 onFold = { toolsFolded = it },
             )
         }
+        // A phone: the data's legend or card in a drawer, as the tools are.
+        if (dataDrawer) MapDrawer(dataFolded, { dataFolded = it }, summary = { DataSummary() }) {
+            CompositionLocalProvider(LocalInDataDrawer provides true) {
+                DataCards()
+                Spacer(Modifier.height(4.dp))
+            }
         }
-        // On a phone; on a big screen the explorer is in the side panel (Root).
-        if (stats != null && !sidePanels) DataExplorerDrawer(
-            open = dataView && explorerOpen,
-            narrow = narrowScreen,
-            width = explorerWidth,
-            layers = dataLayers,
-            offers = dataOffers(stats),
-            onLayers = { pickDataLayers(it) },
-            onClose = { explorerOpen = false },
-            onLeave = {
-                dataView = false
-                dataSelected = null
-                explorerOpen = false
-            },
-            inView = dataView,
-            onOpen = { explorerOpen = true },
-            tabAbove = cardsTop,
-        )
+        }
     }
 
     /** The sheets and dialogs over the whole screen. */
@@ -1747,13 +1788,9 @@ fun MapScreen(
                     showLayers = false
                     showLegend = true
                 },
-                dataView = if (stats != null) dataView else null,
-                onDataView = {
-                    dataView = it
-                    explorerOpen = it
-                    dataSelected = null
-                    showLayers = false
-                },
+                dataOffers = stats?.let(::dataOffers),
+                dataLayers = dataLayers,
+                onDataLayers = { pickDataLayers(it) },
                 onDismiss = { showLayers = false },
             )
         }
@@ -1796,15 +1833,48 @@ fun MapScreen(
     /** The whole screen: the map, what's over it, the sheets (one call from MapScreen, not three). */
     @Composable
     fun Screen() {
-        val density = LocalDensity.current
-        Box(Modifier.fillMaxSize().onSizeChanged { mapWidth = with(density) { it.width.toDp() } }) {
+        Box(Modifier.fillMaxSize()) {
             mapView(controller, Modifier.fillMaxSize())
+            // The weather map's wind on the phones (DataWindUi.kt).
+            WindOverlay(controller, live.wind, dataLayers.weatherMap)
             MapTop()
             MapPanels()
         }
         Sheets()
     }
     Screen()
+}
+
+/**
+ * The map's button column: its buttons at its end, 8 dp apart, as many as fit above [bottomLimit]
+ * (px in the root's coordinates: where the buttons at the bottom begin); those below are left out,
+ * not drawn and not tapped, instead of going under them.
+ */
+@Composable
+private fun FitColumn(modifier: Modifier, bottomLimit: Float?, content: @Composable () -> Unit) {
+    var topPx by remember { mutableStateOf(0f) }
+    androidx.compose.ui.layout.Layout(content, modifier.onGloballyPositioned { topPx = it.positionInRoot().y }) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val gap = 8.dp.roundToPx()
+        val room = bottomLimit?.let { it - topPx } ?: Float.POSITIVE_INFINITY
+        val shown = mutableListOf<androidx.compose.ui.layout.Placeable>()
+        var height = 0
+        for (p in placeables) {
+            if (p.height == 0) continue
+            val next = (if (shown.isEmpty()) 0 else height + gap) + p.height
+            if (next > room) break
+            shown += p
+            height = next
+        }
+        val width = shown.maxOfOrNull { it.width } ?: 0
+        layout(width, height) {
+            var y = 0
+            for (p in shown) {
+                p.placeRelative(width - p.width, y)
+                y += p.height + gap
+            }
+        }
+    }
 }
 
 /** Saved places as map markers. */
@@ -2057,9 +2127,10 @@ private fun LayersSheet(
     onAddCustom: (OnlineSource) -> Unit,
     onRemoveCustom: (String) -> Unit,
     onLegend: () -> Unit,
-    /** The data view: on, off, or null where the app has none. */
-    dataView: Boolean?,
-    onDataView: (Boolean) -> Unit,
+    /** The data layers there are (null where the app has none: no Data tab), what's on, and a pick. */
+    dataOffers: DataOffers?,
+    dataLayers: DataLayers,
+    onDataLayers: (DataLayers) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val prefs = LocalPrefs.current
@@ -2097,20 +2168,23 @@ private fun LayersSheet(
             { onMessage(it.message ?: T.map.couldntReadList) },
         )
     }
-    // Kept while the app runs: the sheet opens on the tab last looked at.
-    var tab by rememberSaveable { mutableStateOf(LAYERS_TAB_MAP) }
+    // Kept while the app runs: the sheet opens on the tab last looked at (or the Data tab, from the data's legend).
+    val (dataCount, dataOn) = dataOffers?.let { dataLayerCount(dataLayers, it) } ?: (0 to 0)
+    val tab = layersTab.takeIf { it != LAYERS_TAB_DATA || dataCount > 0 } ?: LAYERS_TAB_MAP
     val partyOn by prefs.partyOnMap.collectAsState()
     val grid by prefs.showGrid.collectAsState()
     val terrainShown = selectedId == TileSources.OFFLINE_ID
     ModalBottomSheet(onDismissRequest = onDismiss) {
         // The map under everything, its terrain, and what goes over it; each tab with how many of its layers are on.
         PrimaryTabRow(selectedTabIndex = tab) {
-            LayersTab(tab == LAYERS_TAB_MAP, T.map.baseMap, 0) { tab = LAYERS_TAB_MAP }
-            LayersTab(tab == LAYERS_TAB_TERRAIN, T.map.terrain, if (terrainShown) listOf(contours, hillshade).count { it } else 0) { tab = LAYERS_TAB_TERRAIN }
+            LayersTab(tab == LAYERS_TAB_MAP, T.map.baseMap, 0) { layersTab = LAYERS_TAB_MAP }
+            LayersTab(tab == LAYERS_TAB_TERRAIN, T.map.terrain, if (terrainShown) listOf(contours, hillshade).count { it } else 0) { layersTab = LAYERS_TAB_TERRAIN }
             LayersTab(
                 tab == LAYERS_TAB_OVERLAYS, T.map.overlays,
-                listOf(partyOn && inParty, trails, places, grid, dataView == true).count { it },
-            ) { tab = LAYERS_TAB_OVERLAYS }
+                listOf(partyOn && inParty, trails, places, grid).count { it },
+            ) { layersTab = LAYERS_TAB_OVERLAYS }
+            // What the data layers can show (the web app all of them; the phones some): picked like the rest.
+            if (dataCount > 0) LayersTab(tab == LAYERS_TAB_DATA, T.stats.dataTab, dataOn) { layersTab = LAYERS_TAB_DATA }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
             if (tab == LAYERS_TAB_TERRAIN) {
@@ -2136,6 +2210,7 @@ private fun LayersSheet(
                     }
                 }
             }
+            if (tab == LAYERS_TAB_DATA && dataOffers != null) DataLayersTab(dataLayers, dataOffers, onDataLayers)
             if (tab == LAYERS_TAB_OVERLAYS) {
                 LayerSwitch(
                     Icons.Filled.Groups, Color(0xFF1E88E5), T.map.partyLayer,
@@ -2154,9 +2229,6 @@ private fun LayersSheet(
                 // The coordinate grid, in the format chosen for coordinates; its spacing follows the zoom.
                 val gridIn by prefs.coordFormat.collectAsState()
                 LayerSwitch(Icons.Filled.GridOn, Color(0xFF546E7A), T.map.coordinateGrid, T.map.coordinateGridHint(gridIn.label), checked = grid) { prefs.setShowGrid(it) }
-                if (dataView != null) {
-                    LayerSwitch(Icons.Filled.Layers, Color(0xFF00897B), T.stats.dataView, T.stats.dataViewSubtitle, checked = dataView, onChange = onDataView)
-                }
                 // The map on a monitor, TV or wireless display: only while one is connected.
                 LocalSecondScreen.current?.let { second ->
                     val screenName by second.display.collectAsState()
@@ -2322,6 +2394,10 @@ private fun LayersSheet(
 private const val LAYERS_TAB_MAP = 0
 private const val LAYERS_TAB_TERRAIN = 1
 private const val LAYERS_TAB_OVERLAYS = 2
+private const val LAYERS_TAB_DATA = 3
+
+/** The layers sheet's tab looked at last: it opens there again (kept while the app runs). */
+private var layersTab by mutableStateOf(LAYERS_TAB_MAP)
 
 /** A tab of the layers sheet: its name, and how many of its layers are on (none: no badge). */
 @Composable
@@ -2723,11 +2799,8 @@ private val WORLD_START = MapPos(30.0, 10.0, 3)
 private const val FIRST_FIX_WAIT_MS = 20_000L
 private const val FIRST_FIX_ZOOM = 12
 
-/** The data view shows Israel's localities from this zoom (the app's: MapLibre's 6), the countries below it. */
+/** The data layers show Israel's localities from this zoom (the app's: MapLibre's 6), the countries below it. */
 private const val LOCALITIES_ZOOM = 7.0
-
-/** Narrower than this, the explorer's drawer goes over the map (a phone); else beside it. */
-private val NARROW_SCREEN = 600.dp
 
 /** How often the time zones' offsets are worked out again. */
 private const val ZONES_REFRESH_MS = 15 * 60_000L

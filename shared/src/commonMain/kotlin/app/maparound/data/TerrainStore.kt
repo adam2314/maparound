@@ -97,7 +97,13 @@ class TerrainStore(
     }
 
     override fun missingCells(bounds: GeoBounds): List<Pair<Int, Int>> =
-        cellsFor(bounds).filterNot { (lat, lon) -> fileSystem.exists(dir / (DemIndex.nameFor(lat, lon) + ".hgt")) }
+        cellsFor(bounds).filterNot { (lat, lon) -> fileSystem.exists(tile(lat, lon)) }
+
+    /** The cells of [bounds] without 1″ heights: missing, or kept at 3″ (a file of under 3 MB). */
+    fun missingFine(bounds: GeoBounds): List<Pair<Int, Int>> =
+        cellsFor(bounds).filter { (lat, lon) -> (fileSystem.metadataOrNull(tile(lat, lon))?.size ?: 0L) < FINE_MIN_BYTES }
+
+    private fun tile(lat: Int, lon: Int): Path = dir / (DemIndex.nameFor(lat, lon) + ".hgt")
 
     override val autoHighDetail: Boolean get() = prefs.terrainHighDetail
 
@@ -105,9 +111,17 @@ class TerrainStore(
         cells * if (highDetail) BYTES_1_ARCSEC else BYTES_3_ARCSEC
 
     /** Starts downloading the missing tiles for [bounds]. Returns an error message, or null. */
-    override fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean): String? {
+    override fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean): String? =
+        start(label, missingCells(bounds), highDetail, remember)
+
+    /**
+     * Starts downloading [bounds]' tiles at 1″: those missing, and those kept at 3″, which the
+     * 1″ ones replace (drainage basins). Returns an error message, or null.
+     */
+    fun downloadFine(label: String, bounds: GeoBounds): String? = start(label, missingFine(bounds), highDetail = true, remember = false)
+
+    private fun start(label: String, cells: List<Pair<Int, Int>>, highDetail: Boolean, remember: Boolean): String? {
         if (job?.isActive == true) return T.offline.terrainAlreadyRunning
-        val cells = missingCells(bounds)
         if (cells.isEmpty()) return T.offline.terrainAlreadyInstalled(label)
         val needed = estimateBytes(cells.size, highDetail)
         if (needed > MAX_DOWNLOAD_BYTES) {
@@ -118,10 +132,11 @@ class TerrainStore(
         if (prefs.wifiOnly.value && isMetered()) return T.offline.wifiOnlyOnMobileData
 
         if (remember) prefs.terrainHighDetail = highDetail
-        job = scope.launch {
+        // Under way from now, before the job runs: whoever waits for it (a drainage basin) sees it.
+        _state.update { it.copy(progress = DownloadProgress(label, 0, cells.size, 0)) }
+        val started = scope.launch {
             val done = atomic(0)
             val failed = atomic(0)
-            _state.update { it.copy(progress = DownloadProgress(label, 0, cells.size, 0)) }
             val masks = runCatching { coast() }.getOrNull()
             try {
                 val limit = Semaphore(PARALLEL)
@@ -150,6 +165,9 @@ class TerrainStore(
                 refresh()
             }
         }
+        // Cancelled before it ran: no longer under way.
+        started.invokeOnCompletion { if (it != null) _state.update { s -> if (job === started) s.copy(progress = null) else s } }
+        job = started
         return null
     }
 
@@ -205,5 +223,8 @@ class TerrainStore(
         const val BYTES_1_ARCSEC = 3601L * 3601 * 2
         const val BYTES_3_ARCSEC = 1201L * 1201 * 2
         private const val MAX_DOWNLOAD_BYTES = 4L shl 30
+
+        /** A 1″ file is about 25 MB, a 3″ one 2.9 MB (as [DemIndex] tells them apart). */
+        private const val FINE_MIN_BYTES = 3_000_000L
     }
 }

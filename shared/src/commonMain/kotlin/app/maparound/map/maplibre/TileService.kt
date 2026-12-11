@@ -12,7 +12,10 @@ import kotlin.concurrent.Volatile
  * Android: an interceptor in MapLibre's HTTP client): `/osm/<version>/<z>/<x>/<y>.pbf` vector
  * tiles from the installed mapsforge maps (and the built-in [world] where they have nothing), and
  * from the elevation files in [demDir] `/contours/…/<z>/<x>/<y>.pbf` and `/dem/…/<z>/<x>/<y>.png`
- * (Terrarium) for hill shading; label fonts from [fontsDir] as `/fonts/<font>/<range>.pbf`.
+ * (Terrarium) for hill shading; label fonts from [fontsDir] as `/fonts/<font>/<range>.pbf`; and
+ * for the line of sight, what stands along a line, `/surface/<lat>,<lon>/<lat>,<lon>`
+ * ([app.maparound.tools.SurfaceAlong]); the phones' weather map, `/weather/<key>/<z>/<x>/<y>.png`
+ * ([weather]).
  *
  * [respond] runs on the server's own queue, one request at a time; [setMaps] and
  * [refreshTerrain] off the main thread.
@@ -52,6 +55,10 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
     /** The viewshed image the platform serves under `viewshed/<key>.png`, and where it lies. */
     @Volatile
     var viewshed: app.maparound.tools.Viewshed? = null
+
+    /** The weather map's field the phones draw ([app.maparound.stats.WeatherField]), served under `weather/<its key>/…`. */
+    @Volatile
+    var weather: app.maparound.stats.WeatherField? = null
 
     @Volatile
     private var tiles: MapTiles = MapTiles(emptyList())
@@ -132,6 +139,12 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
         extra?.invoke(parts)?.let { return it }
         if (parts.size == 3 && parts[0] == "fonts") return glyphs(urlDecode(parts[1]), parts[2])
         if (parts.size == 2 && parts[0] == "viewshed") return viewshedImage(parts[1])
+        if (parts.size == 3 && parts[0] == "surface") {
+            // What stands along a line, for the line of sight (SurfaceAlong.path).
+            val (a, b) = app.maparound.tools.SurfaceAlong.parse(parts[1], parts[2]) ?: return null
+            val m = tiles
+            return Response(m.surface(a, b).encode(), "application/octet-stream", temporary = !m.complete)
+        }
         if (parts.size != 5) return null
         val z = parts[2].toIntOrNull() ?: return null
         val x = parts[3].toIntOrNull() ?: return null
@@ -144,6 +157,8 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
             }
             "contours" -> terrain?.let { Response(it.contours(z, x, y), PBF) }
             "dem" -> terrain?.terrarium(z, x, y)?.let { Response(it, "image/png") }
+            // Only the field shown now: an older one's tiles get nothing.
+            "weather" -> weather?.takeIf { it.key == parts[1] }?.let { Response(it.tile(z, x, y), "image/png") }
             else -> null
         }
     }

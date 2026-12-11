@@ -107,7 +107,7 @@ fun WeatherCard(lat: Double, lon: Double, stats: StatsData, onClose: () -> Unit)
         failed = forecast == null
     }
     val f = forecast
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp)) {
             CardTitle(
                 l.weatherHere,

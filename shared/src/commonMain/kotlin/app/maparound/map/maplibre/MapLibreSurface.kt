@@ -362,6 +362,22 @@ class MapLibreSurface(
         native.setWeatherMap(spec)
     }
 
+    /** The web's map draws the weather maps itself (weather.js): the web app sets this. */
+    override var drawsWeatherMaps: Boolean = false
+
+    /** The field as tiles from the platform's tile server, which takes a new style. */
+    override fun setWeatherField(field: app.maparound.stats.WeatherField?) {
+        if (field?.key == tiles.weather?.key) return
+        tiles.weather = field
+        rebuild()
+    }
+
+    override fun viewFrame(): app.maparound.map.ViewFrame? {
+        val b = native.visibleBounds()?.takeIf { it.size == 4 } ?: return null
+        val c = native.camera()
+        return app.maparound.map.ViewFrame(b[0], b[1], b[2], b[3], c.zoom, c.bearing)
+    }
+
     override fun setPlaces(places: List<PlaceMarker>) {
         native.setGeoJson(MapStyle.PLACES, GeoJson.collection(places.map { p ->
             GeoJson.point(p.lat, p.lon, mapOf("icon" to MarkerIcons.place(p.color, p.emoji, p.label), "tap" to "$TAP_PLACE${p.id}"))

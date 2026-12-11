@@ -1,5 +1,9 @@
 package app.maparound
 
+import app.maparound.stats.DataKind
+import app.maparound.stats.StatsData
+import app.maparound.stats.StoreBasinTerrain
+import app.maparound.stats.systemZoneOffset
 import app.maparound.map.MapRegions
 import app.maparound.sources.Sources
 import app.maparound.i18n.Units
@@ -69,6 +73,14 @@ object IosApp {
     /** Label fonts in the app bundle (iosApp/fetch-fonts.sh); online fonts when they're missing. */
     private val fonts: String? = NSBundle.mainBundle.resourcePath?.let { "$it/Fonts" }?.takeIf { fileSystem.exists(it.toPath()) }
     val tiles = TileService("$documents/dem", fonts)
+
+    /**
+     * The line of sight's buildings and trees: read with a tile service of their own, one line at
+     * a time ([tiles] answers the map on TileServer.swift's queue; the map readers aren't thread
+     * safe), following [tiles]' maps.
+     */
+    private val surfaceTiles = TileService()
+    private val surfaceLock = kotlinx.coroutines.sync.Mutex()
     /** One of the Android map's themes in the app bundle (topo.xml, topo2.xml). */
     private fun bundledTheme(name: String): String? = runCatching {
         val path = NSBundle.mainBundle.pathForResource(name, "xml") ?: error("$name.xml is not in the app")
@@ -102,6 +114,14 @@ object IosApp {
         routing = PendingRouting,
     )
 
+    /** The data layers the phones have so far (drainage basins from the terrain above, the rain, the weather); the rest are the web app's for now. */
+    val stats = StatsData(
+        "$documents/stats",
+        kinds = DataKind.PHONES,
+        zoneOffset = ::systemZoneOffset,
+        basinTerrain = StoreBasinTerrain(terrain),
+    )
+
     /** CI screenshots: MAPAROUND_DEMO starts over the test map, MAPAROUND_TAB on a tab. */
     val demo: Boolean = env("MAPAROUND_DEMO") != null
     val startTab: String? = env("MAPAROUND_TAB")
@@ -110,6 +130,15 @@ object IosApp {
         userAgent = "MapAround/$version (iOS; offline OSM map viewer)"
         ToolsSession.terrainSource = { terrain.demDir to terrain.state.value.version }
         ToolsSession.terrainData = terrain
+        ToolsSession.surfaceSource = { a, b ->
+            surfaceLock.lock()
+            try {
+                if (surfaceTiles.version != tiles.version) surfaceTiles.setMaps(tiles.mapPaths, tiles.remoteMaps)
+                surfaceTiles.respond(app.maparound.tools.SurfaceAlong.path(a, b))?.bytes?.let(app.maparound.tools.SurfaceAlong::decode)
+            } finally {
+                surfaceLock.unlock()
+            }
+        }
         PlannerSession.library = tracks
         if (demo) {
             prefs.saveLastPosition(MapPos(47.141, 9.521, 14))

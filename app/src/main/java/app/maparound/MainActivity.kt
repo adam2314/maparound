@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
                 app.maparound.map.LocalMapThemes provides AppGraph.themes,
                 LocalParty provides PartySession,
                 LocalPartyPlatform provides AndroidPartyPlatform,
+                app.maparound.stats.LocalStats provides AppGraph.stats,
                 LocalOfflineData provides OfflineData(
                     maps = AppGraph.mapFiles,
                     downloads = AppGraph.downloader,

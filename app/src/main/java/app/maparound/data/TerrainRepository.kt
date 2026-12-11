@@ -26,6 +26,9 @@ class TerrainRepository private constructor(private val store: TerrainStore) : T
 
     val demDir: File = File(store.demDir)
 
+    /** Drainage basins (the data view) from these tiles: 30 m at high detail. */
+    val basins: app.maparound.stats.BasinTerrain = app.maparound.stats.StoreBasinTerrain(store)
+
     /** "Contours & hill shading ready" and other messages for snackbars. */
     val events: SharedFlow<String> get() = store.events
 

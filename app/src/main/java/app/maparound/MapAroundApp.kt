@@ -35,6 +35,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import app.maparound.tools.ToolsSession
+import app.maparound.stats.DataKind
+import app.maparound.stats.StatsData
+import app.maparound.stats.systemZoneOffset
 import app.maparound.tracks.TrackRepository
 
 class MapAroundApp : Application() {
@@ -71,6 +74,10 @@ object AppGraph {
     val catalog = MapAroundCatalog()
     lateinit var streaming: MapStreaming
         private set
+
+    /** The data view: drainage basins so far (its other layers are the web app's for now). */
+    lateinit var stats: StatsData
+        private set
     private lateinit var app: Application
 
     /** The world's country borders for the offline maps (assets/borders.bin), read on first use. */
@@ -105,6 +112,12 @@ object AppGraph {
         themes = AndroidMapThemes(app)
         ToolsSession.terrainSource = { terrain.demDir.path to terrain.state.value.version }
         ToolsSession.terrainData = terrain
+        stats = StatsData(
+            java.io.File(app.filesDir, "stats").path,
+            kinds = DataKind.PHONES,
+            zoneOffset = ::systemZoneOffset,
+            basinTerrain = terrain.basins,
+        )
         routing = RoutingDataRepository(app)
         planner = RoutePlanner(app, routing, terrain.demDir)
         // The marked trails downloaded from Overpass before MapAround's maps had them built in: gone.

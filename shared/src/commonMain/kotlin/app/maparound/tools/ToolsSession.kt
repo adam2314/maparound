@@ -53,6 +53,8 @@ object ToolsSession {
         /** Line of sight as a radio link between antennas: Fresnel zone and losses at [frequencyMHz]. */
         val radio: Boolean = false,
         val frequencyMHz: Double = 868.0,
+        /** Line of sight with the offline map's buildings and trees in the way (else bare terrain). */
+        val surface: Boolean = true,
         /** Ground heights at A and B from terrain data, when there is some. */
         val aGround: Double? = null,
         val bGround: Double? = null,
@@ -114,6 +116,16 @@ object ToolsSession {
         }
     private var watchJob: Job? = null
 
+    /**
+     * What stands on the ground along A–B (buildings, woods, trees) in the offline maps, for the
+     * line of sight; null where it can't be read. Set by the platform at start-up (it reads the
+     * maps where its tile server does).
+     */
+    var surfaceSource: (suspend (GeoPoint, GeoPoint) -> SurfaceAlong?)? = null
+
+    /** The last line's surface (reading it takes a while): A, B and what was read. */
+    private var surfaceCache: Triple<GeoPoint, GeoPoint, SurfaceAlong?>? = null
+
     /** 1° cells already fetched for the tools this session that didn't come: not again until [retryTerrain]. */
     private val triedCells = HashSet<Pair<Int, Int>>()
 
@@ -140,8 +152,10 @@ object ToolsSession {
         // Keep the settings, drop the points and results.
         _state.value = State(
             mode = s.mode, observerHeightM = s.observerHeightM, targetHeightM = s.targetHeightM, radiusM = s.radiusM,
-            radio = s.radio, frequencyMHz = s.frequencyMHz,
+            radio = s.radio, frequencyMHz = s.frequencyMHz, surface = s.surface,
         )
+        // The maps may change before the next time.
+        surfaceCache = null
     }
 
     fun setMode(mode: Mode) {
@@ -245,6 +259,14 @@ object ToolsSession {
         val s = _state.value
         if (s.radio == on) return
         _state.value = s.copy(radio = on, los = null)
+        recompute()
+    }
+
+    /** Line of sight with the offline map's buildings and trees, or over bare terrain. */
+    fun setSurface(on: Boolean) {
+        val s = _state.value
+        if (s.surface == on) return
+        _state.value = s.copy(surface = on)
         recompute()
     }
 
@@ -399,7 +421,8 @@ object ToolsSession {
         // Sample about as finely as the terrain data (30 m for 1″ tiles, 90 m for 3″).
         val stepM = ((dem?.finestStep ?: (1.0 / 1200)) * 111_000 * 0.8).coerceAtLeast(20.0)
         val los = if (s.mode == Mode.SIGHT && s.a != null && s.b != null && !needs) {
-            LineOfSight.compute(elevation, s.a, s.b, s.observerHeightM, s.targetHeightM, stepM, s.frequencyMHz.takeIf { s.radio })
+            val surface = if (s.surface) surface(s.a, s.b) else null
+            LineOfSight.compute(elevation, s.a, s.b, s.observerHeightM, s.targetHeightM, stepM, s.frequencyMHz.takeIf { s.radio }, surface)
         } else {
             null
         }
@@ -417,6 +440,21 @@ object ToolsSession {
             null
         }
         return Result(aGround, bGround, los, viewshed, needs, higher)
+    }
+
+    /** What stands along A–B, read once a line ([surfaceCache]); null where it can't be read. */
+    private suspend fun surface(a: GeoPoint, b: GeoPoint): SurfaceAlong? {
+        surfaceCache?.let { (ca, cb, found) -> if (ca == a && cb == b) return found }
+        val source = surfaceSource ?: return null
+        val found = try {
+            source(a, b)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        surfaceCache = Triple(a, b, found)
+        return found
     }
 
     const val MIN_RADIUS = 250.0

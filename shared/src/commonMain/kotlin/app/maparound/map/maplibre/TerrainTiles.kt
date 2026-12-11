@@ -118,8 +118,85 @@ class TerrainTiles(private val dem: DemIndex, private val sea: () -> ((lat: Doub
     }
 }
 
-/** A minimal PNG writer (8-bit RGB or RGBA, zlib-compressed). */
+/** A minimal PNG writer (8-bit RGB or RGBA, zlib-compressed), and reader (8-bit, not interlaced). */
 object Png {
+    /** A picture read: [channels] bytes a pixel (1 grey, 2 grey and alpha, 3 RGB, 4 RGBA), row by row. */
+    class Image(val width: Int, val height: Int, val channels: Int, val pixels: ByteArray)
+
+    /**
+     * The 8-bit, not interlaced PNG [bytes] (grey, RGB, with alpha or not), or null for anything
+     * else (palettes, 16 bits, interlacing) or a broken file. Android and iOS ([zlibInflate]).
+     */
+    fun read(bytes: ByteArray): Image? = runCatching {
+        if (bytes.size < 33 || !bytes.copyOfRange(0, 8).contentEquals(SIGNATURE)) return null
+        val data = Buffer()
+        var width = 0
+        var height = 0
+        var channels = 0
+        var at = 8
+        while (at + 8 <= bytes.size) {
+            val length = int(bytes, at)
+            val type = bytes.decodeToString(at + 4, at + 8)
+            val body = at + 8
+            if (length < 0 || body + length > bytes.size) return null
+            when (type) {
+                "IHDR" -> {
+                    width = int(bytes, body)
+                    height = int(bytes, body + 4)
+                    val depth = bytes[body + 8].toInt()
+                    val interlaced = bytes[body + 12].toInt() != 0
+                    channels = when (bytes[body + 9].toInt()) {
+                        0 -> 1
+                        4 -> 2
+                        2 -> 3
+                        6 -> 4
+                        else -> return null
+                    }
+                    if (depth != 8 || interlaced || width <= 0 || height <= 0) return null
+                }
+                "IDAT" -> data.write(bytes, body, length)
+                "IEND" -> break
+            }
+            at = body + length + 4
+        }
+        if (channels == 0) return null
+        val raw = app.maparound.shared.zlibInflate(data.readByteArray())
+        val stride = width * channels
+        if (raw.size < (stride + 1) * height) return null
+        val out = ByteArray(stride * height)
+        for (y in 0 until height) {
+            val filter = raw[y * (stride + 1)].toInt()
+            val from = y * (stride + 1) + 1
+            val row = y * stride
+            for (i in 0 until stride) {
+                val x = raw[from + i].toInt() and 0xFF
+                val a = if (i >= channels) out[row + i - channels].toInt() and 0xFF else 0
+                val b = if (y > 0) out[row - stride + i].toInt() and 0xFF else 0
+                val c = if (y > 0 && i >= channels) out[row - stride + i - channels].toInt() and 0xFF else 0
+                out[row + i] = when (filter) {
+                    0 -> x
+                    1 -> x + a
+                    2 -> x + b
+                    3 -> x + (a + b) / 2
+                    4 -> x + paeth(a, b, c)
+                    else -> return null
+                }.toByte()
+            }
+        }
+        Image(width, height, channels, out)
+    }.getOrNull()
+
+    private fun int(b: ByteArray, at: Int): Int =
+        (b[at].toInt() and 0xFF shl 24) or (b[at + 1].toInt() and 0xFF shl 16) or (b[at + 2].toInt() and 0xFF shl 8) or (b[at + 3].toInt() and 0xFF)
+
+    private fun paeth(a: Int, b: Int, c: Int): Int {
+        val p = a + b - c
+        val pa = kotlin.math.abs(p - a)
+        val pb = kotlin.math.abs(p - b)
+        val pc = kotlin.math.abs(p - c)
+        return if (pa <= pb && pa <= pc) a else if (pb <= pc) b else c
+    }
+
     fun rgb(width: Int, height: Int, rgb: ByteArray): ByteArray = encode(width, height, rgb, 3)
 
     /** With transparency: four bytes a pixel (red, green, blue, alpha). */

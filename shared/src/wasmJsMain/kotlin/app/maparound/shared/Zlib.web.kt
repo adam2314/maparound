@@ -39,6 +39,10 @@ actual fun zlibDeflate(data: ByteArray): ByteArray {
     return out
 }
 
+/** Not needed in the browser (see the expect): weather.js reads the weather maps' pictures itself. */
+actual fun zlibInflate(data: ByteArray): ByteArray =
+    throw UnsupportedOperationException("The browser draws the weather maps itself")
+
 /** Terrain downloads come to the web app in a later step. */
 actual fun gunzipFile(gz: Path, out: Path): Unit =
     throw UnsupportedOperationException("Unpacking terrain comes to the web app in a later version")

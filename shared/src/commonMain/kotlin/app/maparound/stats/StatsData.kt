@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.offsetAt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -81,6 +82,21 @@ class Country(
     }
 }
 
+/** The kinds of layers a data view can offer, as its explorer has them. */
+enum class DataKind {
+    COUNTRIES, LOCALITIES, TIME_ZONES, MAP_BUILDS, BASINS, WATERSHEDS,
+    RAIN_RADAR, WEATHER, WEATHER_MAPS, PHOTOS, GPS_TRACES, BUSES, CAMERAS;
+
+    companion object {
+        /**
+         * What the phones (Android, iPhone) offer so far, one layer at a time: drainage basins, the
+         * rain radar, the weather at points over the view (and a tapped point's forecast), and the
+         * weather maps, drawn by the shared code ([WeatherDrawing], the wind's particles).
+         */
+        val PHONES: Set<DataKind> = setOf(BASINS, RAIN_RADAR, WEATHER, WEATHER_MAPS)
+    }
+}
+
 /**
  * The data view's data: the countries' outlines (the app's own file, from Natural Earth), their
  * figures (Our World in Data) and Israel's localities (data.gov.il). Each is downloaded when first
@@ -88,7 +104,13 @@ class Country(
  */
 class StatsData(
     private val dir: String,
-    private val outlines: suspend () -> String,
+    /** The countries' outlines (countries.json, the app's own), or null where there are none. */
+    private val outlines: (suspend () -> String)? = null,
+    /**
+     * The layers offered here (the web app: all; the phones: [DataKind.PHONES]), where their data
+     * is there too.
+     */
+    val kinds: Set<DataKind> = DataKind.entries.toSet(),
     private val clock: () -> Long = ::nowMillis,
     /** The time zones' file (timezones.bin, the app's own), or null where there's none. */
     private val zones: (suspend () -> ByteArray?)? = null,
@@ -124,13 +146,19 @@ class StatsData(
     val timeZones: StateFlow<List<ZoneArea>?> = _timeZones.asStateFlow()
 
     /** Whether there are time zones to show. */
-    val hasTimeZones: Boolean get() = zones != null
+    val hasTimeZones: Boolean get() = zones != null && DataKind.TIME_ZONES in kinds
+
+    /** Whether the countries can be shown. */
+    val hasCountries: Boolean get() = outlines != null && DataKind.COUNTRIES in kinds
+
+    /** Whether Israel's localities can be shown. */
+    val hasLocalities: Boolean get() = DataKind.LOCALITIES in kinds
 
     private val _mapBuilds = MutableStateFlow<MapBuildsData?>(null)
     val mapBuilds: StateFlow<MapBuildsData?> = _mapBuilds.asStateFlow()
 
     /** Whether the map builds can be shown. */
-    val hasMapBuilds: Boolean get() = mapList != null && regionOutlines != null
+    val hasMapBuilds: Boolean get() = mapList != null && regionOutlines != null && DataKind.MAP_BUILDS in kinds
 
     /** [zone]'s offset from UTC at [epochMillis] (seconds; null zone: the device's), or null. */
     fun zoneOffset(zone: String?, epochMillis: Long): Int? = zoneOffset.invoke(zone, epochMillis)
@@ -143,9 +171,10 @@ class StatsData(
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun loadCountries() = lock.withLock {
-        if (_countries.value != null) return@withLock
+        if (_countries.value != null || !hasCountries) return@withLock
+        val read = outlines ?: return@withLock
         runCatching {
-            val root = json.parseToJsonElement(outlines()).jsonObject
+            val root = json.parseToJsonElement(read()).jsonObject
             _countries.value = root.mapValues { (iso, v) -> Country.of(iso, v.jsonObject) }
         }
     }
@@ -185,7 +214,7 @@ class StatsData(
     }
 
     suspend fun loadLocalities() = lock.withLock {
-        if (_localities.value != null) return@withLock
+        if (_localities.value != null || !hasLocalities) return@withLock
         val places = rows(IsraelLocalities.LOCALITIES)
         if (places.isEmpty()) return@withLock
         _localities.value = IsraelLocalities.parse(places, rows(IsraelLocalities.AGES), rows(IsraelLocalities.CLUSTERS))
@@ -279,7 +308,7 @@ class StatsData(
     }
 
     /** Whether the buses can be shown (their source isn't off). */
-    val hasBuses: Boolean get() = !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.BUSES)
+    val hasBuses: Boolean get() = DataKind.BUSES in kinds && !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.BUSES)
 
     /**
      * The buses in [area] in the feed's newest snapshot, with it; null when it's off or couldn't be
@@ -364,6 +393,28 @@ class StatsData(
         return got ?: weatherRun?.second
     }
 
+    /** The weather maps' pictures read lately, by address: the hours either side of the one shown. */
+    private val weatherPictures = LinkedHashMap<String, WeatherPicture>()
+
+    /**
+     * The weather maps' picture at [url] (the phones draw them: [WeatherDrawing]), read off the
+     * main thread, or null when it couldn't be had. Called on the main thread.
+     */
+    suspend fun weatherPicture(url: String): WeatherPicture? {
+        weatherPictures[url]?.let { return it }
+        val bytes = try {
+            httpGetAsync(url, 60_000)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null
+        }
+        val picture = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { WeatherPicture.read(bytes) } ?: return null
+        weatherPictures[url] = picture
+        while (weatherPictures.size > WEATHER_PICTURES_KEPT) weatherPictures.remove(weatherPictures.keys.first())
+        return picture
+    }
+
     /** Where the weather maps' pictures are (the source's address), or null when they're off. */
     val weatherMapsBase: String?
         get() = app.maparound.sources.Sources.address(app.maparound.sources.SourceKind.WEATHER_MAPS)
@@ -392,8 +443,20 @@ class StatsData(
 
         /** A new model run every 6 hours: the list is asked for again after half an hour. */
         const val WEATHER_RUN_FRESH_MS = 30 * 60_000L
+
+        /** Each under a megabyte read (720 × 361 points, three fields). */
+        const val WEATHER_PICTURES_KEPT = 6
     }
 }
 
-/** The data view's data where the app has it (the web app); null elsewhere. */
+/** The data view's data where the app has it (the web app, the phones); null elsewhere. */
 val LocalStats = staticCompositionLocalOf<StatsData?> { null }
+
+/**
+ * [zone]'s offset from UTC at [epochMillis] in seconds (an IANA name; null: the device's own), from
+ * the system's time-zone rules (the phones'); null when it isn't known. The web app asks the browser.
+ */
+fun systemZoneOffset(zone: String?, epochMillis: Long): Int? = runCatching<Int> {
+    val tz = if (zone == null) kotlinx.datetime.TimeZone.currentSystemDefault() else kotlinx.datetime.TimeZone.of(zone)
+    tz.offsetAt(kotlinx.datetime.Instant.fromEpochMilliseconds(epochMillis)).totalSeconds
+}.getOrNull()

@@ -61,8 +61,8 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-// The data view's live layers (the web app): the rain radar, the weather at points over the view,
-// street photos, Israel's buses where they are now; and the cards a tap on them opens.
+// The live data layers: the rain radar, the weather at points over the view (these two on the
+// phones too), street photos, Israel's buses where they are now; and the cards a tap on them opens.
 
 /** The live layers' state: what's on the map now, and when it's from. */
 class LiveLayers {
@@ -74,6 +74,9 @@ class LiveLayers {
     var weatherAt by mutableStateOf(0L)
     var weatherFailed by mutableStateOf(false)
     var hiddenWeather by mutableStateOf(emptySet<Int>())
+
+    /** Zoomed in so far that none of the weather's points is in view (they're a few km apart). */
+    var weatherNoPoint by mutableStateOf(false)
 
     var buses by mutableStateOf<List<Buses.Bus>>(emptyList())
     var routes by mutableStateOf<Map<Long, Buses.Route>>(emptyMap())
@@ -91,6 +94,12 @@ class LiveLayers {
     var weatherRun by mutableStateOf<app.maparound.stats.WeatherRun?>(null)
     var weatherStep by mutableStateOf(0)
     var weatherRunFailed by mutableStateOf(false)
+
+    /** The phones' weather map ([MapSurface.drawsWeatherMaps] false): the wind for its particles (DataWindUi.kt), or null. */
+    var wind by mutableStateOf<app.maparound.stats.WindField?>(null)
+
+    /** The phones' weather map: its hour's pictures couldn't be had. */
+    var weatherPicturesFailed by mutableStateOf(false)
 
     /** The watersheds of the view ([WatershedsEffect]); null while off. */
     var watersheds by mutableStateOf<app.maparound.stats.WatershedState?>(null)
@@ -154,13 +163,17 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
         if (stats == null || !weatherOn) {
             live.weather = null
             live.weatherFailed = false
+            live.weatherNoPoint = false
             map.setDataPoints(MapStyle.DATA_WEATHER, null)
             return@LaunchedEffect
         }
         var asked: List<Pair<Double, Double>>? = null
         var askedAt = 0L
         while (true) {
-            val grid = map.visibleBounds()?.let(Weather::grid).orEmpty()
+            val view = map.visibleBounds()
+            val grid = view?.let(Weather::grid).orEmpty()
+            // Closer in than the points are apart (a phone in a town): the note says so.
+            live.weatherNoPoint = view != null && grid.isEmpty()
             if (grid.isNotEmpty() && (grid != asked || nowMillis() - askedAt > WEATHER_REFRESH_MS)) {
                 // Once the view has stopped moving.
                 delay(400)
@@ -250,6 +263,29 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
         stats?.weatherMapsBase?.let { base -> app.maparound.stats.WeatherMap.spec(base, run, live.weatherStep, layers.weatherMap, layers.windAnimation) }
     }
     LaunchedEffect(weatherSpec) { map.setWeatherMap(weatherSpec) }
+    // The phones draw the weather maps themselves (the web: weather.js): the hour's pictures, read;
+    // its field to the map as tiles, under the labels; its wind to the particles over the map.
+    val drawnRun = live.weatherRun?.takeIf { weatherMapsOn && !map.drawsWeatherMaps }
+    val picturesBase = stats?.weatherMapsBase
+    LaunchedEffect(drawnRun, live.weatherStep, layers.weatherMap, layers.windAnimation, picturesBase) {
+        if (stats == null || drawnRun == null || picturesBase == null) {
+            map.setWeatherField(null)
+            live.wind = null
+            live.weatherPicturesFailed = false
+            return@LaunchedEffect
+        }
+        val step = drawnRun.steps[live.weatherStep.coerceIn(drawnRun.steps.indices)]
+        val dir = if (picturesBase.endsWith("/")) picturesBase else "$picturesBase/"
+        val field = layers.weatherMap
+        val fieldUrl = field?.let { dir + if (it.source == "wt") step.wt else step.cp }
+        val fieldPicture = fieldUrl?.let { stats.weatherPicture(it) }
+        val windPicture = if (layers.windAnimation) stats.weatherPicture(dir + step.wt) else null
+        map.setWeatherField(
+            if (field != null && fieldUrl != null && fieldPicture != null) app.maparound.stats.WeatherDrawing.field(drawnRun, fieldUrl, field, fieldPicture) else null,
+        )
+        live.wind = windPicture?.let { app.maparound.stats.WeatherDrawing.wind(drawnRun, it) }
+        live.weatherPicturesFailed = (field != null && fieldPicture == null) || (layers.windAnimation && windPicture == null)
+    }
 
     val camerasOn = stats != null && dataView && layers.cameras
     LaunchedEffect(stats, camerasOn) {
@@ -318,6 +354,7 @@ fun liveNotes(live: LiveLayers, layers: DataLayers, zoom: Double, stats: StatsDa
         )
         if (layers.weather != null) add(
             when {
+                live.weatherNoPoint -> l.weatherNoPoint
                 live.weather != null -> l.weatherAt(deviceClock(stats, live.weatherAt))
                 live.weatherFailed -> l.couldntGet
                 else -> l.gettingWeather
@@ -334,7 +371,7 @@ fun liveNotes(live: LiveLayers, layers: DataLayers, zoom: Double, stats: StatsDa
             },
         )
         if (layers.weatherMaps) add(
-            live.weatherRun?.let { r ->
+            if (live.weatherPicturesFailed) l.couldntGet else live.weatherRun?.let { r ->
                 val t = Instant.fromEpochMilliseconds(r.runMillis).toLocalDateTime(TimeZone.UTC)
                 l.weatherMapsNote(Fmt.clock(t.hour, t.minute, null))
             } ?: if (live.weatherRunFailed) l.couldntGet else l.gettingWeatherMaps,
@@ -426,7 +463,7 @@ fun PhotoCard(id: String, stats: StatsData, onClose: () -> Unit) {
         failed = pic == null
     }
     val p = pic
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)) {
             CardTitle(if (p?.panorama == true) l.panorama else l.streetPhotos, p?.instance, onClose)
             if (p == null) {
@@ -505,7 +542,7 @@ private fun PhotoBig(p: StreetPhotos.Picture, onDismiss: () -> Unit) {
 fun BusCard(bus: Buses.Bus, route: Buses.Route?, stats: StatsData, onClose: () -> Unit) {
     val l = T.live
     fun place(p: Buses.Place) = if (p.stop.isBlank()) p.city else "${p.city} (${p.stop})"
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp)) {
             CardTitle(
                 if (route != null && route.number.isNotBlank()) l.line(route.number) else l.buses,
@@ -538,7 +575,7 @@ fun BusCard(bus: Buses.Bus, route: Buses.Route?, stats: StatsData, onClose: () -
 fun CameraCard(c: Cameras.Camera, onClose: () -> Unit) {
     val l = T.live
     val platform = LocalPlatform.current
-    Card(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)) {
             CardTitle(l.cameraKinds[c.kind.ordinal], c.name, onClose)
             val facts = listOfNotNull(

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -113,11 +114,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-private val Visible = Color(0xFF2E7D32)
-private val Hidden = Color(0xFFC62828)
-private val Partial = Color(0xFFE08600)
+internal val Visible = Color(0xFF2E7D32)
+internal val Hidden = Color(0xFFC62828)
+internal val Partial = Color(0xFFE08600)
 /** The Fresnel zone on the profile. */
-private val ZoneColor = Color(0xFF1E88E5)
+internal val ZoneColor = Color(0xFF1E88E5)
 
 /** Magnetic declination (degrees east) at a point, from the World Magnetic Model built into Android. */
 fun declinationAt(sensors: DeviceSensors, p: GeoPoint): Float = sensors.declination(p.lat, p.lon, 0.0, nowMillis())
@@ -415,6 +416,15 @@ private fun SightBody(state: ToolsSession.State, myLocation: GeoFix?, onGetTerra
     } else {
         HeightsRow(state, T.tools.eyeA, T.tools.targetB)
     }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Park, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(T.tools.buildingsAndTrees, style = MaterialTheme.typography.bodyLarge)
+            Text(T.tools.buildingsAndTreesDetail, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(state.surface, ToolsSession::setSurface)
+    }
     HigherGroundHint(state)
     val a = state.a
     val b = state.b
@@ -441,19 +451,25 @@ private fun SightBody(state: ToolsSession.State, myLocation: GeoFix?, onGetTerra
                 Text("${Fmt.distance(los.distanceM.toFloat())} · ${bearing(a, b)}", style = MaterialTheme.typography.bodyMedium)
             }
             val o = los.obstacle
+            val cover = o?.cover?.takeIf { coverInTheWay(los, o) }
             Text(
-                if (los.targetVisible) {
-                    T.tools.clearsBy(Fmt.height(max(0.0, los.marginM)))
-                } else if (o != null) {
-                    T.tools.blockedAt(Fmt.distance(o.distanceM.toFloat()), Fmt.height(o.groundM), Fmt.height(-los.marginM))
-                } else {
-                    T.tools.blockedByTerrain
+                when {
+                    los.targetVisible && los.surface?.isEmpty == false -> T.tools.clearsAllBy(Fmt.height(max(0.0, los.marginM)))
+                    los.targetVisible -> T.tools.clearsBy(Fmt.height(max(0.0, los.marginM)))
+                    o != null && cover != null -> T.tools.blockedByCover(
+                        coverInSentence(cover.kind), Fmt.distance(o.distanceM.toFloat()), coverHeight(cover), Fmt.height(-los.marginM),
+                    )
+                    o != null -> T.tools.blockedAt(Fmt.distance(o.distanceM.toFloat()), Fmt.height(o.groundM), Fmt.height(groundAbove(los, o)))
+                    else -> T.tools.blockedByTerrain
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            SightProfile(los, Modifier.fillMaxWidth().height(110.dp))
+            if (!los.targetVisible && los.bareVisible) {
+                Text(T.tools.bareWouldSee, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SightProfile(los, 170.dp, ToolsSession::setHeights)
             Text(
-                T.tools.sightNote,
+                sightNote(los, radio = false),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -481,14 +497,17 @@ private fun RadioResult(los: LineOfSight, a: GeoPoint, b: GeoPoint, bearing: (Ge
     // The tightest point's distance from A.
     val where = t?.let { Fmt.distance(it.distanceM.toFloat()) } ?: ""
     val extra = f.obstructionLossDb.roundToInt()
+    // A building or trees at the tightest point: named, with their height (unless the ground under them is in the way too).
+    val what = t?.takeIf { coverInTheWay(los, it) }?.cover?.let { T.tools.coverHigh(coverStart(it.kind), coverHeight(it)) }
     Text(
         when {
             t == null || f.clearance >= 1 -> T.tools.fresnelAllClear
             f.clearance >= LineOfSight.Fresnel.RULE -> T.tools.fresnelMostlyClear(percent(f.clearance), where)
+            f.clearance > 0 && what != null -> T.tools.fresnelPartlyBy(what, where, percent(f.clearance), extra)
             f.clearance > 0 -> T.tools.fresnelPartly(where, percent(f.clearance), extra)
             else -> {
-                val above = -f.clearance * f.radiusAt(t.distanceM, los.distanceM)
-                T.tools.fresnelAbove(where, Fmt.height(above), extra)
+                val above = Fmt.height(if (what == null && t.cover != null) groundAbove(los, t) else -f.clearance * f.radiusAt(t.distanceM, los.distanceM))
+                if (what != null) T.tools.fresnelAboveBy(what, where, above, extra) else T.tools.fresnelAbove(where, above, extra)
             }
         },
         style = MaterialTheme.typography.bodyMedium,
@@ -497,15 +516,36 @@ private fun RadioResult(los: LineOfSight, a: GeoPoint, b: GeoPoint, bearing: (Ge
         T.tools.pathLoss(f.totalLossDb.roundToInt(), f.freeSpaceLossDb.roundToInt(), extra.takeIf { it > 0 }, Fmt.height(f.midRadiusM)),
         style = MaterialTheme.typography.bodyMedium,
     )
-    SightProfile(los, Modifier.fillMaxWidth().height(130.dp))
+    SightProfile(los, 180.dp, ToolsSession::setHeights)
     Text(
-        T.tools.radioNote,
+        sightNote(los, radio = true),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
-private fun percent(share: Double) = "${(share * 100).roundToInt().coerceAtLeast(0)}%"
+/**
+ * Whether what stands at [s] (a building, trees) is what's in the way there: the ground under it
+ * is below the sight line. Else it's the ground that's named.
+ */
+private fun coverInTheWay(los: LineOfSight, s: LineOfSight.Sample): Boolean =
+    s.cover != null && s.groundM - los.drop(s.distanceM) < los.lineAt(s.distanceM)
+
+/** How far the ground at [s] (not what stands on it) rises above the sight line. */
+private fun groundAbove(los: LineOfSight, s: LineOfSight.Sample): Double =
+    s.groundM - los.drop(s.distanceM) - los.lineAt(s.distanceM)
+
+/** What the line of sight counted: bare terrain, or the offline map's buildings and trees too. */
+private fun sightNote(los: LineOfSight, radio: Boolean): String {
+    val surface = los.surface
+    return when {
+        surface == null -> if (radio) T.tools.radioNote else T.tools.sightNote
+        !surface.covered -> if (radio) T.tools.radioNote else T.tools.sightNoteNoMap
+        else -> if (radio) T.tools.radioNoteSurface else T.tools.sightNoteSurface
+    }
+}
+
+internal fun percent(share: Double) = "${(share * 100).roundToInt().coerceAtLeast(0)}%"
 
 /** "868 MHz", "2.44 GHz". */
 private fun frequencyText(mhz: Double): String = when {
@@ -633,126 +673,6 @@ private fun TerrainNeeded(state: ToolsSession.State, onGetTerrain: (() -> Unit)?
             TextButton(onClick = { ToolsSession.retryTerrain() }) { Text(T.common.retry) }
         } else if (onGetTerrain != null) {
             TextButton(onClick = onGetTerrain) { Text(T.tools.getTerrain) }
-        }
-    }
-}
-
-/**
- * Terrain between A and B (with Earth curvature applied) and the straight sight line. Pointed at
- * ([pointedAt]), it tells the distance from A there, the ground's height, and whether A sees it
- * (a radio link: how much of the Fresnel zone is clear there).
- */
-@Composable
-private fun SightProfile(los: LineOfSight, modifier: Modifier = Modifier) {
-    val measurer = rememberTextMeasurer()
-    val ground = MaterialTheme.colorScheme.outline
-    val fill = MaterialTheme.colorScheme.surfaceVariant
-    val label = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
-    val tip = graphTipStyle()
-    val pointed = remember(los) { mutableStateOf<Float?>(null) }
-    // Distance, ground as seen from A (curvature applied), its colour, and the sample.
-    class Point(val d: Double, val e: Double, val color: Color, val sample: LineOfSight.Sample)
-    val fresnel = los.fresnel
-    val series = remember(los) {
-        los.samples.filter { !it.groundM.isNaN() }.map {
-            val color = when {
-                fresnel == null -> if (it.visible) Visible else Hidden
-                it.zone.isNaN() || it.zone >= LineOfSight.Fresnel.RULE -> Visible
-                it.zone > 0 -> Partial
-                else -> Hidden
-            }
-            Point(it.distanceM, it.groundM - los.drop(it.distanceM), color, it)
-        }
-    }
-    // The first Fresnel zone around the direct line, as (distance, top, bottom).
-    val zone = remember(los) {
-        fresnel?.let { f -> (0..80).map { i -> val d = los.distanceM * i / 80; Triple(d, los.lineAt(d) + f.radiusAt(d, los.distanceM), los.lineAt(d) - f.radiusAt(d, los.distanceM)) } }
-    }
-    if (series.size < 2) return
-    Canvas(modifier.pointedAt(pointed)) {
-        val total = los.distanceM
-        val targetEff = los.lineAt(total)
-        val lo = minOf(series.minOf { it.e }, zone?.minOf { it.third } ?: Double.MAX_VALUE)
-        val hi = maxOf(series.maxOf { it.e }, los.eyeM, targetEff, zone?.maxOf { it.second } ?: Double.MIN_VALUE)
-        val pad = max((hi - lo) * 0.08, 5.0)
-        val bottom = lo - pad
-        val range = hi + pad - bottom
-        fun x(d: Double) = (d / total * size.width).toFloat()
-        fun y(e: Double) = (size.height - (e - bottom) / range * size.height).toFloat()
-
-        val path = Path().apply {
-            moveTo(0f, size.height)
-            series.forEach { lineTo(x(it.d), y(it.e)) }
-            lineTo(size.width, size.height)
-            close()
-        }
-        drawPath(path, fill)
-        if (zone != null && fresnel != null) {
-            // The zone as a lens, and the 60% that should stay clear (its lower edge dashed).
-            val lens = Path().apply {
-                moveTo(x(zone.first().first), y(zone.first().second))
-                zone.forEach { (d, top, _) -> lineTo(x(d), y(top)) }
-                zone.asReversed().forEach { (d, _, low) -> lineTo(x(d), y(low)) }
-                close()
-            }
-            drawPath(lens, ZoneColor.copy(alpha = 0.16f))
-            drawPath(lens, ZoneColor.copy(alpha = 0.6f), style = Stroke(1.dp.toPx()))
-            val rule = Path().apply {
-                zone.forEachIndexed { i, (d, _, _) ->
-                    val e = los.lineAt(d) - LineOfSight.Fresnel.RULE * fresnel.radiusAt(d, total)
-                    if (i == 0) moveTo(x(d), y(e)) else lineTo(x(d), y(e))
-                }
-            }
-            drawPath(rule, ZoneColor.copy(alpha = 0.8f), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
-        }
-        // Ground line: green where A can see it (radio: clear of 60% of the zone), amber in the
-        // zone, red where hidden (radio: above the direct line).
-        for (i in 1 until series.size) {
-            val p0 = series[i - 1]
-            val p1 = series[i]
-            drawLine(p1.color, Offset(x(p0.d), y(p0.e)), Offset(x(p1.d), y(p1.e)), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
-        }
-        drawLine(ground.copy(alpha = 0.4f), Offset(0f, y(lo)), Offset(size.width, y(lo)), strokeWidth = 1.dp.toPx())
-        // Sight line from the eye (or antenna) to the target.
-        val lineColor = when {
-            !los.targetVisible -> Hidden
-            fresnel != null && fresnel.clearance < LineOfSight.Fresnel.RULE -> Partial
-            else -> Visible
-        }
-        drawLine(
-            lineColor,
-            Offset(0f, y(los.eyeM)), Offset(size.width, y(targetEff)),
-            strokeWidth = 1.5.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx())),
-        )
-        drawCircle(Color(0xFF1565C0), 4.dp.toPx(), Offset(0f + 4.dp.toPx(), y(los.eyeM)))
-        drawCircle(Color(0xFFEF6C00), 4.dp.toPx(), Offset(size.width - 4.dp.toPx(), y(targetEff)))
-        // What blocks the view, or for a radio link the tightest point when it's in the zone.
-        val mark = if (fresnel != null) fresnel.tightest?.takeIf { fresnel.clearance < LineOfSight.Fresnel.RULE } else los.obstacle
-        mark?.let { o ->
-            drawCircle(lineColor, 4.dp.toPx(), Offset(x(o.distanceM), y(o.groundM - los.drop(o.distanceM))), style = Stroke(2.dp.toPx()))
-        }
-        drawText(measurer, Fmt.height(hi), topLeft = Offset(10.dp.toPx(), 0f), style = label)
-        drawText(measurer, Fmt.height(lo), topLeft = Offset(10.dp.toPx(), y(lo) - 15.dp.toPx()), style = label)
-        val km = measurer.measure(Fmt.distance(total.toFloat()), label)
-        drawText(km, topLeft = Offset(size.width - km.size.width - 10.dp.toPx(), size.height - km.size.height))
-
-        // Pointed at: the sample nearest.
-        pointed.value?.let { px ->
-            val d = (px / size.width).coerceIn(0f, 1f) * total
-            val p = series.minBy { abs(it.d - d) }
-            val s = p.sample
-            val state = when {
-                fresnel == null -> if (s.visible) T.tools.seenFromA else T.tools.hiddenFromA
-                s.zone.isNaN() || s.zone >= 1 -> T.tools.zoneClearHere(percent(1.0))
-                s.zone < 0 -> T.tools.groundAboveLine
-                else -> T.tools.zoneClearHere(percent(s.zone))
-            }
-            graphTip(
-                measurer, tip, x(p.d), y(p.e),
-                listOf(AnnotatedString("${Fmt.distance(p.d.toFloat())} · ${Fmt.height(s.groundM)}"), tipLine(state, p.color)),
-                dot = p.color,
-            )
         }
     }
 }

@@ -1,10 +1,8 @@
 package app.maparound.ui
 
-import app.maparound.stats.LocalStats
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.LayoutDirection
@@ -161,6 +159,8 @@ fun MapAroundRoot(
     // map has the whole screen (as the bottom bar goes on a phone). One tab (the embedded map): neither.
     val big = tabs.size > 1 && maxWidth >= RAIL_MIN_WIDTH && maxHeight >= RAIL_MIN_HEIGHT
     val rail = big && !navigating
+    // The map on a big screen (also alone, embedded); on a phone its cards are in drawers, with fewer buttons beside them.
+    val bigMap = maxWidth >= RAIL_MIN_WIDTH && maxHeight >= RAIL_MIN_HEIGHT
     // Wide enough, the panel goes beside the map; narrower (a tablet upright, a foldable), it lies over the map's side.
     val beside = maxWidth >= PANEL_BESIDE_WIDTH
     // With the map beside the panel, "show on map" leaves the panel open: the map moves next to it.
@@ -182,33 +182,10 @@ fun MapAroundRoot(
     }
     // Each panel keeps its place (a folder open, how far down) while another is shown.
     val panels = rememberSaveableStateHolder()
-    val stats = LocalStats.current
-    if (big) {
-        // The data view's explorer opened (the rail, the layers, its legend): the one panel open.
-        LaunchedEffect(DataView.explorerOpen) {
-            if (DataView.explorerOpen) {
-                tab = Tab.Map
-                settingsOpen = false
-            }
-        }
-    }
     @Composable
     fun Panel(floating: Boolean, modifier: Modifier = Modifier) {
         if (settingsOpen) {
             SidePanel("settings", panels, floating, modifier, onClose = { settingsOpen = false }) { SettingsPanel(onClose = { settingsOpen = false }) }
-        } else if (DataView.explorerOpen && stats != null) {
-            // The data view's explorer, as the tabs are; the data stays on the map when it closes.
-            SidePanel("data", panels, floating, modifier, onClose = { DataView.explorerOpen = false }) {
-                DataExplorer(
-                    DataView.layers, dataOffers(stats),
-                    onLayers = { DataView.pick(it) },
-                    onLeave = { DataView.leave() },
-                    header = {
-                        ClosePanelButton()
-                        DataExplorerTitle()
-                    },
-                )
-            }
         } else if (tab != Tab.Map) {
             SidePanel(tab.name, panels, floating, modifier, onClose = { tab = Tab.Map }) { TabScreen(tab) }
         }
@@ -235,38 +212,23 @@ fun MapAroundRoot(
             if (rail) {
                 SideRail(
                     tabs = tabs,
-                    open = tab.takeIf { it != Tab.Map && !settingsOpen && !DataView.explorerOpen },
+                    open = tab.takeIf { it != Tab.Map && !settingsOpen },
                     settingsOpen = settingsOpen,
-                    dataOn = DataView.explorerOpen && !settingsOpen,
-                    // The data view (the web app's): on the map, its explorer in the panel; again, the
-                    // panel closes (the data stays on the map).
-                    onData = if (stats != null) ({
-                        if (DataView.explorerOpen && !settingsOpen) {
-                            DataView.explorerOpen = false
-                        } else {
-                            settingsOpen = false
-                            tab = Tab.Map
-                            DataView.open()
-                        }
-                    }) else null,
                     // The open one again closes it.
                     onTab = { t ->
                         tab = if (tab == t && !settingsOpen) Tab.Map else t
                         settingsOpen = false
-                        DataView.explorerOpen = false
                     },
                     onSettings = {
                         settingsOpen = !settingsOpen
                         tab = Tab.Map
-                        DataView.explorerOpen = false
                     },
                 )
                 if (beside) Panel(floating = false)
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 val shown = if (big) Tab.Map else tab
-                // The map's own drawers give way to the side panel (the data view's explorer).
-                if (shown == Tab.Map) CompositionLocalProvider(LocalSidePanels provides rail) { MapScreen(
+                if (shown == Tab.Map) CompositionLocalProvider(LocalBigScreen provides bigMap) { MapScreen(
                     hasLocation = hasLocation,
                     requestLocation = requestLocation,
                     // Platforms without the Offline tab yet don't offer to go there.
@@ -287,8 +249,12 @@ fun MapAroundRoot(
     }
 }
 
-/** The tabs are in the side panel (a big screen): the map's own drawers (the data view's explorer) give way to it. */
-val LocalSidePanels = compositionLocalOf { false }
+/**
+ * The map is on a big screen (a tablet, an unfolded foldable, a computer): its data cards are cards
+ * beside the buttons; on a phone they're in a drawer, as the tools are, and the zoom, record and 3D
+ * buttons give way while one is open.
+ */
+val LocalBigScreen = compositionLocalOf { false }
 
 /** In the side panel beside the map (a big screen): closes it, for its top bar's ✕ ([ClosePanelButton]). */
 val LocalClosePanel = compositionLocalOf<(() -> Unit)?> { null }
@@ -314,24 +280,18 @@ private val PANEL_BESIDE_WIDTH = 840.dp
 /** The side panel's width: about a phone's, which the tabs are made for. */
 private val PANEL_WIDTH = 400.dp
 
-/**
- * The tabs on a big screen, down the side of the map: the data view (where there is one), the tabs
- * but the map ([open] marked) and, at the foot, Settings.
- */
+/** The tabs on a big screen, down the side of the map: the tabs but the map ([open] marked) and, at the foot, Settings. */
 @Composable
 private fun SideRail(
     tabs: List<Tab>,
     open: Tab?,
     settingsOpen: Boolean,
-    dataOn: Boolean,
-    onData: (() -> Unit)?,
     onTab: (Tab) -> Unit,
     onSettings: () -> Unit,
 ) {
     // The Scaffold's padding already keeps it clear of the system bars.
     NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, windowInsets = WindowInsets(0, 0, 0, 0)) {
         Spacer(Modifier.height(8.dp))
-        if (onData != null) RailItem(Icons.Filled.Layers, T.stats.dataView, dataOn, onData)
         tabs.filter { it != Tab.Map }.forEach { t -> RailItem(t.icon, t.label, t == open) { onTab(t) } }
         Spacer(Modifier.weight(1f))
         RailItem(Icons.Filled.Settings, T.common.settings, settingsOpen, onSettings)

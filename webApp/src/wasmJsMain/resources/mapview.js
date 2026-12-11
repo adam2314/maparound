@@ -105,6 +105,13 @@
     mtime(i) { return tiles.maps[i].mtime; },
     header(i) { return tiles.maps[i].header; },
     remove(name) { if (tiles.worker) tiles.worker.postMessage({ type: 'delete', name: name }); },
+    /** Another answer of the worker's tile service (the line of sight's /surface/…): done(Uint8Array or null). */
+    ask(path, done) {
+      if (!tiles.worker) { done(null); return; }
+      const id = tiles.next++;
+      tiles.pending.set(id, { resolve: (r) => done(new Uint8Array(r.data)), reject: () => done(null) });
+      tiles.worker.postMessage({ type: 'tile', id: id, path: path });
+    },
     /** An elevation file (a Uint8Array, handed over) for the worker's contour lines and hill shading; null: it's gone. */
     dem(name, bytes) {
       if (!tiles.worker) return;
