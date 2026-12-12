@@ -218,32 +218,38 @@ object Guidance {
     // ---- words ---------------------------------------------------------------------------------
     // In the app's language ([T]): the screen's and the voice's.
 
-    /** What to do, for the screen: "Turn left", "At the roundabout, take the 2nd exit". */
-    fun instruction(m: Maneuver): String = when (m.turn) {
+    // [road]: the road the turn leads onto ([RoadNames.label] for the screen, [RoadNames.spoken] for
+    // the voice), or null.
+
+    /** What to do, for the screen: "Turn left onto Herzl", "At the roundabout, take the 2nd exit". */
+    fun instruction(m: Maneuver, road: String? = null): String = when (m.turn) {
         Turn.ARRIVE -> T.nav.arriveAtDestination
         Turn.STOP -> T.nav.reachStop(m.stop)
-        else -> m.stop?.let { T.nav.actionAtStop(action(m), it) } ?: action(m)
+        else -> m.stop?.let { T.nav.actionAtStop(action(m, road), it) } ?: action(m, road)
     }
 
-    /** What is said a while before the maneuver: "In 300 metres, turn left". */
-    fun ahead(m: Maneuver, distanceM: Double): String = T.nav.inDistance(spokenDistance(distanceM), inSentence(m))
+    /** What is said a while before the maneuver: "In 300 metres, turn left onto Herzl". */
+    fun ahead(m: Maneuver, distanceM: Double, road: String? = null): String =
+        T.nav.inDistance(spokenDistance(distanceM), inSentence(m, road))
 
-    /** What is said at the maneuver: "Turn left". */
-    fun now(m: Maneuver): String = when (m.turn) {
+    /** What is said at the maneuver: "Turn left onto Herzl". */
+    fun now(m: Maneuver, road: String? = null): String = when (m.turn) {
         Turn.ARRIVE -> T.nav.arrivedAtDestination
         Turn.STOP -> T.nav.reachedStop(m.stop)
-        else -> instruction(m)
+        else -> instruction(m, road)
     }
 
     /** Joined to an announcement when the next maneuver follows closely: "then turn right". */
-    fun then(m: Maneuver): String = T.nav.then(inSentence(m))
+    fun then(m: Maneuver, road: String? = null): String = T.nav.then(inSentence(m, road))
 
     /** The maneuver inside a longer sentence: "turn left", "you arrive at your destination". */
-    private fun inSentence(m: Maneuver): String = when (m.turn) {
+    private fun inSentence(m: Maneuver, road: String?): String = when (m.turn) {
         Turn.ARRIVE -> T.nav.youArrive
         Turn.STOP -> T.nav.youReachStop(m.stop)
-        else -> lowerFirst(instruction(m))
+        else -> lowerFirst(instruction(m, road))
     }
+
+    private fun action(m: Maneuver, road: String?): String = road?.let { T.nav.onto(action(m), it) } ?: action(m)
 
     private fun action(m: Maneuver): String = when (m.turn) {
         Turn.STRAIGHT -> T.nav.continueStraight

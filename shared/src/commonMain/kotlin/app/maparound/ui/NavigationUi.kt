@@ -120,7 +120,7 @@ fun NavigationBanner(nav: NavigationSession.State, modifier: Modifier = Modifier
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            Guidance.instruction(m),
+                            nav.instruction(m),
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,

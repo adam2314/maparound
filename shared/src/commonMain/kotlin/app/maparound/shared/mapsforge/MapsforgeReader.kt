@@ -23,7 +23,8 @@ class MfWay(val layer: Int, val tags: List<MfTag>, val rings: List<DoubleArray>,
 
 class MfData(val pois: List<MfPoi>, val ways: List<MfWay>, /** Every block read was all water. */ val isWater: Boolean)
 
-enum class MfSelector { ALL, POIS, NAMED }
+/** What to read: everything, only points, only what has a name, or only roads and paths (no points). */
+enum class MfSelector { ALL, POIS, NAMED, ROADS }
 
 class MfHeader(
     val version: Int,
@@ -266,7 +267,7 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
         val tileLat = tileLat(by, sub.baseZoom)
         val tileLon = tileLon(bx, sub.baseZoom)
 
-        for (i in 0 until poisHere) {
+        for (i in 0 until if (selector == MfSelector.ROADS) 0 else poisHere) {
             if (header.debug) r.skip(32) // "***POIStart…***"
             val lat = tileLat + r.vbeS() / 1e6
             val lon = tileLon + r.vbeS() / 1e6
@@ -305,7 +306,9 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
             if (hasLabel) { labelDLat = r.vbeS(); labelDLon = r.vbeS() }
             val dataBlocks = if (flags and 0x08 != 0) r.vbeU() else 1
             val doubleDelta = flags and 0x04 != 0
-            if (selector == MfSelector.NAMED && tags.none { it.key == "name" }) {
+            if ((selector == MfSelector.NAMED && tags.none { it.key == "name" }) ||
+                (selector == MfSelector.ROADS && tags.none { it.key == "highway" })
+            ) {
                 r.pos = end
                 continue
             }

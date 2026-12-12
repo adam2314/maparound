@@ -167,7 +167,7 @@ object WatchProtocol {
             WatchState.NavStatus.WAITING -> T.nav.waitingForGps
             WatchState.NavStatus.ARRIVED -> T.nav.youHaveArrived
             WatchState.NavStatus.OFF_ROUTE -> T.nav.offRoute
-            WatchState.NavStatus.ON_ROUTE -> m?.let(Guidance::instruction) ?: T.nav.navigating
+            WatchState.NavStatus.ON_ROUTE -> m?.let(s::instruction) ?: T.nav.navigating
         }
         val onRoute = status == WatchState.NavStatus.ON_ROUTE && m != null
         return WatchState.Nav(

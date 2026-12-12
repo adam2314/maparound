@@ -67,6 +67,10 @@ object GlTiles {
         app.maparound.tools.ToolsSession.surfaceSource = { a, b ->
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { surface(a, b) }
         }
+        // The names of the roads navigation turns onto, read like the map's tiles.
+        app.maparound.routing.NavigationSession.roadSource = { path ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { onWorker(path)?.bytes }
+        }
         MapLibre.getInstance(context.applicationContext)
         HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().addInterceptor(Answer).build())
         stayConnected(context.applicationContext)

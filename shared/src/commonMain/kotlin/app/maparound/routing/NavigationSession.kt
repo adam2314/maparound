@@ -35,7 +35,12 @@ object NavigationSession {
         /** A new route from here is being calculated (we left the route). */
         val rerouting: Boolean = false,
         val error: String? = null,
-    )
+        /** The roads the maneuvers lead onto, by [Maneuver.index], as they are read from the maps ([roadSource]). */
+        val roads: Map<Int, RoadName> = emptyMap(),
+    ) {
+        /** What to do at [m] for the screens, with the road it leads onto when that is known. */
+        fun instruction(m: Maneuver): String = Guidance.instruction(m, RoadNames.label(roads[m.index]))
+    }
 
     /** Says instructions aloud (Android: TextToSpeech). */
     interface Speaker {
@@ -56,6 +61,12 @@ object NavigationSession {
 
     /** The user's voice setting; set by the platform. */
     var voiceOn: () -> Boolean = { true }
+
+    /**
+     * Reads the roads' names from the offline maps: asks the platform's tile service for a
+     * [RoadNames.path] and gets [RoadNames.encode]'s answer (null: it can't). Null where there are no maps.
+     */
+    var roadSource: (suspend (path: String) -> ByteArray?)? = null
 
     /** Calculates new routes when we leave the route; by default the route planner's router. */
     var router: suspend (List<GeoPoint>, RouteProfile) -> RouteResult = { points, profile -> PlannerSession.router(points, profile) }
@@ -79,6 +90,7 @@ object NavigationSession {
     private var lastFix: GeoFix? = null
     private var rerouteJob: Job? = null
     private var endJob: Job? = null
+    private var roadsJob: Job? = null
     private var nextRerouteAtMs = 0L
     private var offAnnounced = false
     private var run = 0
@@ -267,12 +279,44 @@ object NavigationSession {
             fromHere = fromHere,
         )
         navigator = nav
+        nav.road = { m -> RoadNames.spoken(_state.value.roads[m.index]) }
         _state.value = State(
             active = true, profile = profile, route = route, maneuvers = nav.maneuvers,
             progress = _state.value.progress.takeIf { fromHere },
         )
+        readRoads(nav)
         // Straight away from the last fix, so the new route is announced without waiting for GPS.
         if (fromHere) lastFix?.let { apply(nav, it) }
+    }
+
+    /**
+     * The names of the roads [nav]'s maneuvers lead onto, read from the maps: the first few at
+     * once (they're said first), then the rest in larger batches.
+     */
+    private fun readRoads(nav: Navigator) {
+        roadsJob?.cancel()
+        roadsJob = null
+        val source = roadSource ?: return
+        val probes = RoadNames.probes(nav.route.points, nav.maneuvers)
+        if (probes.isEmpty()) return
+        val batches = listOf(probes.take(FIRST_ROADS)) + probes.drop(FIRST_ROADS).chunked(ROADS_BATCH)
+        roadsJob = scope.launch {
+            val found = HashMap<Int, RoadName>()
+            for (batch in batches) {
+                if (batch.isEmpty()) continue
+                val bytes = try {
+                    source(RoadNames.path(batch.map { it.second }))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                } ?: return@launch
+                if (navigator !== nav) return@launch
+                val roads = RoadNames.decode(bytes)
+                batch.forEachIndexed { k, (index, _) -> roads.getOrNull(k)?.let { found[index] = it } }
+                _state.value = _state.value.copy(roads = found.toMap())
+            }
+        }
     }
 
     private fun say(text: String) {
@@ -283,6 +327,8 @@ object NavigationSession {
     private fun cancelJobs() {
         rerouteJob?.cancel()
         rerouteJob = null
+        roadsJob?.cancel()
+        roadsJob = null
         endJob?.cancel()
         endJob = null
     }
@@ -293,6 +339,10 @@ object NavigationSession {
 
     /** Further than this from a followed line, with no route to it: no straight line there. */
     private const val STRAIGHT_APPROACH_MAX_M = 2_000.0
+
+    /** Roads read at once for a new route, then in batches of [ROADS_BATCH]. */
+    private const val FIRST_ROADS = 4
+    private const val ROADS_BATCH = 24
 
     private const val STALE_MS = 60_000L
     private const val REROUTE_GAP_MS = 15_000L

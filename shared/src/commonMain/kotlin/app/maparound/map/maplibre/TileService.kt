@@ -14,7 +14,8 @@ import kotlin.concurrent.Volatile
  * from the elevation files in [demDir] `/contours/…/<z>/<x>/<y>.pbf` and `/dem/…/<z>/<x>/<y>.png`
  * (Terrarium) for hill shading; label fonts from [fontsDir] as `/fonts/<font>/<range>.pbf`; and
  * for the line of sight, what stands along a line, `/surface/<lat>,<lon>/<lat>,<lon>`
- * ([app.maparound.tools.SurfaceAlong]); the phones' weather map, `/weather/<key>/<z>/<x>/<y>.png`
+ * ([app.maparound.tools.SurfaceAlong]); for navigation, the roads a route turns onto,
+ * `/roads/<probe>;<probe>…` ([app.maparound.routing.RoadNames]); the phones' weather map, `/weather/<key>/<z>/<x>/<y>.png`
  * ([weather]).
  *
  * [respond] runs on the server's own queue, one request at a time; [setMaps] and
@@ -144,6 +145,11 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
             val (a, b) = app.maparound.tools.SurfaceAlong.parse(parts[1], parts[2]) ?: return null
             val m = tiles
             return Response(m.surface(a, b).encode(), "application/octet-stream", temporary = !m.complete)
+        }
+        if (parts.size == 2 && parts[0] == "roads") {
+            val probes = app.maparound.routing.RoadNames.parse(parts[1]) ?: return null
+            val m = tiles
+            return Response(app.maparound.routing.RoadNames.encode(m.roads(probes)), "text/plain; charset=utf-8", temporary = !m.complete)
         }
         if (parts.size != 5) return null
         val z = parts[2].toIntOrNull() ?: return null

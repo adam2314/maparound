@@ -209,7 +209,7 @@ class NavigationService : Service() {
             p == null -> T.nav.navigating
             p.arrived -> T.nav.youHaveArrived
             p.offRoute -> T.nav.offRoute
-            m != null -> Guidance.instruction(m)
+            m != null -> s.instruction(m)
             else -> T.nav.navigating
         }
         val now = System.currentTimeMillis()

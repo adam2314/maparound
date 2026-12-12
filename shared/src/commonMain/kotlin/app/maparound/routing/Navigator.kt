@@ -74,6 +74,9 @@ class Navigator(
     /** Everything to announce, in order along the route; the last is the arrival. */
     val maneuvers: List<Maneuver> = Guidance.maneuvers(pts, route.maneuvers, waypoints, stopNumbers)
 
+    /** The name to say with a maneuver ("…onto Herzl"), once read from the maps; null for none. */
+    var road: (Maneuver) -> String? = { null }
+
     private var along = 0.0
     private var joined = fromHere
     private var next = 0
@@ -135,14 +138,14 @@ class Navigator(
         val now = max(tuning.nowM, speed * tuning.nowS)
         val near = max(tuning.nearM, speed * tuning.nearS)
         val far = max(tuning.farM, speed * tuning.farS)
-        val then = following?.let { ", " + Guidance.then(it) } ?: ""
+        val then = following?.let { ", " + Guidance.then(it, road(it)) } ?: ""
         if (!greeted) {
             greeted = true
             // First words of a route: how far to go, or the first maneuver if it is close.
             return when {
-                distance <= now && m.turn != Turn.ARRIVE -> { said[i] = ALL; muteAhead(i, following); Guidance.now(m) + then }
-                distance <= near -> { said[i] = FAR or NEAR; Guidance.ahead(m, distance) + then }
-                distance <= far * 1.5 -> { said[i] = FAR; Guidance.ahead(m, distance) }
+                distance <= now && m.turn != Turn.ARRIVE -> { said[i] = ALL; muteAhead(i, following); Guidance.now(m, road(m)) + then }
+                distance <= near -> { said[i] = FAR or NEAR; Guidance.ahead(m, distance, road(m)) + then }
+                distance <= far * 1.5 -> { said[i] = FAR; Guidance.ahead(m, distance, road(m)) }
                 else -> T.nav.continueFor(Guidance.spokenDistance(distance))
             }
         }
@@ -151,16 +154,16 @@ class Navigator(
             distance <= now && (s and NOW) == 0 -> {
                 said[i] = ALL
                 muteAhead(i, following)
-                if (m.turn == Turn.ARRIVE) null else Guidance.now(m) + then
+                if (m.turn == Turn.ARRIVE) null else Guidance.now(m, road(m)) + then
             }
             distance <= near && (s and NEAR) == 0 -> {
                 said[i] = s or NEAR or FAR
                 // Too close to the "now" call to be worth saying separately.
-                if (distance <= now * 1.6) null else Guidance.ahead(m, distance) + then
+                if (distance <= now * 1.6) null else Guidance.ahead(m, distance, road(m)) + then
             }
             distance <= far && (s and FAR) == 0 -> {
                 said[i] = s or FAR
-                if (distance <= near * 1.6) null else Guidance.ahead(m, distance)
+                if (distance <= near * 1.6) null else Guidance.ahead(m, distance, road(m))
             }
             else -> null
         }

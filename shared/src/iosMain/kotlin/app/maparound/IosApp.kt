@@ -139,6 +139,18 @@ object IosApp {
                 surfaceLock.unlock()
             }
         }
+        // The names of the roads navigation turns onto: read where the line of sight's surface is.
+        app.maparound.routing.NavigationSession.roadSource = { path ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                surfaceLock.lock()
+                try {
+                    if (surfaceTiles.version != tiles.version) surfaceTiles.setMaps(tiles.mapPaths, tiles.remoteMaps)
+                    surfaceTiles.respond(path)?.bytes
+                } finally {
+                    surfaceLock.unlock()
+                }
+            }
+        }
         PlannerSession.library = tracks
         if (demo) {
             prefs.saveLastPosition(MapPos(47.141, 9.521, 14))

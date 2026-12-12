@@ -50,6 +50,12 @@ open class NavTexts {
     /** [exit]: which exit, 1 = the first. */
     open fun roundaboutExit(exit: Int) = "At the roundabout, take the ${ordinal(exit)} exit"
 
+    /** A turn with the road it leads onto: "Turn left onto Herzl Street"; [action] is one of the turns above. */
+    open fun onto(action: String, road: String) = "$action onto $road"
+
+    /** A road's number when it is only digits: "Route 6". */
+    open fun routeNumber(ref: String) = "Route $ref"
+
     /** At a stop with no turn there (not shown on its own). */
     open val continueOn = "Continue"
 
@@ -226,6 +232,8 @@ object NavTextsHe : NavTexts() {
     override val uTurn = "פניית פרסה"
     override val enterRoundabout = "כניסה לכיכר"
     override fun roundaboutExit(exit: Int) = "בכיכר, יציאה ${ordinal(exit)}"
+    override fun onto(action: String, road: String) = "$action אל $road"
+    override fun routeNumber(ref: String) = "כביש $ref"
     override val continueOn = "להמשיך"
     override val arrive = "הגעה"
 

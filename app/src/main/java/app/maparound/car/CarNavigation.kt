@@ -30,6 +30,7 @@ import app.maparound.i18n.DistanceUnit
 import app.maparound.i18n.HeightUnit
 import app.maparound.i18n.Units
 import app.maparound.routing.NavigationSession
+import app.maparound.routing.RoadNames
 import app.maparound.routing.Turn
 import app.maparound.routing.TurnGlyph
 import kotlinx.coroutines.CoroutineScope
@@ -119,8 +120,8 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
                 .setText(state.error ?: T.nav.offRouteBy(Fmt.distance(Guidance.rounded(p.offsetM).toFloat())))
                 .build()
             else -> RoutingInfo.Builder()
-                .setCurrentStep(step(next), distance(p?.distanceToNextM ?: 0.0))
-                .apply { p?.then?.let { setNextStep(step(it)) } }
+                .setCurrentStep(step(next, state), distance(p?.distanceToNextM ?: 0.0))
+                .apply { p?.then?.let { setNextStep(step(it, state)) } }
                 .build()
         }
     }
@@ -152,7 +153,7 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
                 DateTimeWithZone.create(now + timeTo(p.distanceToNextM, p.remainingM, p.remainingS) * 1000, TimeZone.getDefault()),
             ).build()
             Trip.Builder()
-                .addStep(step(next), stepEstimate)
+                .addStep(step(next, state), stepEstimate)
                 .addDestination(Destination.Builder().setName(T.nav.destination).build(), estimate)
                 .build()
         }
@@ -162,8 +163,11 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
     private fun timeTo(distanceM: Double, remainingM: Double, remainingS: Long?): Long =
         if (remainingS == null || remainingM <= 0) 0 else (remainingS * (distanceM / remainingM)).toLong()
 
-    private fun step(m: RouteManeuver): Step =
-        Step.Builder(Guidance.instruction(m)).setManeuver(maneuver(m)).build()
+    /** A maneuver for the car, with the road it leads onto (also on its own, for the car's displays). */
+    private fun step(m: RouteManeuver, state: NavigationSession.State): Step =
+        Step.Builder(state.instruction(m)).setManeuver(maneuver(m))
+            .apply { RoadNames.label(state.roads[m.index])?.let { setRoad(it) } }
+            .build()
 
     private fun maneuver(m: RouteManeuver): Maneuver {
         val type = when (m.turn) {

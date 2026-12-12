@@ -1,0 +1,185 @@
+# Road names, lanes and better search (plan)
+
+Status (2026-12-12): step 1 (road names at turns) is built and tested; it isn't committed yet.
+Steps 2 to 6 are planned and not started.
+
+## Goal
+
+- **Navigation says where to turn:** "Turn left onto Herzl", "Take the exit towards Netanya", and
+  which lanes to be in before a junction.
+- **Search finds more, and faster:** addresses and places anywhere in an installed region,
+  offline; categories near you or along the route; and better online results.
+
+## What we found
+
+- **BRouter is already the newest release** (1.7.10, 2026-07-17). An "upgrade" brings nothing here.
+- **BRouter's data has no names.** Its routing data (rd5) keeps the tags in `lookups.dat` and no
+  names. For lanes it has only how many there are (`lanes`), with no `turn:lanes` and no
+  `destination`. Its turn hints give the turn type, plus the exit number at roundabouts. No BRouter
+  setting or version gives names or lanes.
+- **Our maps have the names.** The offline maps keep each road's name (local, plus en, nl, fr, de,
+  it, es) and its number (`ref`). `MapsforgeReader` already reads them.
+- **The maps can keep lanes.** Map format 5 stores free-text tag values (`value="%s"` in
+  tag-mapping, as building heights are kept now), and our reader reads them. Turn lanes and
+  signposts need only a pipeline change, not a new format.
+- **Search today:**
+  - Offline, it scans the maps within 25 km of the middle of the screen, names only. There are no
+    addresses: the maps keep house numbers but not `addr:street`.
+  - Online (Photon, then Nominatim), it runs only on pressing search. It sends your position but
+    not your language.
+
+## Decided (2026-12-12)
+
+- **Keep BRouter** for every profile. Names and lanes come from the maps and work with any engine
+  (offline BRouter, brouter.de online, followed tracks).
+- **Valhalla is parked** (see [Not now](#not-now)). We revisit it only if steps 1 and 4 aren't
+  good enough.
+- **Road names first:** app only, no new data.
+
+## Steps
+
+### 1. Road names at turns (built)
+
+For each turn, a **probe** is laid along the route just after it: points every 8 m, up to 64 m, or
+up to the next turn if that comes sooner. At roundabouts it's every 10 m, up to 160 m, so it
+reaches the road out. The probe is matched to the map's roads:
+
+- the road must be within 15 m of most of the probe's legs, and within 35° of their direction;
+- the nearest such road wins, so a pavement or a parallel service road loses to the street;
+- roads without names count too, so a route on an unnamed road doesn't get its neighbour's name;
+- at roundabouts, closed rings are left out, so the road out is found and not the ring.
+
+- **Where it runs:** the in-app tile service answers `/roads/<probe>;<probe>…` with a line per
+  probe (`name␟ref␟highway`). It reads the installed maps, or the streamed ones where none are
+  installed (`MapTiles.roads`), with the new `MfSelector.ROADS`, which reads roads and skips
+  points.
+  - This works the same on Android (a tile worker), iPhone (the line of sight's service) and the
+    web (the tile worker).
+  - The platforms set `NavigationSession.roadSource`.
+- **When:** after each new route, including recalculated ones. The first 4 turns are read at once,
+  then the rest in batches of 24 (`NavigationSession.readRoads`). The names go into
+  `State.roads`, keyed by the route point of each turn.
+- **Words:**
+  - `RoadNames.label` gives the name in the content language, else the local one.
+  - Motorways and trunk roads show their number first ("Route 6" / "כביש 6"). A road with no name
+    shows its number.
+  - `RoadNames.spoken` gives the same text, but only when the voice can read it (Hebrew letters
+    for the Hebrew voice, Latin letters for the others). Otherwise it's just "Turn left".
+  - Texts: `T.nav.onto` ("Turn left onto X" / "פנייה שמאלה אל X") and `T.nav.routeNumber`.
+- **Shown in:** the turn card, the voice, the Android notification, the watch, and Android Auto.
+  In Android Auto it goes in the step text and in `Step.setRoad`.
+- **Tests:**
+  - `RoadNamesTest`: matching, probes, the request and answer formats, labels, the voice, the
+    texts in English and Hebrew, and a navigation session that reads and says a name.
+  - `RoadNamesRealMapTest` (with `MAP_FILE`): with the Israel map, 150 of 150 streets were found
+    around Haifa, Tel Aviv and Jerusalem, about 100 ms per 150 on a PC.
+  - With `ROUTE_FILE` too (a brouter.de GeoJSON), it prints every turn of a real route with its
+    road. On a 25 km car route across Haifa:
+    - city turns got their streets ("At the roundabout, take the 3rd exit onto Mivtsa Yonatan");
+    - roads with only a number got it ("Turn left onto Route 721");
+    - the slip roads with neither got no name, which is right.
+  - On the emulator, the turn card read "Continue straight onto Ruppin".
+- **Limits:**
+  - A turn onto an unnamed slip road gets no name (the turn after it does). Step 5's
+    `destination` fixes that.
+  - A name that changes with no turn isn't announced.
+  - There's no "current road" line yet.
+
+### 2. Online search: language, as you type, ranking (app only)
+
+- Send Photon `lang` (the content language). It already gets `lat`/`lon`. Also pass its location
+  bias (`zoom`, `location_bias_scale`), so nearby places come first without hiding far ones.
+- Search online as you type, after a pause (Photon is made for that), not only on pressing search.
+  Keep the request rate fair to komoot's public server: debounce, and drop requests overtaken by a
+  newer query.
+- Rank the merged list (saved places, offline, online) by match quality, kind (town > street >
+  shop) and distance from you. Show each result's distance and kind.
+
+### 3. Categories near you or along the route (app only)
+
+- Chips under the search field: fuel, water, parking, camping, food, toilets, viewpoints. Each
+  maps to tags the maps already keep (they're drawn).
+- **Near you:** the offline map around you, nearest first.
+- **Along the route** while navigating or planning: the map read along the route's line, within
+  about 1 km (bike/hike) or 2 km (car). Results are sorted by distance along the route and say how
+  far off it they are. "Water along the route" matters for hiking and jeep trips.
+- The web reads them through the tile worker, as for road names.
+
+### 4. Pipeline: lanes, signposts and a search index (my-pipeline; one map rebuild)
+
+Both go into the same monthly build, so the maps are rebuilt once.
+
+- **Tag-mapping** (ways, `renderable="false"`, `value="%s"`): `turn:lanes`, `turn:lanes:forward`,
+  `turn:lanes:backward`, `destination`, `destination:ref`, `destination:forward`,
+  `destination:backward`, `junction:ref`. For nodes: `ref` on `highway=motorway_junction` (exit
+  numbers), if it isn't kept already.
+- **Measure the size on Israel first.** Only roads with these tags grow, mostly motorways and major
+  roads.
+- **A search index per region**, built from the same OSM extract (pyosmium). It's published
+  next to the `.map` in the same release, and the catalog gets its address.
+  - **Entries:** every named place, POI, street and area, in all the kept languages plus the
+    local one. Each has its kind, a point, and an importance (place rank, population, road class).
+  - **Addresses:** nodes and buildings with `addr:housenumber`, `addr:street` and `addr:city`. If
+    the city is missing, the nearest place node's name is used.
+  - **Format:** a compact binary file the shared code reads with okio:
+    - a string table;
+    - entries;
+    - a sorted token list (normalised words) pointing at entries, for prefix search by binary search.
+  - **Normalising:** lower case, no accents, no Hebrew niqqud, final letters folded (ם→מ…),
+    gershayim and hyphens dropped.
+  - **Measure its size on Israel** before deciding on the format.
+
+### 5. Lanes and signposts in the app
+
+- The `/roads` answer gets the approaching road's lanes and destination. The probe is also laid
+  backwards from the turn (50 to 150 m before it).
+  - `turn:lanes:forward` or `:backward` is chosen by whether the route goes with the way's drawing
+    or against it.
+- **Lanes:** split on `|`, then the values in each lane on `;` (left, slight_left, through,
+  slight_right, right, merge_to_…). Mark the lanes whose values match the turn.
+  - Show the lanes as a strip under the turn card.
+  - Android Auto: `Step.addLane` plus a lanes image.
+  - Voice, for motorways only: "keep in the left two lanes".
+- **Signposts:** "Take exit 21 towards Netanya" (`junction:ref` or the junction node's `ref`, plus
+  `destination`/`destination:ref` of the link).
+- **Older maps** have no lanes and nothing changes. The maps' Update card already handles maps
+  without MapAround's trails, and the same works here.
+
+### 6. Offline search from the index
+
+- With a region's index installed, offline search uses it: instant, the whole region, addresses
+  ("Herzl 12 Haifa"), and small typos (one letter off in words of 5 or more letters). The 25 km
+  map scan stays for maps without an index (imported or mapsforge.org maps).
+- The index is downloaded with the map. Existing maps get it through the Update card, or quietly
+  with the next map update.
+
+## Not now
+
+- **Valhalla for cars** ([valhalla-mobile](https://github.com/Rallista/valhalla-mobile)). It gives
+  names, lanes, signposts and exit numbers directly. Costs:
+  - a native library per ABI, plus an iOS build;
+  - per-region routing tiles built in the pipeline;
+  - no offline routing on the web;
+  - two routing engines to maintain, since BRouter stays for hike, bike and off-road.
+- **GraphHopper.** Its offline Android support was dropped, and it gives lanes only in its
+  navigate endpoint ([PR #2997](https://github.com/graphhopper/graphhopper/pull/2997)).
+
+## Open questions
+
+- The size of the lane tags and of the search index, per region (measure on Israel).
+- Whether the index goes in the same release asset as the `.map` or a separate one. A separate one
+  keeps map-only downloads as they are.
+- How much as-you-type searching komoot's public Photon tolerates. Our own Photon is a later
+  option.
+
+## Sources
+
+- BRouter releases: https://github.com/abrensch/brouter/releases
+- BRouter voice hints: https://zod.github.io/brouter/features/voicehints.html
+- Kurviger on BRouter's turn instructions: https://forum.kurviger.com/t/app-improve-brouter-turn-instructions/3143
+- Valhalla turn-by-turn API: https://valhalla.github.io/valhalla/api/turn-by-turn/api-reference
+- Ferrostar route providers: https://stadiamaps.github.io/ferrostar/route-providers.html
+- OSRM lanes: https://github.com/Project-OSRM/osrm-backend/issues/2935
+- OSM `turn:lanes`: https://wiki.openstreetmap.org/wiki/Key:turn:lanes:forward
+- Photon: https://github.com/komoot/photon
+- Our maps' pipeline: https://github.com/adam2314/my-pipeline

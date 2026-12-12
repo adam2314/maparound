@@ -109,6 +109,27 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
         }
     }
 
+    /** The roads the route [probes] run along, for the names of the roads turned onto ([app.maparound.routing.RoadNames]). */
+    fun roads(probes: List<app.maparound.routing.RoadNames.Probe>): List<app.maparound.routing.RoadName?> {
+        // Each probe's own box: a batch can spread along a long route, over regions it doesn't touch.
+        val boxes = probes.filter { it.points.isNotEmpty() }.map { p ->
+            GeoBox(
+                (p.points.minOf { it.lat } * 1e6).toInt(), (p.points.minOf { it.lon } * 1e6).toInt(),
+                (p.points.maxOf { it.lat } * 1e6).toInt(), (p.points.maxOf { it.lon } * 1e6).toInt(),
+            )
+        }
+        complete = true
+        val local = opened.filterNot { MapNames.isWorld(it.first.substringAfterLast('/').substringAfterLast('\\')) }.map { it.second }
+        val far = if (remote.isNotEmpty()) opened(remote.filter { r -> boxes.any(r::reaches) }).map { it.second } else emptyList()
+        return try {
+            app.maparound.routing.RoadNames.read(local + far, probes)
+        } catch (e: StreamUnavailable) {
+            complete = false
+            MapStream.missed()
+            app.maparound.routing.RoadNames.read(local, probes)
+        }
+    }
+
     private fun make(z: Int, x: Int, y: Int, box: GeoBox, countries: Boolean, far: List<Pair<RemoteMap, MapsforgeFile>>, ground: ((Double, Double) -> Float)?): MvtTile {
         val t = MvtTile(z, x, y)
         val all = if (far.isEmpty()) maps else maps + far.map { it.second }

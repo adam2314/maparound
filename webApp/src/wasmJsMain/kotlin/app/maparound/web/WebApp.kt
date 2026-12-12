@@ -149,6 +149,10 @@ class WebApp(
                 suspendCoroutine { c -> tilesAsk(SurfaceAlong.path(a, b)) { c.resume(it?.toByteArray()?.let(SurfaceAlong::decode)) } }
             }
         }
+        // The names of the roads navigation turns onto: read by the tile worker too.
+        app.maparound.routing.NavigationSession.roadSource = { path ->
+            if (!maps.available) null else suspendCoroutine { c -> tilesAsk(path) { c.resume(it?.toByteArray()) } }
+        }
         PlannerSession.library = tracks
         PlannerSession.router = { points, profile -> route(points, profile) }
     }

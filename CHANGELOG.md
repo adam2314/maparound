@@ -2,6 +2,14 @@
 
 ## Not released yet
 
+- **Navigation names the road you turn onto**: "Turn left onto Herzl", on the turn card, in the
+  voice, in the notification, on the watch and in Android Auto. The router's routes have no names,
+  so they're read from the offline map (or the streamed one) along the route just after each turn:
+  the road it runs on, not the pavement beside it, and at a roundabout the road out of it.
+  Motorways and trunk roads go by their number ("Route 6"), and a road with no name by its number.
+  Names are in the app's language where the map has it. The voice says a name only when it can
+  read it (Hebrew letters for the Hebrew voice, Latin ones for English), otherwise just the turn.
+  On Android, the iPhone and the web.
 - **Navigation glides instead of jumping**: the map and your position moved once a second, a
   second's travel at a time (28 m at 100 km/h), the position first and the map catching up after
   it. Now both are drawn about 30 times a second, carried on at your speed between fixes: along the
