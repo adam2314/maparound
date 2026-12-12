@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 1.1.0 (version code 17)
 
 - **Search finds places online as you type, in one list**: online results (OpenStreetMap, through
   Photon) now come in a moment after you stop typing, not only on pressing search. The results

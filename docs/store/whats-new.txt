@@ -1,14 +1,14 @@
 <en-US>
-MapAround 1.0.1: fixes.
-• Close in, no more stray straight road pieces across the map (also in 3D and in the car).
-• The 3D view runs on without seams where its detail changes, with buildings up to 2.5 km away.
-• Buildings stand up in the car's 3D map.
-• An older offline map without marked trails shows a card: Update downloads MapAround's map of the region in one tap.
+MapAround 1.1.0
+• Navigation names the road you turn onto: "Turn left onto Herzl", on the turn card, in the voice, on the watch and in Android Auto, read from your offline map.
+• Navigation glides at any speed instead of jumping once a second.
+• The blue dot points the way you're heading, and while navigating shows how you travel: car, bike or on foot.
+• Search shows online places as you type, in one list: best match first, towns before streets.
 </en-US>
 <iw-IL>
-MapAround 1.0.1: תיקונים.
-• בהגדלה, אין יותר קטעי כביש ישרים תועים לרוחב המפה (גם בתלת־ממד וברכב).
-• תצוגת התלת־ממד רציפה, בלי תפרים במקום שבו הפירוט משתנה, ועם מבנים עד 2.5 ק"מ.
-• המבנים עומדים במפת התלת־ממד ברכב.
-• מפת אופליין ישנה בלי שבילים מסומנים מציגה כרטיס: "עדכון" מוריד את המפה של MapAround לאזור בהקשה אחת.
+MapAround 1.1.0
+• הניווט אומר את שם הכביש שאליו פונים: "פנייה שמאלה אל הרצל", בכרטיס הפנייה, בקול, בשעון וב־Android Auto, מתוך המפה האופליין.
+• הניווט זורם בכל מהירות, בלי לקפוץ פעם בשנייה.
+• הנקודה הכחולה מצביעה לכיוון התנועה, ובניווט מראה גם איך נוסעים: רכב, אופניים או ברגל.
+• החיפוש מציג מקומות מהרשת תוך כדי הקלדה, ברשימה אחת: ההתאמה הטובה ראשונה, ערים לפני רחובות.
 </iw-IL>
