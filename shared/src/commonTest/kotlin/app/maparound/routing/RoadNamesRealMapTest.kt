@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okio.buffer
+import okio.use
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
