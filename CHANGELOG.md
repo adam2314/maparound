@@ -1,5 +1,13 @@
 # Changelog
 
+## Not released yet
+
+- **The web's 3D view zoomed out to the globe no longer stops working**: after a move there, it
+  put the view's middle on the ground by a reckoning for a flat map, which from that high up ran
+  past the pole, and the map stopped with an error. On the globe the camera is far above any hill,
+  so that step (and turning around a place, which goes around the middle there) is left to closer
+  in. On the web.
+
 ## 1.0.1 (version code 16)
 
 - **Marked trails in Topo's look on older maps too**: an older offline map without the trails

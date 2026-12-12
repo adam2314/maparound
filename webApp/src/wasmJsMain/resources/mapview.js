@@ -620,7 +620,16 @@
    * turns flat only between 10 and 12, and in that turn a steep tilt drew the relief as walls of
    * stretched streaks). Closer in, the globe's curve doesn't show anyway; the atmosphere fades by 9.
    */
-  const PROJECTION_3D = { type: ['interpolate', ['linear'], ['zoom'], 6, 'vertical-perspective', 8, 'mercator'] };
+  const FLAT_3D_ZOOM = 8;
+  const PROJECTION_3D = { type: ['interpolate', ['linear'], ['zoom'], 6, 'vertical-perspective', FLAT_3D_ZOOM, 'mercator'] };
+  /**
+   * Below FLAT_3D_ZOOM the 3D view is (turning into) the globe: the camera is hundreds of
+   * kilometres up, far clear of any hill, and the camera-and-ground maths here, done on a flat
+   * map, don't hold (a line from the camera ran past the pole, a latitude MapLibre throws on).
+   */
+  function onGlobe() { return map.getZoom() < FLAT_3D_ZOOM; }
+  /** The furthest north or south the map goes (Web Mercator's edge). */
+  const MAX_LAT = 85.051129;
   /** Around the globe: space (the atmosphere's glow is MapLibre's). */
   const SPACE = 'radial-gradient(ellipse at 50% 60%, #1b2a4a 0%, #0a1020 70%)';
   /** While the 3D view is open: its settings, and the 2D view to go back to. */
@@ -846,7 +855,7 @@
    * the new middle; the zoom follows its distance, the tilt and the bearing stay.
    */
   function groundMiddle() {
-    if (!map.terrain) return;
+    if (!map.terrain || onGlobe()) return;
     const k = Math.PI / 180, c = map.getCenter(), e0 = map.transform.elevation, zoom = map.getZoom();
     const d = cameraDistance(), p = map.getPitch() * k, b = map.getBearing() * k, cosLat = Math.cos(c.lat * k);
     const back = d * Math.sin(p), up = d * Math.cos(p);
@@ -855,7 +864,8 @@
       const m = (s - 1) * back;
       return { lng: c.lng + m * Math.sin(b) / (EARTH_R * cosLat) / k, lat: c.lat + m * Math.cos(b) / EARTH_R / k, alt: e0 + (1 - s) * up };
     };
-    const below = (q) => q.alt <= map.terrain.getElevationForLngLatZoom(new maplibregl.LngLat(q.lng, q.lat), map.transform.tileZoom);
+    // Past the map's edge (towards a pole): no ground there, the search ends.
+    const below = (q) => Math.abs(q.lat) < MAX_LAT && q.alt <= map.terrain.getElevationForLngLatZoom(new maplibregl.LngLat(q.lng, q.lat), map.transform.tileZoom);
     if (below(at(0.05))) return; // the camera itself in the ground: the tilt sees to that
     let lo = 0.05, hi = 0;
     for (let s = 0.1; s <= 4; s += 0.05) { if (below(at(s))) { hi = s; break; } lo = s; }
@@ -888,7 +898,7 @@
 
   /** The ground under (x, y), read once from the relief as drawn; null on the sky or too far off. */
   function pickPivot(x, y) {
-    if (!map || !map.terrain) return null;
+    if (!map || !map.terrain || onGlobe()) return null; // the globe: around the middle
     let at;
     try { at = map.unproject([x, y]); } catch (e) { return null; }
     if (!at || isNaN(at.lng) || isNaN(at.lat)) return null;
@@ -966,6 +976,14 @@
       pitch = p; // not down into the hill: only the turn
       next = place(pitch);
     }
+    if (!(Math.abs(next.view.center[1]) < MAX_LAT)) {
+      // Swung past the map's edge (near a pole): around the middle from here on.
+      pivot = null;
+      unmarkPivot();
+      map.jumpTo({ bearing: b + turn, pitch: pitch, elevation: alt0 });
+      view3d.pitch = pitch;
+      return;
+    }
     map.jumpTo(next.view);
     view3d.pitch = pitch;
   }
@@ -979,7 +997,9 @@
     const before = map.transform.screenPointToLocation(pt);
     map.jumpTo({ zoom: zoom, bearing: bearing, elevation: elevation });
     const after = map.transform.screenPointToLocation(pt), c = map.getCenter();
-    map.jumpTo({ center: [c.lng + before.lng - after.lng, c.lat + before.lat - after.lat], elevation: elevation });
+    const lng = c.lng + before.lng - after.lng, lat = c.lat + before.lat - after.lat;
+    if (isNaN(lng) || isNaN(lat)) return; // the fingers off the globe: the zoom alone
+    map.jumpTo({ center: [lng, Math.max(-MAX_LAT, Math.min(MAX_LAT, lat))], elevation: elevation });
   }
 
   /** The tilt eased to pitch over ms, the middle's height held (an ease of MapLibre's re-grounds it). */
