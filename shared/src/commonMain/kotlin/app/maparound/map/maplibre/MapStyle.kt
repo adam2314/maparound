@@ -218,9 +218,9 @@ class MapStyle(
     }.toString()
 
     /**
-     * The offline maps' buildings as blocks: their height (or 3 m a level, else 7 m) from where they
-     * start (min_height), from zoom 14 (MapLibre's; the tiles have buildings from there). As the
-     * web app's 3D view draws them (mapview.js), without its terrain.
+     * The offline maps' buildings as blocks: [BUILDING_HEIGHT] high from where they start
+     * (min_height), from zoom 14 (MapLibre's; the tiles have buildings from there). As the web
+     * app's 3D view draws them (mapview.js), without its terrain.
      */
     private fun buildingsLayer() = layer(BUILDINGS_3D, "fill-extrusion") {
         put("source", OSM_SOURCE)
@@ -230,10 +230,8 @@ class MapStyle(
         put("paint", obj(
             "fill-extrusion-color" to "#D6CBC1",
             "fill-extrusion-opacity" to 0.9,
-            "fill-extrusion-height" to arr(
-                "coalesce", arr("to-number", arr("get", "height")), arr("*", 3, arr("to-number", arr("get", "building:levels"))), 7,
-            ),
-            "fill-extrusion-base" to arr("coalesce", arr("to-number", arr("get", "min_height")), 0),
+            "fill-extrusion-height" to BUILDING_HEIGHT,
+            "fill-extrusion-base" to arr("case", arr("has", "min_height"), arr("to-number", arr("get", "min_height"), 0), 0),
         ))
     }
 
@@ -862,6 +860,40 @@ class MapStyle(
         }
 
         private fun eq(key: String, value: String) = arr("==", arr("get", key), value)
+
+        /**
+         * A building's height in metres, as the phone's 3D view works it out
+         * ([app.maparound.three.Buildings.heightOf]): its height, else its floors × 3 m (and its
+         * roof's × 1.5 m) + 1 m, else a usual one for its kind (a shed 3 m, a house 7, flats 12…),
+         * 2 to 600 m. Each tag is looked for with `has` first: MapLibre's `to-number` makes a
+         * missing value 0, so a `coalesce` of them stopped at a missing height and stood most
+         * buildings 0 m high. The car's 3D buildings use it, and the web app's (mapview.js, given
+         * it by WebMap).
+         */
+        val BUILDING_HEIGHT: JsonArray by lazy {
+            val byKind = buildJsonArray {
+                add(JsonPrimitive("match"))
+                add(arr("get", "building"))
+                for ((kinds, h) in app.maparound.three.Buildings.KIND_HEIGHTS) {
+                    add(JsonArray(kinds.map(::JsonPrimitive)))
+                    add(JsonPrimitive(h))
+                }
+                add(JsonPrimitive(app.maparound.three.Buildings.USUAL_HEIGHT))
+            }
+            val floors = arr(
+                "case", arr("has", "building:levels"),
+                arr(
+                    "+",
+                    arr("*", 3, arr("to-number", arr("get", "building:levels"), 2)),
+                    arr("*", 1.5, arr("to-number", arr("get", "roof:levels"), 0)),
+                    1,
+                ),
+                byKind,
+            )
+            // A height that isn't a plain number (the tiles keep "12 m" as text): by its floors.
+            val height = arr("case", arr("has", "height"), arr("to-number", arr("get", "height"), floors), floors)
+            arr("min", 600, arr("max", 2, height))
+        }
 
         /** A JSON array from strings, numbers, booleans and JSON elements. */
         internal fun arr(vararg items: Any): JsonArray = buildJsonArray { items.forEach { add(json(it)) } }

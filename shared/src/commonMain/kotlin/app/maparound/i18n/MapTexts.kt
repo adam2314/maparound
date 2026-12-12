@@ -23,6 +23,11 @@ open class MapTexts {
     open val noOfflineMapHere = "No offline map here"
     open val getMap = "Get map"
 
+    /** An installed map without the marked trails built in (an older mapsforge.org one), offered MapAround's. */
+    open val noTrailsInMap = "No marked trails in this map"
+    /** "Israel and Palestine: MapAround's map has them · 93 MB" */
+    open fun trailsInUpdate(title: String, size: String?) = "$title: MapAround's map has them" + (size?.let { " · $it" } ?: "")
+
     // ---- terrain the map gets by itself ----
     /** The map's own terrain download, as the Offline tab names it ("Downloading terrain · contours here"). */
     open val contoursHere = "contours here"
@@ -400,6 +405,8 @@ object MapTextsHe : MapTexts() {
     override val getOfflineMaps = "הורדת מפות אופליין"
     override val noOfflineMapHere = "אין כאן מפת אופליין"
     override val getMap = "הורדת המפה"
+    override val noTrailsInMap = "אין שבילים מסומנים במפה הזו"
+    override fun trailsInUpdate(title: String, size: String?) = "$title: במפה של MapAround הם מובנים" + (size?.let { " · $it" } ?: "")
 
     override val contoursHere = "קווי גובה כאן"
     override fun gettingTerrain(done: Int, total: Int) =

@@ -142,16 +142,23 @@ object Buildings {
         val levels = tags["building:levels"]?.toFloatOrNull()
         val roof = tags["roof:levels"]?.toFloatOrNull() ?: 0f
         if (levels != null) return (levels * 3f + roof * 1.5f + 1f).coerceIn(2f, 600f)
-        return when (tags["building"] ?: tags["building:part"]) {
-            "garage", "garages", "shed", "carport", "roof", "hut", "cabin", "kiosk" -> 3f
-            "house", "detached", "semidetached_house", "terrace", "bungalow", "farm" -> 7f
-            "apartments", "residential" -> 12f
-            "commercial", "office", "retail", "hotel", "hospital", "school", "university" -> 14f
-            "industrial", "warehouse", "hangar" -> 9f
-            "church", "cathedral", "mosque", "synagogue" -> 15f
-            else -> 7f
-        }
+        val kind = tags["building"] ?: tags["building:part"]
+        return KIND_HEIGHTS.firstOrNull { kind in it.first }?.second ?: USUAL_HEIGHT
     }
+
+    /**
+     * A usual height for a building of a kind with no height or floors given (metres); else
+     * [USUAL_HEIGHT]. The car's and the web's 3D buildings use them too (MapStyle.BUILDING_HEIGHT).
+     */
+    val KIND_HEIGHTS: List<Pair<List<String>, Float>> = listOf(
+        listOf("garage", "garages", "shed", "carport", "roof", "hut", "cabin", "kiosk") to 3f,
+        listOf("house", "detached", "semidetached_house", "terrace", "bungalow", "farm") to 7f,
+        listOf("apartments", "residential") to 12f,
+        listOf("commercial", "office", "retail", "hotel", "hospital", "school", "university") to 14f,
+        listOf("industrial", "warehouse", "hangar") to 9f,
+        listOf("church", "cathedral", "mosque", "synagogue") to 15f,
+    )
+    const val USUAL_HEIGHT = 7f
 
     private class FloatArrayBuilder {
         private var a = FloatArray(1 shl 14)

@@ -782,7 +782,7 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
         }
 
         // Not while the intro waits: what it turns to isn't in this frame's tiles yet.
-        if (introTo == null) evict(sel.nodes + margin.keys)
+        if (introTo == null) evict(sel.nodes + margin.keys, wantBuildings.keys + ahead?.buildings?.keys.orEmpty())
         val loading = engine.pending
         status = if (loading > 0) T.map.loadingTiles(loading) else ""
         onFrame?.invoke(FrameState(eye, viewProj, e, viewWidth, viewHeight, alt, d, labelTiles.keys.toList()))
@@ -941,8 +941,12 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
         }
     }
 
-    /** Keeps GPU memory bounded: drops the least recently drawn shapes and pictures that aren't [needed] now. */
-    private fun evict(needed: Set<TileId>) {
+    /**
+     * Keeps GPU memory bounded: drops the least recently drawn shapes and pictures that aren't
+     * [needed] now, and buildings that aren't [neededBuildings] (dropping those, the view asked for
+     * them again at once: loaded, dropped and loaded again while it wanted more than were kept).
+     */
+    private fun evict(needed: Set<TileId>, neededBuildings: Set<TileId>) {
         if (meshes.size > MAX_MESHES) {
             val drop = meshes.entries.filter { it.key !in needed }.sortedBy { it.value.used }.take(meshes.size - MAX_MESHES)
             for ((id, m) in drop) {
@@ -960,7 +964,7 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
             }
         }
         if (buildings.size > MAX_BUILDING_TILES) {
-            val drop = buildings.entries.sortedBy { it.value.used }.take(buildings.size - MAX_BUILDING_TILES)
+            val drop = buildings.entries.filter { it.key !in neededBuildings }.sortedBy { it.value.used }.take(buildings.size - MAX_BUILDING_TILES)
             for ((id, b) in drop) {
                 if (b.vbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(b.vbo), 0)
                 buildings.remove(id)
@@ -1042,14 +1046,10 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
             val sel = GlobeTileSelector.select(eye, viewProj, engine.textures.maxZoom, maxHeight = (MAX_TERRAIN_M * e).toDouble(), previous = previous)
             val tiles = HashMap<TileId, Double>()
             for (t in sel.nodes) tiles[t] = t.z * 1e9 + distTo(t, eye)
-            val buildings = HashMap<TileId, Double>()
-            if (buildingsOn && engine.hasBuildings && d < 4_000) {
-                for (l in sel.leaves) {
-                    if (l.z < 16) continue
-                    val b = l.ancestorAt(16)
-                    val dd = distTo(b, target)
-                    if (dd < 2_500.0) buildings[b] = dd
-                }
+            val buildings = if (buildingsOn && engine.hasBuildings && d < 4_000) {
+                BuildingTiles.choose(sel.leaves, { distTo(it, target) }, withinM = 2_500.0, max = MAX_BUILDING_TILES)
+            } else {
+                emptyMap()
             }
             val labels = LinkedHashMap<TileId, Double>()
             for (l in sel.leaves) {
@@ -1102,7 +1102,8 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
 
         /** Above any of the view's own priorities (zoom × 1e9 + metres; the intro's groups × 1e12). */
         private const val MARGIN_PRIORITY = 1e15
-        private const val MAX_BUILDING_TILES = 40
+        /** Building tiles kept (about 1 MB each in a city): the view's nearest, at most. */
+        private const val MAX_BUILDING_TILES = 60
         private const val MAX_TERRAIN_M = 9_000f
         private const val LABEL_ZOOM = 14
         /** A picture's crossfade, and a tile's fade in from the haze where nothing was. */

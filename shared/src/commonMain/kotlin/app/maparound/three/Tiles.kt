@@ -45,6 +45,41 @@ data class TileId(val z: Int, val x: Int, val y: Int) {
 }
 
 /**
+ * The 3D view's buildings come by zoom-[ZOOM] tile (all those whose middle is in it), for the
+ * view's tiles of zoom [FROM_LEAF_ZOOM] and finer: the zoom-15 ones as well (in a tilted view, those
+ * just beyond the finest), whose buildings were left lying flat in the map picture.
+ */
+object BuildingTiles {
+    const val ZOOM = 16
+    const val FROM_LEAF_ZOOM = 15
+
+    /**
+     * The building tiles for the view's [leaves], within [withinM] metres of the view's middle
+     * ([distanceM] of a tile, which is also the priority), the nearest [max] of them.
+     */
+    fun choose(leaves: Collection<TileId>, distanceM: (TileId) -> Double, withinM: Double, max: Int): Map<TileId, Double> {
+        val out = HashMap<TileId, Double>()
+        for (l in leaves) {
+            if (l.z < FROM_LEAF_ZOOM) continue
+            val tiles = if (l.z >= ZOOM) listOf(l.ancestorAt(ZOOM)) else covering(l)
+            for (b in tiles) {
+                if (b in out) continue
+                val d = distanceM(b)
+                if (d < withinM) out[b] = d
+            }
+        }
+        if (out.size <= max) return out
+        return out.entries.sortedBy { it.value }.take(max).associate { it.key to it.value }
+    }
+
+    /** The zoom-[ZOOM] tiles that make up [t] (coarser than that). */
+    private fun covering(t: TileId): List<TileId> {
+        val n = 1 shl (ZOOM - t.z)
+        return (0 until n).flatMap { dy -> (0 until n).map { dx -> TileId(ZOOM, t.x * n + dx, t.y * n + dy) } }
+    }
+}
+
+/**
  * What a drawn tile wears: the picture [pic] (its own, or an ancestor's while its own loads; null
  * for none yet), crossfading from [from] (what it wore before; null: from blank) since [since]
  * (0: not fading).

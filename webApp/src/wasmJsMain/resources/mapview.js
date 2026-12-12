@@ -695,8 +695,11 @@
   // side sank into the hill. The tiles say how the ground under its corners varies from its middle
   // (relief_up / relief_down, from the elevation data); the terrain is drawn exaggerated: the roof
   // goes up to its height above the highest corner, the walls down past the lowest.
+  // The height itself (metres): MapStyle.BUILDING_HEIGHT, the car's too, given as the map is made
+  // (setBuildingHeight). Until then the usual 7 m.
+  let buildingHeightExpr = 7;
   function buildingHeight() {
-    return ['coalesce', ['to-number', ['get', 'height']], ['*', 3, ['to-number', ['get', 'building:levels']]], 7];
+    return buildingHeightExpr;
   }
   function buildingTop(exaggeration) {
     return ['+', buildingHeight(), ['*', exaggeration, ['coalesce', ['get', 'relief_up'], 0]]];
@@ -1374,6 +1377,10 @@
     /** The 3D view's satellite imagery: a {z}/{x}/{y} template; from the next time it opens. */
     setImagery(template) {
       imagery = template.replace('{s}', 'a');
+    },
+    /** The 3D buildings' height: a MapLibre expression (JSON), MapStyle.BUILDING_HEIGHT. */
+    setBuildingHeight(json) {
+      buildingHeightExpr = JSON.parse(json);
     },
     /** The 3D view's terrain tiles: a {z}/{x}/{y} template, Terrarium or (mapbox) Terrain-RGB; from the next time it opens. */
     setTerrain3d(template, mapbox) {

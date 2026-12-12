@@ -66,6 +66,7 @@ private fun mlSetTerrain3d(template: String, mapbox: Boolean): Unit = js("{ MapA
 fun setTerrain3dSource(template: String, mapbox: Boolean) = mlSetTerrain3d(template, mapbox)
 
 private fun mlSetImagery(template: String): Unit = js("{ MapAroundMap.setImagery(template); }")
+private fun mlSetBuildingHeight(json: String): Unit = js("{ MapAroundMap.setBuildingHeight(json); }")
 
 /** The 3D view's satellite imagery ({z}/{x}/{y}): used from the next time it opens. */
 fun setImagery3d(template: String) = mlSetImagery(template)
@@ -85,6 +86,8 @@ class WebNativeMap(style: String, symbolsUrl: String, tiles: (String) -> JsAny?)
     init {
         mlCreate("map", style, symbolsUrl, tiles) { callbacks?.onUserGesture() }
         mlSetRtl(app.maparound.i18n.I18n.rtl)
+        // The 3D view's buildings as tall as the car's (and the phone's 3D view's).
+        mlSetBuildingHeight(app.maparound.map.maplibre.MapStyle.BUILDING_HEIGHT.toString())
     }
 
     override fun setStyle(json: String) = mlSetStyle(json)

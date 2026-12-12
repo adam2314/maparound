@@ -38,6 +38,11 @@ There are two ways to have them on the map:
 In **Map layers → Overlays**, **Marked hiking trails** switches them on and off. They're drawn
 offline in the Topo styles where your maps have them, and as the online overlay on other maps.
 
+Looking at an older map without them (mapsforge.org's, from before MapAround made its own), a card
+on the map says **No marked trails in this map**. **Update** there downloads MapAround's map of
+that region in its place (its size is on the card; on Wi‑Fi only if you set that). Its trails are
+then drawn in the Topo style, offline, as on the web.
+
 (Android used to download trails by area for other maps, from the Overpass API. MapAround's maps
 have them built in now, so that download is gone, and its data is deleted from the phone.)
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## Not released yet
+
+- **Marked trails in Topo's look on older maps too**: an older offline map without the trails
+  built in (mapsforge.org's, from before MapAround made its own) left them to waymarkedtrails.org's
+  online layer, in its look (purple lines, trail badges), not in the Topo styles' as on the web.
+  Looking at one, a card on the map now says **No marked trails in this map**, and its **Update**
+  downloads MapAround's map of the region in its place, in one tap (its size on the card; on Wi‑Fi
+  only if that's set). On Android, the iPhone and the web.
+- **3D buildings stand up in the car and on the web**: a building whose map gave no height in
+  metres was drawn flat, almost all of them. Now it stands at its floors (3 m each, the roof's
+  too) or at a usual height for its kind (a house 7 m, flats 12 m, an office 14 m), as in the
+  phone's 3D view.
+- **The phone's 3D view: buildings farther away too**: the part of the view drawn from coarser
+  pictures (a zoom out from the nearest) had no buildings, and buildings already loaded were
+  dropped and loaded again as the view moved. Now they stand up to 2.5 km away and stay.
+
 ## 1.0.0 (version code 15: out of beta)
 
 Everything since 0.5.3: what the beta's 0.5.4 to 0.5.6 brought (version codes 10 to 14), and the

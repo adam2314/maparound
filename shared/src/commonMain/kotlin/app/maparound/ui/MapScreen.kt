@@ -380,6 +380,9 @@ fun MapScreen(
         }
     }
     val offer = offerRegion?.takeIf { it.path !in declinedRegions }
+    // Where the installed map has no marked trails built in: MapAround's map of the region, offered.
+    val trailsUpdate = rememberTrailsUpdate(controller, localMaps, !embedded && onOpenOffline != null && showingOffline && trailsOn && MapThemes.drawsTerrain(theme))
+        ?.takeIf { it.path !in declinedRegions }
 
     // Tiles asked for already (the sea has none: not again and again).
     val terrainAsked = remember { HashSet<Pair<Int, Int>>() }
@@ -1456,6 +1459,12 @@ fun MapScreen(
                     Tip(T.common.notNow) { IconButton(onClick = { declinedRegions += offer.path }) { Icon(Icons.Filled.Close, contentDescription = T.common.notNow) } }
                 }
             }
+        } else if (trailsUpdate != null && !planner.active && !tools.active && !nav.active) {
+            TrailsUpdateCard(
+                Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH), trailsUpdate,
+                onMessage = { m -> scope.launch { snackbar.showSnackbar(m) } },
+                onDone = { declinedRegions += trailsUpdate.path },
+            )
         }
 
         // Under the 3D view the 3D view's own column is shown: this one (its + and − following the
@@ -2777,11 +2786,11 @@ private fun overlap(a: GeoBounds, b: GeoBounds): GeoBounds? {
 }
 
 /** From which zoom the map offers the map made for where it looks, and how often it looks. */
-private const val OFFER_ZOOM = 7
-private const val OFFER_CHECK_MS = 1_500L
+internal const val OFFER_ZOOM = 7
+internal const val OFFER_CHECK_MS = 1_500L
 
 /** The app's regions, once they're read (the web app fetches them as it starts); null if they never are. */
-private suspend fun regionsWhenRead(): MapRegions? {
+internal suspend fun regionsWhenRead(): MapRegions? {
     repeat(60) {
         withContext(Dispatchers.Default) { MapRegions.bundled }?.let { return it }
         delay(500)
