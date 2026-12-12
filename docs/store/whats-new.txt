@@ -1,16 +1,14 @@
 <en-US>
-MapAround 1.0: out of beta. Thank you, testers!
-• Line of sight counts the map's buildings and trees, with a detailed side view: zoom in, drag A or B to set its height.
-• Layers → Data: drainage basins, the rain radar, weather maps with moving wind, and where people hike (GPS traces).
-• The tools and the data's cards fold down to one line.
-• Paper map scales: tap the scale line.
-• Clearer paths, flash-flood streams dashed.
+MapAround 1.0.1: fixes.
+• Close in, no more stray straight road pieces across the map (also in 3D and in the car).
+• The 3D view runs on without seams where its detail changes, with buildings up to 2.5 km away.
+• Buildings stand up in the car's 3D map.
+• An older offline map without marked trails shows a card: Update downloads MapAround's map of the region in one tap.
 </en-US>
 <iw-IL>
-MapAround 1.0: יוצאים מבטא. תודה לבודקים!
-• קו ראייה מתחשב במבנים ובעצים של המפה, עם מבט צד מפורט: אפשר להגדיל, ולגרור את A או B כדי לשנות גובה.
-• שכבות ← נתונים: אגני ניקוז, מכ"ם גשם, מפות מזג אוויר עם רוח בתנועה, ואיפה אנשים מטיילים (מסלולי GPS).
-• הכלים וכרטיסי הנתונים מתקפלים לשורה אחת.
-• קני מידה של מפות נייר: הקשה על קו קנה המידה.
-• שבילים ברורים יותר, נחלי שיטפונות בקו מקווקו.
+MapAround 1.0.1: תיקונים.
+• בהגדלה, אין יותר קטעי כביש ישרים תועים לרוחב המפה (גם בתלת־ממד וברכב).
+• תצוגת התלת־ממד רציפה, בלי תפרים במקום שבו הפירוט משתנה, ועם מבנים עד 2.5 ק"מ.
+• המבנים עומדים במפת התלת־ממד ברכב.
+• מפת אופליין ישנה בלי שבילים מסומנים מציגה כרטיס: "עדכון" מוריד את המפה של MapAround לאזור בהקשה אחת.
 </iw-IL>

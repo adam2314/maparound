@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 1.0.1 (version code 16)
 
 - **Marked trails in Topo's look on older maps too**: an older offline map without the trails
   built in (mapsforge.org's, from before MapAround made its own) left them to waymarkedtrails.org's
