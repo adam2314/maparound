@@ -37,7 +37,7 @@ class MvtTest {
 
     @Test
     fun encodesLayersFeaturesAndWinding() {
-        val t = MvtTile(14, 9786, 6463) // somewhere in Liechtenstein
+        val t = MvtTile(14, 8624, 5752) // in Liechtenstein, where the points are
         val n = 47.0 + 0.155
         val w = 9.0 + 0.51
         t.layer("poi").point(n - 0.001, w + 0.001, mapOf("name" to "Hut", "ele" to 1200L))

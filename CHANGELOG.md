@@ -15,6 +15,11 @@
 - **The phone's 3D view: buildings farther away too**: the part of the view drawn from coarser
   pictures (a zoom out from the nearest) had no buildings, and buildings already loaded were
   dropped and loaded again as the view moved. Now they stand up to 2.5 km away and stay.
+- **No more stray road pieces on the offline map**: close in (and in the 3D view, and in the car),
+  a road, railway, trail or shore sometimes had a straight copy lying across the map, cut off at
+  a tile's edge. The map's long lines reached too far past their tile for MapLibre on the phones,
+  which wrapped them round. They're cut short now, and tiles kept from before are made afresh. On
+  Android, the iPhone and in the car.
 
 ## 1.0.0 (version code 15: out of beta)
 

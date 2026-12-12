@@ -87,7 +87,7 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
     fun setMaps(paths: List<String>, remote: List<app.maparound.map.RemoteMap> = emptyList()): String {
         mapPaths = paths
         remoteMaps = remote
-        val key = (if (world != null) "world2|" else "") + paths.joinToString("|") { p ->
+        val key = MAKING + (if (world != null) "world2|" else "") + paths.joinToString("|") { p ->
             val m = fileSystem.metadataOrNull(p.toPath())
             "$p:${m?.size}:${m?.lastModifiedAtMillis}"
         } + (if (remote.isEmpty()) "" else "|stream:" + remote.joinToString(",") { it.url })
@@ -203,6 +203,12 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
         val VIEWSHED_SEEN = byteArrayOf(67, 160.toByte(), 71, 80)
         val VIEWSHED_HIDDEN = byteArrayOf(198.toByte(), 40, 40, 115)
         const val PBF = "application/x-protobuf"
+
+        /**
+         * In [version]: changes when the tiles are made differently, so the ones MapLibre kept from
+         * before aren't served again. "cut175|": lines and areas cut 1¾ tiles out (MvtTile.reach).
+         */
+        const val MAKING = "cut175|"
         val RANGE = Regex("[0-9]+-[0-9]+[.]pbf")
     }
 }

@@ -3,6 +3,7 @@ package app.maparound.shared.mvt
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.ln
+import kotlin.math.roundToLong
 import kotlin.math.tan
 
 // Mapbox Vector Tile (MVT 2.1) writer: the format MapLibre draws. Plain Kotlin, unit-tested.
@@ -28,19 +29,22 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
         private val keys = LinkedHashMap<String, Int>()
         private val values = LinkedHashMap<Any, Int>()
 
-        /** A point; [props] values may be String, Int, Long, Double, Float or Boolean. */
+        /** A point; [props] values may be String, Int, Long, Double, Float or Boolean. Left out beyond [reach]. */
         fun point(lat: Double, lon: Double, props: Map<String, Any>) {
+            val x = px(lon)
+            val y = py(lat)
+            if (!inReach(x, y)) return
             val g = Geometry()
-            g.moveTo(px(lon), py(lat))
+            g.moveTo(x, y)
             add(TYPE_POINT, g, props)
         }
 
-        /** A line from [lat0, lon0, lat1, lon1, …]. */
+        /** A line from [lat0, lon0, lat1, lon1, …], cut at [reach] (in pieces where it leaves and comes back). */
         fun line(coords: DoubleArray, props: Map<String, Any>) {
-            val pts = quantize(coords)
-            if (pts.size < 4) return
+            val parts = cutLine(quantize(coords))
+            if (parts.isEmpty()) return
             val g = Geometry()
-            g.path(pts, closed = false)
+            for (p in parts) g.path(p, closed = false)
             add(TYPE_LINE, g, props)
         }
 
@@ -55,6 +59,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
                 var pts = quantize(ring)
                 // Drop the closing point; ClosePath closes the ring.
                 if (pts.size >= 4 && pts[0] == pts[pts.size - 2] && pts[1] == pts[pts.size - 1]) pts = pts.copyOf(pts.size - 2)
+                pts = cutRing(pts)
                 if (pts.size < 6) return@forEachIndexed
                 val area = area(pts)
                 if (area == 0L) return@forEachIndexed
@@ -113,6 +118,149 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
             i += 2
         }
         return out.copyOf(n)
+    }
+
+    /**
+     * How far from the tile's corner its coordinates go, either way: 1¾ tiles. MapLibre on the
+     * phones keeps a tile's points as 16-bit numbers at 8192 a tile, a line's at twice that (a bit
+     * for its corners), so a line's point more than 2 tiles off wraps round to the other side, and
+     * the line to it drew a straight piece across the tile. The maps' ways reach that far: a map
+     * file gives a way whole to every tile of its zoom-14 one, 4 of our zoom-16 tiles across.
+     */
+    val reach: Long = extent * 7L / 4
+
+    private fun inReach(x: Long, y: Long) = x in -reach..reach && y in -reach..reach
+
+    /** Line [p]'s pieces within [reach]: as it is when all of it is. */
+    private fun cutLine(p: LongArray): List<LongArray> {
+        val n = p.size / 2
+        if (n < 2) return emptyList()
+        if ((0 until n).all { inReach(p[2 * it], p[2 * it + 1]) }) return listOf(p)
+        val parts = ArrayList<LongArray>()
+        var part = ArrayList<Long>()
+        fun end() {
+            if (part.size >= 4) parts += part.toLongArray()
+            part = ArrayList()
+        }
+        fun add(x: Long, y: Long) {
+            if (part.size < 2 || part[part.size - 2] != x || part[part.size - 1] != y) {
+                part += x
+                part += y
+            }
+        }
+        for (i in 0 until n - 1) {
+            val bx = p[2 * i + 2]
+            val by = p[2 * i + 3]
+            val s = cutSegment(p[2 * i], p[2 * i + 1], bx, by)
+            if (s == null) {
+                end()
+                continue
+            }
+            // Coming back in: a new piece.
+            if (part.isNotEmpty() && (part[part.size - 2] != s[0] || part[part.size - 1] != s[1])) end()
+            add(s[0], s[1])
+            add(s[2], s[3])
+            // Going out: this piece ends.
+            if (s[2] != bx || s[3] != by) end()
+        }
+        end()
+        return parts
+    }
+
+    /** The part of segment A–B within [reach] (Liang–Barsky), or null when none is. */
+    private fun cutSegment(ax: Long, ay: Long, bx: Long, by: Long): LongArray? {
+        val dx = (bx - ax).toDouble()
+        val dy = (by - ay).toDouble()
+        val r = reach.toDouble()
+        var t0 = 0.0
+        var t1 = 1.0
+        val ps = doubleArrayOf(-dx, dx, -dy, dy)
+        val qs = doubleArrayOf(ax + r, r - ax, ay + r, r - ay)
+        for (k in 0..3) {
+            val pk = ps[k]
+            val qk = qs[k]
+            if (pk == 0.0) {
+                if (qk < 0) return null
+            } else {
+                val t = qk / pk
+                if (pk < 0) {
+                    if (t > t1) return null
+                    if (t > t0) t0 = t
+                } else {
+                    if (t < t0) return null
+                    if (t < t1) t1 = t
+                }
+            }
+        }
+        fun at(a: Long, d: Double, t: Double): Long = if (t == 0.0) a else (a + t * d).roundToLong().coerceIn(-reach, reach)
+        return longArrayOf(at(ax, dx, t0), at(ay, dy, t0), if (t1 == 1.0) bx else at(ax, dx, t1), if (t1 == 1.0) by else at(ay, dy, t1))
+    }
+
+    /** Ring [p] (without its closing point) cut at [reach] (Sutherland–Hodgman): as it is when all of it is within. */
+    private fun cutRing(p: LongArray): LongArray {
+        val n = p.size / 2
+        if ((0 until n).all { inReach(p[2 * it], p[2 * it + 1]) }) return p
+        var pts = p
+        for (side in 0..3) {
+            pts = cutRingAt(pts, side)
+            if (pts.isEmpty()) return pts
+        }
+        // Without repeated points (the cut can round two to one).
+        val out = ArrayList<Long>(pts.size)
+        for (i in 0 until pts.size / 2) {
+            val x = pts[2 * i]
+            val y = pts[2 * i + 1]
+            if (out.size >= 2 && out[out.size - 2] == x && out[out.size - 1] == y) continue
+            out += x
+            out += y
+        }
+        if (out.size >= 4 && out[0] == out[out.size - 2] && out[1] == out[out.size - 1]) {
+            out.removeAt(out.size - 1)
+            out.removeAt(out.size - 1)
+        }
+        return out.toLongArray()
+    }
+
+    /** Ring [p] cut at one side of the square: 0 west, 1 east, 2 north, 3 south. */
+    private fun cutRingAt(p: LongArray, side: Int): LongArray {
+        val n = p.size / 2
+        if (n == 0) return p
+        val limit = if (side % 2 == 0) -reach else reach
+        fun inside(x: Long, y: Long): Boolean {
+            val v = if (side < 2) x else y
+            return if (side % 2 == 0) v >= limit else v <= limit
+        }
+        val out = ArrayList<Long>(p.size + 8)
+        fun crossing(ax: Long, ay: Long, bx: Long, by: Long) {
+            if (side < 2) {
+                val t = (limit - ax).toDouble() / (bx - ax)
+                out += limit
+                out += (ay + t * (by - ay)).roundToLong()
+            } else {
+                val t = (limit - ay).toDouble() / (by - ay)
+                out += (ax + t * (bx - ax)).roundToLong()
+                out += limit
+            }
+        }
+        var px = p[2 * n - 2]
+        var py = p[2 * n - 1]
+        var pIn = inside(px, py)
+        for (i in 0 until n) {
+            val x = p[2 * i]
+            val y = p[2 * i + 1]
+            val cIn = inside(x, y)
+            if (cIn) {
+                if (!pIn) crossing(px, py, x, y)
+                out += x
+                out += y
+            } else if (pIn) {
+                crossing(px, py, x, y)
+            }
+            px = x
+            py = y
+            pIn = cIn
+        }
+        return out.toLongArray()
     }
 
     /** Twice the signed area (tile coordinates, y down): positive = clockwise on screen. */
