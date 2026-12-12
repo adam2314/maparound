@@ -132,6 +132,10 @@ class WebSearcher(private val places: PlaceRepository, private val maps: Install
 
     override fun online(query: String, near: GeoPoint?): List<SearchResult> =
         SearchEngine.online(query, near) { url -> httpGetText(url, mapOf("Accept-Language" to "${app.maparound.i18n.I18n.contentLanguage},en;q=0.8"), 12_000) }
+
+    /** With the browser's own fetch, which doesn't hold the page up while typing (it sends the browser's languages). */
+    override suspend fun suggest(query: String, near: GeoPoint?): List<SearchResult>? =
+        SearchEngine.suggest(query, near) { url -> app.maparound.shared.net.httpGetAsync(url, 12_000).decodeToString() }
 }
 
 // ---- sensors: geolocation, device orientation and motion -------------------------------------------

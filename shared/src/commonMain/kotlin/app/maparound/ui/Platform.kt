@@ -59,6 +59,12 @@ interface Searcher {
 
     /** Blocking; throws when offline. */
     fun online(query: String, near: GeoPoint?): List<SearchResult>
+
+    /**
+     * Online results while typing ([app.maparound.search.SearchEngine.suggest]); null where there's
+     * no server for that. Off the main thread (the web: the browser's fetch); throws when offline.
+     */
+    suspend fun suggest(query: String, near: GeoPoint?): List<SearchResult>? = null
 }
 
 val LocalSearcher = staticCompositionLocalOf<Searcher> { error("No Searcher provided") }

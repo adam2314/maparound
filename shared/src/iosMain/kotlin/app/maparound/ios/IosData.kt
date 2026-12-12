@@ -122,6 +122,11 @@ class IosSearcher(private val places: PlaceRepository, private val maps: Install
     override fun online(query: String, near: GeoPoint?): List<SearchResult> =
         SearchEngine.online(query, near) { url -> httpGetText(url, mapOf("Accept-Language" to "${language()},en;q=0.8"), 12_000) }
 
+    override suspend fun suggest(query: String, near: GeoPoint?): List<SearchResult>? =
+        withContext(ioDispatcher) {
+            SearchEngine.suggest(query, near) { url -> httpGetText(url, mapOf("Accept-Language" to "${language()},en;q=0.8"), 12_000) }
+        }
+
     // The app's language when chosen, else the phone's (for place names and online search).
     private fun language(): String = app.maparound.i18n.I18n.contentLanguage
 }

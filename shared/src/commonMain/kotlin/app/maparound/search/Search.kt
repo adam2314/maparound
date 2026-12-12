@@ -18,6 +18,8 @@ data class SearchResult(
     val score: Int = 0,
     /** A saved place's id, for places. */
     val placeId: String? = null,
+    /** What it is as an OSM tag ("place=city", "highway=residential"), when known: for ranking ([SearchMerge]). */
+    val kind: String? = null,
 ) {
     enum class Source {
         COORDINATES, PLACES, MAP, ONLINE;

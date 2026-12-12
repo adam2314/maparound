@@ -2,6 +2,7 @@ package app.maparound.search
 
 import app.maparound.sources.Sources
 import app.maparound.sources.SourceKind
+import app.maparound.i18n.I18n
 import app.maparound.i18n.T
 import app.maparound.places.Place
 import app.maparound.routing.GeoPoint
@@ -85,7 +86,7 @@ object SearchEngine {
                 for (poi in data.pois) {
                     val raw = poi.tags.firstOrNull { it.key == "name" }?.value ?: continue
                     val s = SearchText.bestScore(variants(raw), q) ?: continue
-                    out += SearchResult(display(raw, lang), describe(poi.tags), poi.lat, poi.lon, SearchResult.Source.MAP, s)
+                    out += SearchResult(display(raw, lang), describe(poi.tags), poi.lat, poi.lon, SearchResult.Source.MAP, s, kind = kindTag(poi.tags))
                 }
                 for (way in data.ways) {
                     val raw = way.tags.firstOrNull { it.key == "name" }?.value ?: continue
@@ -94,7 +95,7 @@ object SearchEngine {
                     val mid = (ring.size / 2 / 2) * 2
                     val lat = way.labelLat ?: ring.getOrNull(mid) ?: continue
                     val lon = way.labelLon ?: ring.getOrNull(mid + 1) ?: continue
-                    out += SearchResult(display(raw, lang), describe(way.tags), lat, lon, SearchResult.Source.MAP, s)
+                    out += SearchResult(display(raw, lang), describe(way.tags), lat, lon, SearchResult.Source.MAP, s, kind = kindTag(way.tags))
                 }
             } catch (e: Exception) {
                 // A damaged or unreadable map: search the others.
@@ -113,15 +114,17 @@ object SearchEngine {
     /**
      * OpenStreetMap search online, each server in turn ([Sources]: the user's first, then Photon,
      * then Nominatim): Photon's results near [near] first. [fetch] downloads a URL as text
-     * (throwing on errors). Blocking. Nothing when online search is off.
+     * (throwing on errors). Names in [lang] where the server has it. Blocking. Nothing when online
+     * search is off.
      */
-    fun online(query: String, near: GeoPoint?, fetch: (url: String) -> String): List<SearchResult> {
+    fun online(query: String, near: GeoPoint?, lang: String = I18n.contentLanguage, fetch: (url: String) -> String): List<SearchResult> {
         val q = query.trim()
         if (q.length < 2) return emptyList()
         var failed: Exception? = null
         for (server in Sources.addresses(SourceKind.SEARCH)) {
             try {
-                return if (isNominatim(server)) parseNominatim(fetch(nominatimUrl(q, near, server))) else parsePhoton(fetch(photonUrl(q, near, server)))
+                return if (isNominatim(server)) parseNominatim(fetch(nominatimUrl(q, near, server)), q)
+                else parsePhoton(fetch(photonUrl(q, near, server, lang)), q)
             } catch (e: Exception) {
                 failed = e
             }
@@ -130,20 +133,63 @@ object SearchEngine {
         return emptyList()
     }
 
+    /**
+     * Online results while typing: from the first search server when it is a Photon one, which is
+     * made for that (Nominatim asks not to be used so, and a server of the user's own that is
+     * Nominatim isn't swapped for another). Null when there's none to ask, or it's off. Throws on
+     * errors (the full [online] search is still there on pressing search).
+     */
+    suspend fun suggest(query: String, near: GeoPoint?, lang: String = I18n.contentLanguage, fetch: suspend (url: String) -> String): List<SearchResult>? {
+        val q = query.trim()
+        if (q.length < SUGGEST_FROM) return null
+        val server = Sources.addresses(SourceKind.SEARCH).firstOrNull() ?: return null
+        if (isNominatim(server)) return null
+        return parsePhoton(fetch(photonUrl(q, near, server, lang)), q)
+    }
+
+    /** Online results while typing from this many letters. */
+    const val SUGGEST_FROM = 3
+
+    /** The languages komoot's Photon server has names in ("default": each place's own). */
+    private val PHOTON_LANGUAGES = setOf("en", "de", "fr")
+
+    /**
+     * The `lang` for komoot's Photon, which has only [PHOTON_LANGUAGES] (others are refused): the
+     * app's language when it has it; else each place's own names when [query] is written in
+     * another script than Latin (חיפה: the user is looking for names written so), else English.
+     */
+    fun photonLanguage(query: String, lang: String): String {
+        val l = lang.lowercase().substringBefore('-').substringBefore('_')
+        if (l in PHOTON_LANGUAGES) return l
+        return if (query.any { it.isLetter() && it.code >= 0x250 }) "default" else "en"
+    }
+
     /** A Nominatim server's address (else Photon's). */
     fun isNominatim(server: String): Boolean =
         server.contains("nominatim", ignoreCase = true) || server.trimEnd('/').endsWith("/search")
 
-    fun photonUrl(q: String, near: GeoPoint?, server: String = PHOTON): String =
+    /**
+     * [near] biases the results toward it, but less than Photon's own default does: with that, a
+     * search for "Jerusalem" from Haifa found only Haifa's Jerusalem Street, not the city.
+     * The language goes to komoot's server only ([photonLanguage]); another Photon server gets
+     * the platform's Accept-Language header, which it falls back from quietly.
+     */
+    fun photonUrl(q: String, near: GeoPoint?, server: String = PHOTON, lang: String = "en"): String =
         server.trimEnd('/') + "/?limit=15&q=" + urlEncode(q) +
-            (near?.let { "&lat=${fixed(it.lat, 5)}&lon=${fixed(it.lon, 5)}" } ?: "")
+            (near?.let { "&lat=${fixed(it.lat, 5)}&lon=${fixed(it.lon, 5)}&zoom=12&location_bias_scale=0.5" } ?: "") +
+            (if ("photon.komoot.io" in server) "&lang=" + photonLanguage(q, lang) else "")
 
     fun nominatimUrl(q: String, near: GeoPoint?, server: String = NOMINATIM): String =
         server.trimEnd('/').let { if (it.endsWith("/search")) it else "$it/search" } + "?format=jsonv2&limit=10&q=" + urlEncode(q) +
             (near?.let { "&viewbox=${fixed(it.lon - 1, 4)},${fixed(it.lat + 1, 4)},${fixed(it.lon + 1, 4)},${fixed(it.lat - 1, 4)}" } ?: "")
 
-    /** Photon's GeoJSON answer. */
-    fun parsePhoton(json: String): List<SearchResult> {
+    /**
+     * Photon's GeoJSON answer. With the [query], each result's score is how well its name matches
+     * it ([SearchText.score]; [ONLINE_LOOSE] for the server's looser matches); without, its place
+     * in the answer.
+     */
+    fun parsePhoton(json: String, query: String? = null): List<SearchResult> {
+        val q = query?.let(SearchText::normalize)
         val features = (Json.parseToJsonElement(json).jsonObject["features"] as? JsonArray) ?: return emptyList()
         return features.mapIndexedNotNull { i, el ->
             val f = el as? JsonObject ?: return@mapIndexedNotNull null
@@ -154,23 +200,36 @@ object SearchEngine {
             val where = listOfNotNull(p.str("city")?.takeIf { it != name }, p.str("state"), p.str("country")).distinct().joinToString(", ")
             SearchResult(
                 name, listOfNotNull(p.str("osm_value")?.let { kindOf(p.str("osm_key"), it) }, where.ifEmpty { null }).joinToString(" · "),
-                c[1].jsonPrimitive.double, c[0].jsonPrimitive.double, SearchResult.Source.ONLINE, i,
+                c[1].jsonPrimitive.double, c[0].jsonPrimitive.double, SearchResult.Source.ONLINE,
+                q?.let { SearchText.score(name, it) ?: ONLINE_LOOSE } ?: i,
+                kind = p.str("osm_value")?.let { v -> p.str("osm_key")?.let { "$it=$v" } },
             )
         }
     }
 
-    /** Nominatim's jsonv2 answer. */
-    fun parseNominatim(json: String): List<SearchResult> =
-        Json.parseToJsonElement(json).jsonArray.mapIndexed { i, el ->
+    /** Nominatim's jsonv2 answer; [query] as for [parsePhoton]. */
+    fun parseNominatim(json: String, query: String? = null): List<SearchResult> {
+        val q = query?.let(SearchText::normalize)
+        return Json.parseToJsonElement(json).jsonArray.mapIndexed { i, el ->
             val o = el.jsonObject
             val display = o.str("display_name") ?: ""
+            val name = o.str("name") ?: display.substringBefore(',')
             SearchResult(
-                o.str("name") ?: display.substringBefore(','),
+                name,
                 listOfNotNull(o.str("type")?.let { kindOf(o.str("category"), it) }, display.substringAfter(", ", "").ifEmpty { null }).joinToString(" · "),
                 o.getValue("lat").jsonPrimitive.content.toDouble(), o.getValue("lon").jsonPrimitive.content.toDouble(),
-                SearchResult.Source.ONLINE, i,
+                SearchResult.Source.ONLINE,
+                q?.let { SearchText.score(name, it) ?: ONLINE_LOOSE } ?: i,
+                kind = o.str("type")?.let { t -> o.str("category")?.let { "$it=$t" } },
             )
         }
+    }
+
+    /**
+     * The score of an online result whose name doesn't hold the query as typed (a spelling
+     * mistake, another language's name): the server found it, so it's kept, after the closer matches.
+     */
+    const val ONLINE_LOOSE = 4
 
     /** A non-blank string (or number) field, like org.json's optString. */
     private fun JsonObject.str(key: String): String? {
@@ -206,6 +265,16 @@ object SearchEngine {
         }
         return picked?.takeIf { it.isNotBlank() } ?: variants(raw).firstOrNull() ?: raw
     }
+
+    /** The most telling tag of a map item, as "key=value" ("place=town", "natural=spring"); null without one. */
+    fun kindTag(tags: List<MfTag>): String? {
+        for (key in KIND_KEYS) tags.firstOrNull { it.key == key }?.let { return "${it.key}=${it.value}" }
+        return null
+    }
+
+    private val KIND_KEYS = listOf(
+        "place", "natural", "tourism", "historic", "amenity", "shop", "leisure", "waterway", "highway", "route", "landuse", "building",
+    )
 
     /** "Peak · 812 m", "Spring", "Village", "Path"… from the most telling tag, in the app's language. */
     fun describe(tags: List<MfTag>): String {

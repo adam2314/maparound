@@ -47,9 +47,13 @@ import androidx.compose.ui.unit.dp
 import app.maparound.i18n.T
 import app.maparound.routing.Geo
 import app.maparound.routing.GeoPoint
+import app.maparound.search.SearchEngine
+import app.maparound.search.SearchMerge
 import app.maparound.search.SearchResult
+import app.maparound.shared.util.nowMillis
 import app.maparound.sensors.GeoFix
 import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -59,7 +63,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * Search over the map: your places, coordinates and the offline maps as you type; OpenStreetMap
- * online when you press search (the free servers ask not to be queried on every keystroke).
+ * online too once typing pauses (Photon, which is made for that: at most one request every
+ * [SUGGEST_GAP_MS], each query once), and on pressing search (every server in turn, Nominatim
+ * included). One list, best first ([SearchMerge]).
  */
 @Composable
 fun SearchOverlay(mapCenter: GeoPoint, myLocation: GeoFix?, onPick: (SearchResult) -> Unit, onClose: () -> Unit) {
@@ -71,6 +77,10 @@ fun SearchOverlay(mapCenter: GeoPoint, myLocation: GeoFix?, onPick: (SearchResul
     var online by remember { mutableStateOf<List<SearchResult>?>(null) }
     var offlineBusy by remember { mutableStateOf(false) }
     var onlineBusy by remember { mutableStateOf(false) }
+    var typingBusy by remember { mutableStateOf(false) }
+    // What was found online while typing, by query (back to an earlier one: no new request); when it last asked.
+    val typed = remember { HashMap<String, List<SearchResult>>() }
+    val lastAsked = remember { longArrayOf(0L) }
     var onlineError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var onlineJob by remember { mutableStateOf<Job?>(null) }
@@ -84,8 +94,34 @@ fun SearchOverlay(mapCenter: GeoPoint, myLocation: GeoFix?, onPick: (SearchResul
         onlineJob?.cancel()
         quick = if (query.isBlank()) emptyList() else searcher.quick(query, mapCenter)
         offline = emptyList()
-        if (query.trim().length < 2) return@LaunchedEffect
+        val q = query.trim()
+        if (q.length < 2) return@LaunchedEffect
+        typed[q]?.let { online = it }
         delay(350) // wait for typing to pause
+        if (online == null && q.length >= SearchEngine.SUGGEST_FROM && !Sources.isOff(SourceKind.SEARCH)) {
+            launch {
+                delay(SUGGEST_PAUSE_MS - 350)
+                delay((lastAsked[0] + SUGGEST_GAP_MS - nowMillis()).coerceAtLeast(0))
+                lastAsked[0] = nowMillis()
+                typingBusy = true
+                try {
+                    // Quietly nothing on errors (no connection, the server busy): pressing search still tries.
+                    val found = try {
+                        searcher.suggest(q, mapCenter)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                    if (found != null) {
+                        typed[q] = found
+                        if (online == null) online = found
+                    }
+                } finally {
+                    typingBusy = false
+                }
+            }
+        }
         offlineBusy = true
         val ctx = coroutineContext
         offline = withContext(Dispatchers.Default) { searcher.offline(query, mapCenter, isActive = { ctx.isActive }) }
@@ -121,21 +157,17 @@ fun SearchOverlay(mapCenter: GeoPoint, myLocation: GeoFix?, onPick: (SearchResul
                     modifier = Modifier.weight(1f).focusRequester(focus),
                 )
             }
-            if (offlineBusy || onlineBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (offlineBusy || onlineBusy || typingBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            // Nearest first from you, as the rows' distances are, unless the map is far from you
+            // (looking somewhere else): then from its middle, where the offline maps were searched.
+            val from = me?.takeIf { Geo.distance(it, mapCenter) < RANK_FROM_ME_M } ?: mapCenter
+            val results = remember(quick, offline, online, from) {
+                SearchMerge.merge(listOf(quick, offline, online.orEmpty()), from, RESULTS)
+            }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                val sections = listOf(
-                    SearchResult.Source.COORDINATES to quick.filter { it.source == SearchResult.Source.COORDINATES },
-                    SearchResult.Source.PLACES to quick.filter { it.source == SearchResult.Source.PLACES }.sortedBy { it.score },
-                    SearchResult.Source.MAP to offline,
-                    SearchResult.Source.ONLINE to online.orEmpty(),
-                )
-                for ((source, list) in sections) {
-                    if (list.isEmpty()) continue
-                    item { Header(source.label) }
-                    items(list) { r -> ResultRow(r, me ?: mapCenter, onPick) }
-                }
+                items(results) { r -> ResultRow(r, me ?: mapCenter, onPick) }
                 if (query.trim().length >= 2) {
-                    if (!offlineBusy && offline.isEmpty() && quick.isEmpty()) {
+                    if (!offlineBusy && offline.isEmpty() && quick.isEmpty() && online.isNullOrEmpty()) {
                         item {
                             Text(
                                 T.poi.nothingNearby,
@@ -145,7 +177,7 @@ fun SearchOverlay(mapCenter: GeoPoint, myLocation: GeoFix?, onPick: (SearchResul
                             )
                         }
                     }
-                    if (online == null && !onlineBusy && !Sources.isOff(SourceKind.SEARCH)) {
+                    if (online == null && !onlineBusy && !typingBusy && !Sources.isOff(SourceKind.SEARCH)) {
                         item {
                             ListItem(
                                 modifier = Modifier.clickable { searchOnline() },
@@ -163,15 +195,15 @@ fun SearchOverlay(mapCenter: GeoPoint, myLocation: GeoFix?, onPick: (SearchResul
     }
 }
 
-@Composable
-private fun Header(text: String) {
-    Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
-    )
-}
+/** Online results while typing: this long after the last key, and this long after the last request at least. */
+private const val SUGGEST_PAUSE_MS = 700L
+private const val SUGGEST_GAP_MS = 1_500L
+
+/** At most this many results in the list. */
+private const val RESULTS = 60
+
+/** The map's middle this close to you: results ranked by their distance from you. */
+private const val RANK_FROM_ME_M = 20_000.0
 
 @Composable
 private fun ResultRow(r: SearchResult, from: GeoPoint, onPick: (SearchResult) -> Unit) {

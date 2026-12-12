@@ -1,7 +1,10 @@
 # Road names, lanes and better search (plan)
 
-Status (2026-12-12): step 1 (road names at turns) is built and tested; it isn't committed yet.
-Steps 2 to 6 are planned and not started.
+Status (2026-12-12):
+- Step 1 (road names at turns) is done and pushed (5fb01c2).
+- Step 2 (online search: language, as you type, one ranked list) is built and tested; it isn't
+  committed yet.
+- Steps 3 to 6 are planned and not started.
 
 ## Goal
 
@@ -85,15 +88,40 @@ reaches the road out. The probe is matched to the map's roads:
   - A name that changes with no turn isn't announced.
   - There's no "current road" line yet.
 
-### 2. Online search: language, as you type, ranking (app only)
+### 2. Online search: language, as you type, ranking (built)
 
-- Send Photon `lang` (the content language). It already gets `lat`/`lon`. Also pass its location
-  bias (`zoom`, `location_bias_scale`), so nearby places come first without hiding far ones.
-- Search online as you type, after a pause (Photon is made for that), not only on pressing search.
-  Keep the request rate fair to komoot's public server: debounce, and drop requests overtaken by a
-  newer query.
-- Rank the merged list (saved places, offline, online) by match quality, kind (town > street >
-  shop) and distance from you. Show each result's distance and kind.
+Checked against komoot's server on 2026-12-12:
+
+- **Language.** It has names only in `default` (each place's own), `en`, `de` and `fr`. Any other
+  `lang` is refused with HTTP 400. The header the iPhone and web sent (`he,en;q=0.8`) got Hebrew
+  users English names.
+  - `SearchEngine.photonLanguage` picks: the app's language when it's one of those; else the
+    places' own names when the query is in a non-Latin script (חיפה); else English.
+  - Only komoot's server gets `lang`. Another Photon server goes by the Accept-Language header,
+    which it falls back from quietly.
+- **Location bias.** With only `lat`/`lon` (Photon's default bias), "jerusalem" searched from Haifa
+  found five Jerusalem Streets and not the city. `zoom=12&location_bias_scale=0.5` puts the city
+  first and still finds nearby places ("rami levy": Haifa's first). The "ein gedi" nature reserve
+  came up too.
+- **As you type.** `SearchEngine.suggest`, via `Searcher.suggest`:
+  - Photon only, and only when it's the first search server. A user's own Nominatim isn't swapped
+    for komoot.
+  - From 3 letters, 700 ms after the last key, at most one request every 1.5 s, and each query
+    only once while the search is open.
+  - Errors are quiet; pressing search still runs the full chain, Nominatim included.
+  - Quick repeated requests got non-JSON answers (throttling), hence the gap.
+  - The web uses the browser's non-blocking fetch, so typing doesn't stall.
+- **One list** (`SearchMerge.merge`, also used by the car). Typed coordinates come first, then:
+  1. how well the name matches, in steps ("Tel Aviv" for the city named "Tel Aviv-Yafo" is as good
+     as a street named just "Tel Aviv");
+  2. what it is: your places, towns and regions; then villages, peaks, springs, rivers, parks and
+     sights; then streets, shops and the rest;
+  3. distance from the middle of the map.
+
+  The same place from two sources appears once. A street in pieces appears once (same name and
+  kind within 3 km). Online results are scored by their names like the others; the server's looser
+  matches (spelling mistakes, other languages' names) come after the closer ones. Results carry
+  their OSM kind (`SearchResult.kind`) for this. The rows already show the kind and the distance.
 
 ### 3. Categories near you or along the route (app only)
 

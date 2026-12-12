@@ -36,6 +36,7 @@ class SearchEngineTest {
         assertEquals("Town · Oberland, Liechtenstein", r[0].detail)
         assertEquals(47.1410, r[0].lat)
         assertEquals(9.5209, r[0].lon)
+        assertEquals(null, r[0].kind) // no osm_key in this answer
         assertEquals("Städtle 12", r[1].name)
         assertEquals("House · Vaduz, Liechtenstein", r[1].detail)
         assertEquals(1, r[1].score)
@@ -54,18 +55,62 @@ class SearchEngineTest {
     @Test
     fun onlineFallsBackToNominatim() {
         val asked = ArrayList<String>()
-        val r = SearchEngine.online("Jerusalem", GeoPoint(31.7, 35.2)) { url ->
+        val r = SearchEngine.online("Jerusalem", GeoPoint(31.7, 35.2), lang = "en") { url ->
             asked += url
             if ("photon" in url) throw IllegalStateException("HTTP 502") else nominatim
         }
         assertEquals("Jerusalem", r.first().name)
         assertEquals(
             listOf(
-                "https://photon.komoot.io/api/?limit=15&q=Jerusalem&lat=31.70000&lon=35.20000",
+                "https://photon.komoot.io/api/?limit=15&q=Jerusalem&lat=31.70000&lon=35.20000&zoom=12&location_bias_scale=0.5&lang=en",
                 "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&q=Jerusalem&viewbox=34.2000,32.7000,36.2000,30.7000",
             ),
             asked,
         )
+    }
+
+    @Test
+    fun photonGetsTheLanguageItHasAndAWiderBias() {
+        // komoot's server has only English, German and French (it refuses others).
+        assertEquals("en", SearchEngine.photonLanguage("haifa", "en"))
+        assertEquals("de", SearchEngine.photonLanguage("haifa", "de-AT"))
+        assertEquals("default", SearchEngine.photonLanguage("חיפה", "he")) // the places' own names
+        assertEquals("en", SearchEngine.photonLanguage("haifa", "he"))
+        assertEquals("en", SearchEngine.photonLanguage("Firenze", "it"))
+        assertEquals("en", SearchEngine.photonLanguage("חיפה", "en"))
+        val near = GeoPoint(32.81, 34.99)
+        assertEquals(
+            "https://photon.komoot.io/api/?limit=15&q=%D7%97%D7%99%D7%A4%D7%94&lat=32.81000&lon=34.99000&zoom=12&location_bias_scale=0.5&lang=default",
+            SearchEngine.photonUrl("חיפה", near, lang = "he"),
+        )
+        // Another Photon server: no language (it may have others; the Accept-Language header tells it).
+        assertEquals("https://photon.example.org/api/?limit=15&q=haifa", SearchEngine.photonUrl("haifa", null, "https://photon.example.org/api", "he"))
+    }
+
+    @Test
+    fun onlineResultsScoredByTheirNamesWithTheirKinds() {
+        val json = """
+            {"features":[
+              {"geometry":{"coordinates":[34.99,32.81]},"properties":{"osm_key":"highway","osm_value":"residential","name":"Jerusalem","city":"Haifa"}},
+              {"geometry":{"coordinates":[35.21,31.77]},"properties":{"osm_key":"place","osm_value":"city","name":"Jerusalem"}},
+              {"geometry":{"coordinates":[35.0,31.0]},"properties":{"osm_key":"place","osm_value":"city","name":"Yerushalayim"}}
+            ]}
+        """
+        val r = SearchEngine.parsePhoton(json, "jerus")
+        assertEquals(listOf(1, 1, SearchEngine.ONLINE_LOOSE), r.map { it.score })
+        assertEquals(listOf("highway=residential", "place=city", "place=city"), r.map { it.kind })
+        val n = SearchEngine.parseNominatim(nominatim, "Jerusalem")
+        assertEquals(0, n[0].score)
+        assertEquals(null, n[0].kind) // jsonv2 without "category" here
+    }
+
+    @Test
+    fun suggestionsAskPhotonOnceTypingSays() = kotlinx.coroutines.test.runTest {
+        val asked = ArrayList<String>()
+        assertEquals(null, SearchEngine.suggest("je", null) { asked += it; "{}" }) // too short
+        val r = SearchEngine.suggest("Vaduz", null, lang = "de") { url -> asked += url; photon }
+        assertEquals("Vaduz", r?.first()?.name)
+        assertEquals(listOf("https://photon.komoot.io/api/?limit=15&q=Vaduz&lang=de"), asked)
     }
 
     @Test
@@ -80,6 +125,9 @@ class SearchEngineTest {
         assertEquals("Peak · 812 m", SearchEngine.describe(listOf(MfTag("natural", "peak"), MfTag("ele", "812"))))
         assertEquals("Path", SearchEngine.describe(listOf(MfTag("highway", "track"))))
         assertEquals("Shop: Bakery", SearchEngine.describe(listOf(MfTag("shop", "bakery"))))
+        assertEquals("natural=peak", SearchEngine.kindTag(listOf(MfTag("ele", "812"), MfTag("natural", "peak"))))
+        assertEquals("place=town", SearchEngine.kindTag(listOf(MfTag("highway", "x"), MfTag("place", "town"))))
+        assertEquals(null, SearchEngine.kindTag(listOf(MfTag("ele", "812"))))
     }
 
     @Test

@@ -30,7 +30,10 @@ object SearchService : Searcher {
         SearchEngine.offline(query, center, files.map { it.path }, I18n.contentLanguage, radiusKm, isActive)
 
     /** Blocking. */
-    override fun online(query: String, near: GeoPoint?): List<SearchResult> = SearchEngine.online(query, near, ::get)
+    override fun online(query: String, near: GeoPoint?): List<SearchResult> = SearchEngine.online(query, near, fetch = ::get)
+
+    override suspend fun suggest(query: String, near: GeoPoint?): List<SearchResult>? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SearchEngine.suggest(query, near) { get(it) } }
 
     private fun get(url: String): String {
         val conn = URL(url).openConnection() as HttpURLConnection

@@ -2,6 +2,20 @@
 
 ## Not released yet
 
+- **Search finds places online as you type, in one list**: online results (OpenStreetMap, through
+  Photon) now come in a moment after you stop typing, not only on pressing search. The results
+  from your places, the offline maps and online are one list, best first:
+  - names that match best;
+  - among those, your places and towns before villages, peaks and springs, and those before streets
+    and shops;
+  - then the nearest.
+
+  The same place, or the same street in pieces, shows once. Searching "Jerusalem" from Haifa now
+  finds the city first, not only Haifa's Jerusalem Street, and nearby places still come before far
+  ones of the same kind. Names come in your language where the server has it (English, German,
+  French). With the app in Hebrew, a search written in Hebrew gets the places' own names
+  (Hebrew in Israel), which came in English before. On Android, the iPhone and the web; the
+  car's search uses the same order.
 - **Navigation names the road you turn onto**: "Turn left onto Herzl", on the turn card, in the
   voice, in the notification, on the watch and in Android Auto. The router's routes have no names,
   so they're read from the offline map (or the streamed one) along the route just after each turn:
