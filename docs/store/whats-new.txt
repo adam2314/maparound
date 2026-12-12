@@ -1,14 +1,14 @@
 <en-US>
-MapAround 1.1.0
-• Navigation names the road you turn onto: "Turn left onto Herzl", on the turn card, in the voice, on the watch and in Android Auto, read from your offline map.
-• Navigation glides at any speed instead of jumping once a second.
-• The blue dot points the way you're heading, and while navigating shows how you travel: car, bike or on foot.
-• Search shows online places as you type, in one list: best match first, towns before streets.
+MapAround 1.1.1
+• Maps of the Caribbean islands (the Cayman Islands, Turks and Caicos, Antigua, Barbados, Trinidad and Tobago and more), Bermuda and the Falklands.
+• Navigation names the road you turn onto, on the turn card, in the voice, on the watch and in Android Auto.
+• Navigation glides at any speed; the blue dot points the way you're heading.
+• Search shows online places as you type: best match first, towns before streets.
 </en-US>
 <iw-IL>
-MapAround 1.1.0
-• הניווט אומר את שם הכביש שאליו פונים: "פנייה שמאלה אל הרצל", בכרטיס הפנייה, בקול, בשעון וב־Android Auto, מתוך המפה האופליין.
-• הניווט זורם בכל מהירות, בלי לקפוץ פעם בשנייה.
-• הנקודה הכחולה מצביעה לכיוון התנועה, ובניווט מראה גם איך נוסעים: רכב, אופניים או ברגל.
-• החיפוש מציג מקומות מהרשת תוך כדי הקלדה, ברשימה אחת: ההתאמה הטובה ראשונה, ערים לפני רחובות.
+MapAround 1.1.1
+• מפות לאיי הקריביים (איי קיימן, טרקס וקייקוס, אנטיגואה, ברבדוס, טרינידד וטובגו ועוד), ברמודה ואיי פוקלנד.
+• הניווט אומר את שם הכביש שאליו פונים, בכרטיס הפנייה, בקול, בשעון וב־Android Auto.
+• הניווט זורם בכל מהירות, והנקודה הכחולה מצביעה לכיוון התנועה.
+• החיפוש מציג מקומות מהרשת תוך כדי הקלדה: ההתאמה הטובה ראשונה, ערים לפני רחובות.
 </iw-IL>

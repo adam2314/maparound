@@ -25,8 +25,8 @@ android {
         minSdk = 30
         targetSdk = 34
         // Its own numbers, beside the phone app's in the same Play listing (phone 10 → watch 100010).
-        versionCode = 100017
-        versionName = "1.1.0"
+        versionCode = 100018
+        versionName = "1.1.1"
     }
 
     signingConfigs {

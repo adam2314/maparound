@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 1.1.1 (version code 18)
 
 - **Maps of the Caribbean islands, Bermuda and the Falklands**: there was no offline map of the
   Cayman Islands, Turks and Caicos, the British Virgin Islands, Anguilla, Saint Martin, Saint
