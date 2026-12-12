@@ -5,7 +5,9 @@
 Inputs: Geofabrik's index of download regions with their outlines
 (https://download.geofabrik.de/index-v1.json; the outlines are Geofabrik's, from OpenStreetMap data)
 and the list of regions MapAround builds (regions.txt in github.com/adam2314/my-pipeline: the same
-paths as Geofabrik's and the mapsforge.org maps'). Needs shapely (pip install shapely).
+paths as Geofabrik's and the mapsforge.org maps'). The regions the pipeline cuts out of a bigger
+extract (the Caribbean islands, only in Geofabrik's whole Central America) have their outlines
+next to it, in polys/<path>.poly. Needs shapely (pip install shapely).
 
 The map screen tells from them which map is made for what it shows, and offers it where no
 installed map reaches (map/MapRegions.kt). Outlines are simplified to about a kilometre.
@@ -19,7 +21,10 @@ Format (read by MapRegions.decode), all integers unsigned LEB128 varints unless 
 import json
 import sys
 
-from shapely.geometry import shape
+from pathlib import Path
+
+from shapely.geometry import Polygon, shape
+from shapely.ops import unary_union
 
 TOLERANCE = 0.01  # degrees, about a kilometre
 SCALE = 1e3
@@ -59,21 +64,48 @@ def rings_of(geometry):
     return out
 
 
+def read_poly(text):
+    """A .poly file (Geofabrik's format) as a shapely geometry: its parts, less their holes ("!n")."""
+    parts, ring, hole = [], None, False
+    for s in [s.strip() for s in text.splitlines()][1:]:
+        if not s:
+            continue
+        if s == "END":
+            if ring is not None:
+                if hole and parts:
+                    parts[-1][1].append(ring)
+                elif not hole:
+                    parts.append((ring, []))
+            ring = None
+        elif ring is not None:
+            x, y = s.split()[:2]
+            ring.append((float(x), float(y)))
+        else:
+            ring, hole = [], s.startswith("!")
+    return unary_union([Polygon(o, h) for o, h in parts]).buffer(0).__geo_interface__
+
+
 def main(index_path, regions_path, dst):
     regions = [l.strip() for l in open(regions_path, encoding="utf-8") if l.strip() and not l.startswith("#")]
+    polys = Path(regions_path).parent / "polys"
     by_path = {}
     for f in json.load(open(index_path, encoding="utf-8"))["features"]:
-        url = f["properties"].get("urls", {}).get("pbf", "")
-        by_path[url.replace("https://download.geofabrik.de/", "").replace("-latest.osm.pbf", "")] = f
+        urls = f["properties"].get("urls", {})
+        # Each region in a folder of its own (europe/germany/bayern/bayern.poly) since late 2026,
+        # before that next to its parent's (europe/germany/bayern-latest.osm.pbf).
+        if "/" in urls.get("poly", "").replace("https://download.geofabrik.de/", ""):
+            by_path[urls["poly"].replace("https://download.geofabrik.de/", "").rsplit("/", 1)[0]] = f["geometry"]
+        by_path[urls.get("pbf", "").replace("https://download.geofabrik.de/", "").replace("-latest.osm.pbf", "")] = f["geometry"]
     out = bytearray(b"MARG")
     out.append(1)
     packed = []
     for r in regions:
-        f = by_path.get(r)
-        if not f or not f.get("geometry"):
+        own = polys / f"{r}.poly"
+        geometry = read_poly(own.read_text(encoding="utf-8")) if own.is_file() else by_path.get(r)
+        if not geometry:
             print("no outline:", r, file=sys.stderr)
             continue
-        rings = rings_of(f["geometry"])
+        rings = rings_of(geometry)
         if rings:
             packed.append((r, rings))
     varint(len(packed), out)

@@ -1,5 +1,19 @@
 # Changelog
 
+## Not released yet
+
+- **Maps of the Caribbean islands, Bermuda and the Falklands**: there was no offline map of the
+  Cayman Islands, Turks and Caicos, the British Virgin Islands, Anguilla, Saint Martin, Saint
+  Barthélemy, Saba and Sint Eustatius, Saint Kitts and Nevis, Antigua and Barbuda, Montserrat,
+  Dominica, Saint Lucia, Saint Vincent and the Grenadines, Grenada, Barbados, Trinidad and Tobago,
+  Aruba, Curaçao and Bonaire. Geofabrik, where the maps' data comes from, has them only inside its
+  whole Central America, so neither MapAround's maps nor mapsforge.org's had them, the map stayed
+  empty there and offered nothing to download. The map pipeline now cuts each of them out of
+  Central America, and also builds Bermuda and the Falklands, whose data was there but left out.
+  Looking at one, the map streams it and offers it (**No offline map here** → **Get map**), and
+  the download list has it under Central America (Bermuda and the Falklands under the United
+  Kingdom). On Android, the iPhone and the web.
+
 ## 1.1.0 (version code 17)
 
 - **Search finds places online as you type, in one list**: online results (OpenStreetMap, through

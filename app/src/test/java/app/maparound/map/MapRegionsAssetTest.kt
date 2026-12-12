@@ -22,4 +22,19 @@ class MapRegionsAssetTest {
         // Mid-Atlantic: none.
         assertTrue(at(30.0, -40.0).isEmpty())
     }
+
+    @Test
+    fun caribbeanIslandsBermudaAndTheFalklandsToo() {
+        // Cut out of Geofabrik's Central America by the map pipeline (its polys/), which has no extract of them.
+        assertEquals(listOf("central-america/cayman-islands"), at(19.32, -81.24)) // Grand Cayman
+        assertEquals(listOf("central-america/cayman-islands"), at(19.72, -79.80)) // Cayman Brac
+        assertEquals(listOf("central-america/saint-martin"), at(18.03, -63.07)) // the Dutch side too
+        assertEquals(listOf("central-america/trinidad-and-tobago"), at(11.23, -60.70)) // Tobago
+        assertEquals(listOf("central-america/grenada"), at(12.48, -61.45)) // Carriacou
+        assertEquals(listOf("europe/united-kingdom/bermuda"), at(32.30, -64.78))
+        assertEquals("europe/united-kingdom/falklands", at(-51.69, -57.86).first())
+        // Their neighbours keep their own maps.
+        assertEquals(listOf("europe/france/guadeloupe"), at(16.24, -61.53))
+        assertEquals(listOf("central-america/jamaica"), at(17.99, -76.79))
+    }
 }
