@@ -209,7 +209,7 @@ object GlobeTileSelector {
         eye: Vec3,
         viewProj: FloatArray,
         maxZoom: Int,
-        detail: Double = 1.6,
+        detail: Double = DETAIL,
         maxLeaves: Int = 150,
         maxHeight: Double = 9_000.0,
         rootZoom: Int = 2,
@@ -296,11 +296,77 @@ object GlobeTileSelector {
         return TileSelection(roots, leaves, nodes)
     }
 
+    /** A tile is split while the eye is closer than this × its size (the view's; [PictureBlend] goes by it). */
+    const val DETAIL = 1.6
+
     /** Points this far (m) below the eye's line of sight to their horizon still count as seen. */
     private const val HORIZON_SLACK = 2_000.0
 
     /** How much further out a split tile stays split (see select's `previous`). */
     private const val SPLIT_HYSTERESIS = 1.15
+}
+
+/**
+ * Which of a tile's pictures a spot of it shows, by the spot's distance from the eye. Each tile's
+ * picture is the map drawn at the tile's own zoom, so where tiles of two zooms met the map jumped
+ * (roads twice as wide past the edge, things drawn on one side only). The shown zoom follows the
+ * distance as [GlobeTileSelector] does (tiles are split while closer than [GlobeTileSelector.DETAIL]
+ * × their size): held at each zoom, then blending into the next coarser one over a short ramp,
+ * done by where that zoom's tiles may begin. So both sides of an edge show the same, the finer
+ * tile its parent's or grandparent's picture there; the change of detail is a soft band around
+ * the eye instead. The 3D view's terrain shader does the same sum.
+ */
+object PictureBlend {
+    /** The part of each zoom step (in zoom levels) its blend into the coarser picture takes. */
+    const val RAMP = 0.2
+
+    /** Kept back from the selector's distances (zoom levels): it measures a tile at a few points. */
+    const val MARGIN = 0.05
+
+    /** The zoom shown [distanceM] metres from the eye, at a spot whose latitude has cosine [cosLat]: fractional between two. */
+    fun zoomAt(distanceM: Double, cosLat: Double): Double {
+        val u = kotlin.math.log2(GlobeTileSelector.DETAIL * TileId.sizeM(0, 0.0) * max(cosLat, 0.1) / max(distanceM, 1.0)) - MARGIN
+        val f = floor(u)
+        return f + GlobeCamera.smoothstep(0.0, RAMP, u - f)
+    }
+
+    /** Over this part of a tile (from its edge) it rises one zoom above a coarser neighbour's. */
+    const val EDGE_RAMP = 0.25
+
+    /**
+     * What a tile of zoom [z] shows of [zoom] at a spot [fromEdge] (a part of the tile) in from
+     * an edge where a coarser tile, of zoom [edgeZoom], is drawn: no finer than that one at the
+     * edge, rising over [EDGE_RAMP]. (The distance alone keeps a coarser tile from being nearer
+     * than its zoom, but not one whose finer tiles are out of the view, or left out by the view's
+     * budget, or still loading.) And between its own picture and its coarsest: its grandparent's,
+     * or the coarser neighbour's zoom where that's coarser still.
+     */
+    fun shown(zoom: Double, z: Int, edgeZoom: Double = Double.MAX_VALUE, fromEdge: Double = 0.0): Double =
+        min(zoom, edgeZoom + fromEdge / EDGE_RAMP).coerceIn(lowest(z, edgeZoom), z.toDouble())
+
+    /** The coarsest picture a tile of zoom [z] shows: its grandparent's, or a coarser neighbour's zoom ([edgeZoom]). */
+    fun lowest(z: Int, edgeZoom: Double = Double.MAX_VALUE): Double = max(0.0, min(z - 2.0, edgeZoom))
+
+    /**
+     * The zoom of the coarser tile [drawn] across each edge of [t] (west, east, north, south), or
+     * [t]'s own where there's none (the same zoom there, finer ones, or nothing).
+     */
+    fun edgeZooms(t: TileId, drawn: Set<TileId>): IntArray {
+        val n = 1 shl t.z
+        fun across(dx: Int, dy: Int): Int {
+            val y = t.y + dy
+            if (y !in 0 until n) return t.z
+            // The tile there of the same zoom, or the coarser one drawn that holds it (never one of
+            // [t]'s own: a tile drawn isn't drawn with its parent).
+            var a: TileId? = TileId(t.z, (t.x + dx + n) % n, y)
+            while (a != null) {
+                if (a in drawn) return a.z
+                a = a.parent
+            }
+            return t.z
+        }
+        return intArrayOf(across(-1, 0), across(1, 0), across(0, -1), across(0, 1))
+    }
 }
 
 /** A tile's terrain on the globe: its centre (ECEF) and the vertices around it. */

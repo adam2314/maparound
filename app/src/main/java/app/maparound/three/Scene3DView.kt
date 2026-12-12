@@ -732,27 +732,33 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
         uniforms(terrainProgram, viewProj, e, light, alt)
         GLES30.glUniform1i(u(terrainProgram, "uTexA"), 0)
         GLES30.glUniform1i(u(terrainProgram, "uTexB"), 1)
+        GLES30.glUniform1i(u(terrainProgram, "uTexP"), 2)
+        GLES30.glUniform1i(u(terrainProgram, "uTexL"), 3)
+        GLES30.glUniform1f(u(terrainProgram, "uLodK"), (GlobeTileSelector.DETAIL * TileId.sizeM(0, 0.0)).toFloat())
         // Each spot in the finest shape that's in (pictures don't hold the shape back).
         val drawable = HashMap<TileId, Boolean>()
         fun canDraw(t: TileId): Boolean = drawable.getOrPut(t) {
             if (t in sel.leaves) t in meshes
             else t.children.filter { it in sel.nodes }.let { kids -> kids.isNotEmpty() && kids.all(::canDraw) } || t in meshes
         }
-        val worn = HashMap<TileId, Wearing>()
-        var animating = false
-        fun draw(t: TileId) {
+        // The tiles drawn first, then drawn: each blends into the coarser ones across its edges.
+        val drawn = LinkedHashMap<TileId, GpuMesh>()
+        fun collect(t: TileId) {
             if (t in sel.leaves) {
-                meshes[t]?.let { animating = drawTile(t, it, eye, now, worn) || animating }
+                meshes[t]?.let { drawn[t] = it }
                 return
             }
             val kids = t.children.filter { it in sel.nodes }
             when {
-                kids.isNotEmpty() && kids.all(::canDraw) -> kids.forEach(::draw)
-                t in meshes -> animating = drawTile(t, meshes[t]!!, eye, now, worn) || animating
-                else -> kids.forEach(::draw)
+                kids.isNotEmpty() && kids.all(::canDraw) -> kids.forEach(::collect)
+                t in meshes -> drawn[t] = meshes[t]!!
+                else -> kids.forEach(::collect)
             }
         }
-        sel.roots.filter { it in sel.nodes }.forEach(::draw)
+        sel.roots.filter { it in sel.nodes }.forEach(::collect)
+        val worn = HashMap<TileId, Wearing>()
+        var animating = false
+        for ((t, m) in drawn) animating = drawTile(t, m, eye, now, worn, PictureBlend.edgeZooms(t, drawn.keys)) || animating
         wearing = worn
         (0..5).forEach { GLES30.glDisableVertexAttribArray(it) }
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -821,10 +827,12 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
 
     /**
      * Draws tile [id] in its own shape [m], wearing its picture or, until that comes, the matching
-     * part of its nearest ancestor's; a change of picture crossfades. What it wore goes in [worn].
-     * True while it still grows, fades in or crossfades.
+     * part of its nearest ancestor's; a change of picture crossfades. Farther out it blends into
+     * its parent's picture and a coarser one ([PictureBlend]), held back near the coarser tiles
+     * drawn across its edges ([edges]: their zooms). What it wore goes in [worn]. True while it
+     * still grows, fades in or crossfades.
      */
-    private fun drawTile(id: TileId, m: GpuMesh, eye: Vec3, now: Long, worn: HashMap<TileId, Wearing>): Boolean {
+    private fun drawTile(id: TileId, m: GpuMesh, eye: Vec3, now: Long, worn: HashMap<TileId, Wearing>, edges: IntArray): Boolean {
         m.used = frameNo
         if (m.shownSince == 0L) m.shownSince = now
         val grow = if (m.grows) TileLook.progress(m.shownSince, now, MORPH_NS) else 1f
@@ -851,6 +859,15 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
             val uvA = from?.let { TileLook.uvIn(id, it) } ?: WHOLE
             GLES30.glUniform4f(u(terrainProgram, "uUvA"), uvA[0], uvA[1], uvA[2], uvA[3])
         }
+        // Its parent's and its coarsest picture (its grandparent's, or a coarser neighbour's zoom):
+        // as they are now (their nearest ancestors' while they load; its own without any).
+        val lowest = PictureBlend.lowest(id.z, edges.min().toDouble())
+        val parentPic = id.parent?.let { p -> TileLook.picture(p) { it in pictures } } ?: pic
+        bindPicture(GLES30.GL_TEXTURE2, "uUvP", id, parentPic)
+        bindPicture(GLES30.GL_TEXTURE3, "uUvL", id, TileLook.picture(id.ancestorAt(lowest.toInt())) { it in pictures } ?: parentPic)
+        GLES30.glUniform1f(u(terrainProgram, "uZoom"), id.z.toFloat())
+        GLES30.glUniform1f(u(terrainProgram, "uLowest"), lowest.toFloat())
+        GLES30.glUniform4f(u(terrainProgram, "uEdge"), edges[0].toFloat(), edges[1].toFloat(), edges[2].toFloat(), edges[3].toFloat())
         val (ibo, count) = indexBuffer(m.n)
         val off = m.center - eye
         GLES30.glUniform3f(u(terrainProgram, "uOffset"), off.x.toFloat(), off.y.toFloat(), off.z.toFloat())
@@ -873,6 +890,16 @@ private class Renderer3D(private val engine: TerrainEngine, start: Camera3D) : G
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, ibo)
         GLES30.glDrawElements(GLES30.GL_TRIANGLES, count, GLES30.GL_UNSIGNED_SHORT, 0)
         return grow < 1f || fade < 1f || mix < 1f
+    }
+
+    /** Binds [pic] (the part of it [id] lies in) to texture [unit], its part to [uv]; blank for none. */
+    private fun bindPicture(unit: Int, uv: String, id: TileId, pic: TileId?) {
+        val p = pic?.let { pictures[it] }
+        p?.used = frameNo
+        GLES30.glActiveTexture(unit)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, p?.tex?.takeIf { it != 0 } ?: blankTexture)
+        val r = pic?.let { TileLook.uvIn(id, it) } ?: WHOLE
+        GLES30.glUniform4f(u(terrainProgram, uv), r[0], r[1], r[2], r[3])
     }
 
     private fun indexBuffer(n: Int): Pair<Int, Int> = indexBuffers.getOrPut(n) {
@@ -1144,6 +1171,7 @@ out vec2 vUv;
 out vec3 vNormal;
 out vec3 vUp;
 out vec3 vPos;
+out vec3 vGround;
 void main() {
     // Growing from the parent tile's heights to its own.
     float h = mix(aParentH, aH, uMorph);
@@ -1154,20 +1182,31 @@ void main() {
     vUp = aUp;
     vUv = aUv;
     vPos = p;
+    // On the ellipsoid, as the tiles are chosen by.
+    vGround = uOffset + aPos;
     gl_Position = uViewProj * vec4(p, 1.0);
 }"""
 
-        private const val TERRAIN_FS = """#version 300 es
+        private val TERRAIN_FS = """#version 300 es
 precision highp float;
 in vec2 vUv;
 in vec3 vNormal;
 in vec3 vUp;
 in vec3 vPos;
+in vec3 vGround;
 uniform sampler2D uTexA;
 uniform sampler2D uTexB;
+uniform sampler2D uTexP;
+uniform sampler2D uTexL;
 uniform vec4 uUvA;
 uniform vec4 uUvB;
+uniform vec4 uUvP;
+uniform vec4 uUvL;
 uniform float uMix;
+uniform float uZoom;
+uniform float uLowest;
+uniform vec4 uEdge;
+uniform float uLodK;
 uniform vec3 uLight;
 uniform float uHazeDist;
 uniform float uHazeMax;
@@ -1182,6 +1221,17 @@ void main() {
     // Its picture (or the part of an ancestor's it lies in), crossfading from the one worn before.
     vec3 t = texture(uTexB, uUvB.xy + vUv * uUvB.zw).rgb;
     if (uMix < 1.0) t = mix(texture(uTexA, uUvA.xy + vUv * uUvA.zw).rgb, t, uMix);
+    // Farther out, its parent's picture, then a coarser one: the zoom the tiles are chosen at by
+    // the distance, held back near a coarser tile across an edge (PictureBlend). So the map runs
+    // on across edges between tiles of different zooms.
+    float u = log2(uLodK * max(length(normalize(vUp).xy), 0.1) / max(length(vGround), 1.0)) - ${PictureBlend.MARGIN};
+    float f = floor(u);
+    float zoom = f + smoothstep(0.0, ${PictureBlend.RAMP}, u - f);
+    vec4 e = uEdge + vec4(vUv.x, 1.0 - vUv.x, vUv.y, 1.0 - vUv.y) / ${PictureBlend.EDGE_RAMP};
+    zoom = clamp(min(zoom, min(min(e.x, e.y), min(e.z, e.w))), uLowest, uZoom);
+    vec3 parent = texture(uTexP, uUvP.xy + vUv * uUvP.zw).rgb;
+    vec3 coarsest = texture(uTexL, uUvL.xy + vUv * uUvL.zw).rgb;
+    t = zoom >= uZoom - 1.0 ? mix(parent, t, zoom - uZoom + 1.0) : mix(coarsest, parent, (zoom - uLowest) / max(uZoom - 1.0 - uLowest, 1.0));
     vec3 c = t * clamp(light, 0.45, 1.1);
     float d = length(vPos);
     c = mix(c, uHaze, uHazeMax * (1.0 - exp(-d / uHazeDist)));

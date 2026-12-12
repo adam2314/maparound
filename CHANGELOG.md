@@ -20,6 +20,11 @@
   a tile's edge. The map's long lines reached too far past their tile for MapLibre on the phones,
   which wrapped them round. They're cut short now, and tiles kept from before are made afresh. On
   Android, the iPhone and in the car.
+- **The 3D view without seams**: farther out, the 3D view draws the map from coarser pictures, and
+  where a finer one met a coarser one the map jumped at a straight line (roads twice as wide past
+  it, the grid's lines and numbers changing). Now the map fades into the coarser picture with the
+  distance, the same on both sides of every such line, so it runs on, softer farther away. On
+  Android.
 
 ## 1.0.0 (version code 15: out of beta)
 
