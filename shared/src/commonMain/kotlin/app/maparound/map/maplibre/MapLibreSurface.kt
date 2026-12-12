@@ -142,6 +142,13 @@ class MapLibreSurface(
         }
     }
 
+    override val glidesNavigation: Boolean get() = native is NavCamera
+
+    override fun navigationFrame(lat: Double, lon: Double, zoom: Double, bearing: Double, pitch: Double, anchor: Double) {
+        val nav = native as? NavCamera ?: return
+        nav.navCamera(lat, lon, zoom.coerceIn(MIN_ZOOM.toDouble(), MAX_ZOOM.toDouble()) - ZOOM_OFFSET, bearing, pitch, anchor, 0)
+    }
+
     override fun endNavigation() {
         (native as? NavCamera)?.endNavCamera()
     }
@@ -389,9 +396,25 @@ class MapLibreSurface(
         if (fix != null) {
             val accuracy = fix.accuracyM?.toDouble() ?: 0.0
             if (accuracy > 0) features += GeoJson.ring(GeoJson.circle(fix.lat, fix.lon, accuracy), mapOf("role" to "accuracy"), polygon = true)
-            features += GeoJson.point(fix.lat, fix.lon, mapOf("role" to "dot", "icon" to MarkerIcons.ME, "tap" to TAP_ME))
+            // Moving: which way, from the GPS's course.
+            val moving = (fix.speedMps ?: 0f) * 3.6 >= NavView.MOVING_KMH
+            features += me(fix.lat, fix.lon, fix.bearingDeg?.toDouble()?.takeIf { moving }, 0)
         }
         native.setGeoJson(MapStyle.ME, GeoJson.collection(features))
+    }
+
+    override fun showMe(lat: Double, lon: Double, heading: Double?, icon: Int) {
+        native.setGeoJson(MapStyle.ME, GeoJson.collection(listOf(me(lat, lon, heading, icon))))
+    }
+
+    /** Our marker: [icon] on it (0: the plain dot), and a pointer round it facing [heading] when known. */
+    private fun me(lat: Double, lon: Double, heading: Double?, icon: Int): JsonObject {
+        val props = mutableMapOf<String, Any>("role" to "dot", "icon" to MarkerIcons.me(icon), "tap" to TAP_ME)
+        if (heading != null) {
+            props["heading"] = heading
+            props["pointer"] = MarkerIcons.pointer(withIcon = icon != 0)
+        }
+        return GeoJson.point(lat, lon, props)
     }
 
     override fun setPin(point: GeoPoint?) {

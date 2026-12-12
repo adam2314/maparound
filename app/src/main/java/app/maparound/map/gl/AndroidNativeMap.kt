@@ -242,8 +242,9 @@ class AndroidNativeMap(
             .padding(0.0, top, 0.0, 0.0)
             .build()
         // The compass would sit under navigation's banner; the view turns by itself.
-        m.uiSettings.isCompassEnabled = false
-        m.easeCamera(CameraUpdateFactory.newCameraPosition(position), durationMs, false)
+        if (m.uiSettings.isCompassEnabled) m.uiSettings.isCompassEnabled = false
+        val update = CameraUpdateFactory.newCameraPosition(position)
+        if (durationMs <= 0) m.moveCamera(update) else m.easeCamera(update, durationMs, false)
     }
 
     override fun endNavCamera() {

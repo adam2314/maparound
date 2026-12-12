@@ -202,6 +202,27 @@
     return k.c;
   }
 
+  /** Which way we go: an arrowhead just outside a marker r points round, pointing up (the map turns it). */
+  function pointer(r) {
+    const m = r + 14;
+    const k = canvas(2 * m, 2 * m);
+    const g = k.g;
+    const tip = m - r - 11, base = m - r - 1;
+    g.beginPath();
+    g.moveTo(m, tip);
+    g.lineTo(m + 7.5, base);
+    g.lineTo(m, base - 2.5);
+    g.lineTo(m - 7.5, base);
+    g.closePath();
+    g.lineJoin = 'round';
+    g.lineWidth = 3;
+    g.strokeStyle = '#fff';
+    g.stroke();
+    g.fillStyle = 'rgb(30,136,229)';
+    g.fill();
+    return k.c;
+  }
+
   function pin() {
     const w = 28, h = 40, r = w / 2;
     const k = canvas(w, h);
@@ -283,7 +304,8 @@
   function marker(name) {
     const f = name.split(SEP);
     switch (f[0]) {
-      case 'me': return dot();
+      case 'me': return dot(); // with an icon too: the web draws no party icons
+      case 'pointer': return pointer(f.length >= 2 ? (+f[1] || 10) : 10);
       case 'pin': return pin();
       case 'place': return f.length >= 4 ? badge({
         ring: argb(f[1]), ringWidth: 2.5, body: '#fff', radius: 12, symbol: f[2], symbolSize: 14, symbolBold: false,

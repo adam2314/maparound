@@ -707,6 +707,19 @@ class MapStyle(
         },
         symbols("tools-points", TOOLS, role = "letter"),
         symbols("${TAP_PREFIX}waypoints", ROUTE, role = "wp"),
+        // Which way we go: a pointer round our marker, turned with the map, upright on a tilted one.
+        layer("me-heading", "symbol") {
+            put("source", ME)
+            put("filter", arr("all", eq("role", "dot"), arr("has", "heading")))
+            put("layout", obj(
+                "icon-image" to arr("get", "pointer"),
+                "icon-rotate" to arr("get", "heading"),
+                "icon-rotation-alignment" to "map",
+                "icon-pitch-alignment" to "viewport",
+                "icon-allow-overlap" to true,
+                "icon-ignore-placement" to true,
+            ))
+        },
         symbols("${TAP_PREFIX}me", ME, role = "dot"),
         symbols("pin", PIN, anchor = "bottom"),
     )

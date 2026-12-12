@@ -175,6 +175,7 @@ import app.maparound.routing.Geo
 import app.maparound.routing.GeoPoint
 import app.maparound.routing.MapFocus
 import app.maparound.routing.NavView
+import app.maparound.routing.NavGlide
 import app.maparound.routing.NavigationSession
 import app.maparound.routing.PlannerSession
 import app.maparound.routing.RouteProfile
@@ -911,12 +912,15 @@ fun MapScreen(
     // Navigation's view: tilted, the way ahead up, our position low, further out the faster we go.
     val navView = remember { NavView() }
     var navShown by remember { mutableStateOf(false) }
+    // Where the map can move every frame, navigation glides between fixes (NavigationGlide.kt).
+    val navGlide = remember { NavGlide() }
+    val glides = remember { controller.glidesNavigation }
 
-    /** Navigation's view at [loc], now. */
+    /** Navigation's view at [loc], now (gliding: the glide's next frame). */
     val navigation3d by prefs.navigation3d.collectAsState()
     fun showNavigation(loc: GeoFix) {
         if (navView.zoom.isNaN()) navView.update(loc, NavigationSession.state.value)
-        controller.followNavigation(loc.lat, loc.lon, navView.bearing, navView.zoom, tilted = prefs.navigation3d.value)
+        if (!glides) controller.followNavigation(loc.lat, loc.lon, navView.bearing, navView.zoom, tilted = prefs.navigation3d.value)
         navShown = true
     }
     // The map following navigation and the query, in a function of their own (see MapTop).
@@ -928,12 +932,14 @@ fun MapScreen(
         }
         LaunchedEffect(location) {
             val loc = location
-            controller.updateLocation(loc)
             val navigating = loc != null && NavigationSession.state.value.active
+            // Gliding, the glide draws our marker.
+            if (!navigating || !glides) controller.updateLocation(loc)
             if (navigating) {
                 // The background service feeds navigation too; the same fix counts once.
                 NavigationSession.onFix(loc!!)
                 navView.update(loc, NavigationSession.state.value)
+                if (glides) navGlide.onFix(loc, sensors.elapsedMs(), NavigationSession.state.value)
             }
             if (follow && loc != null) {
                 if (navigating) showNavigation(loc) else controller.animateTo(loc.lat, loc.lon)
@@ -951,7 +957,17 @@ fun MapScreen(
                 // the map flat and north up again, nothing of navigation's view left.
                 navShown = false
                 controller.endNavigation()
+                controller.updateLocation(location)
             }
+        }
+        if (glides) LaunchedEffect(nav.active) {
+            if (!nav.active) return@LaunchedEffect
+            navGlide.reset()
+            location?.let { navGlide.onFix(it, sensors.elapsedMs(), NavigationSession.state.value) }
+            glideNavigation(
+                controller, navGlide, navView, sensors::elapsedMs, following = { follow }, tilted = { prefs.navigation3d.value },
+                icon = { travelIcon(NavigationSession.state.value.profile, party.look?.icon) },
+            )
         }
         LaunchedEffect(queryMode) {
             controller.setQueryMode(queryMode)

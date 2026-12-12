@@ -14,7 +14,14 @@ enum MarkerImages {
         let f = name.components(separatedBy: sep)
         switch f[0] {
         case "me":
+            // With how we travel on it (a PartyIcon code), else the plain dot.
+            if f.count >= 2, let code = Int32(f[1]), code != 0 {
+                let icon = PartyIcons.shared.svg(code: code)
+                if !icon.isEmpty { return meWithIcon(icon) }
+            }
             return dot(color: rgb(30, 136, 229))
+        case "pointer":
+            return pointer(around: f.count >= 2 ? CGFloat(Double(f[1]) ?? 10) : 10)
         case "pin":
             return pin()
         case "place" where f.count >= 4:
@@ -160,6 +167,46 @@ enum MarkerImages {
             UIBezierPath(ovalIn: CGRect(x: 2, y: 2, width: 20, height: 20)).fill()
             color.setFill()
             UIBezierPath(ovalIn: CGRect(x: 5, y: 5, width: 14, height: 14)).fill()
+        }
+    }
+
+    /// The own position with how we travel on it: the party icon in white on a blue disc with a
+    /// white rim, 16 points round (MarkerIcons.ICON_RADIUS).
+    private static func meWithIcon(_ icon: String) -> UIImage {
+        let r: CGFloat = 16
+        let size = 2 * r + 4
+        let m = size / 2
+        return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
+            UIColor(white: 0, alpha: 60 / 255).setFill()
+            UIBezierPath(ovalIn: CGRect(x: m - r - 1, y: m - r, width: 2 * r + 2, height: 2 * r + 2)).fill()
+            UIColor.white.setFill()
+            UIBezierPath(ovalIn: CGRect(x: m - r, y: m - r, width: 2 * r, height: 2 * r)).fill()
+            rgb(30, 136, 229).setFill()
+            let b = r - 2.5
+            UIBezierPath(ovalIn: CGRect(x: m - b, y: m - b, width: 2 * b, height: 2 * b)).fill()
+            drawIcon(icon, cx: m, cy: m, size: 19, color: .white)
+        }
+    }
+
+    /// Which way we go: an arrowhead just outside a marker `r` points round, pointing up (the map
+    /// turns it), blue edged in white; the image's middle is the marker's.
+    private static func pointer(around r: CGFloat) -> UIImage {
+        let m = r + 14
+        return UIGraphicsImageRenderer(size: CGSize(width: 2 * m, height: 2 * m)).image { _ in
+            let tip = m - r - 11
+            let base = m - r - 1
+            let head = UIBezierPath()
+            head.move(to: CGPoint(x: m, y: tip))
+            head.addLine(to: CGPoint(x: m + 7.5, y: base))
+            head.addLine(to: CGPoint(x: m, y: base - 2.5))
+            head.addLine(to: CGPoint(x: m - 7.5, y: base))
+            head.close()
+            head.lineJoinStyle = .round
+            head.lineWidth = 3
+            UIColor.white.setStroke()
+            head.stroke()
+            rgb(30, 136, 229).setFill()
+            head.fill()
         }
     }
 

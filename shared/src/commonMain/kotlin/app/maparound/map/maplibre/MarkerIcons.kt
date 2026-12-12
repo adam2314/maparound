@@ -12,7 +12,11 @@ import app.maparound.party.PartyPalette
  * - `party␟<member|sos|meet|radio>␟<colour>␟<label>␟<0|1 stale>␟<icon code>␟<symbol colour>`: a party marker;
  * - `wp␟<number>␟<0 start|1 via|2 end>`: a numbered route waypoint;
  * - `letter␟<text>␟<colour>`: map tool points A and B;
- * - `me`: the own position; `pin`: the dropped pin (its tip is the point).
+ * - `me`: the own position, a blue dot; `me␟<icon code>`: with how we travel on it (a PartyIcon,
+ *   white on a larger blue disc; where the platform draws no party icons, the dot);
+ * - `pointer␟<radius>`: which way we go, an arrowhead just outside a marker that many points
+ *   round, pointing up (the map turns it to the way);
+ * - `pin`: the dropped pin (its tip is the point).
  *
  * Every image is centred on its point except `pin`.
  */
@@ -20,6 +24,17 @@ object MarkerIcons {
     const val SEP = "\u001F"
     const val ME = "me"
     const val PIN = "pin"
+
+    /** The own position's round marker, points from its middle to its edge: the plain dot, and with an icon. */
+    const val DOT_RADIUS = 10
+    const val ICON_RADIUS = 16
+
+    /** The own position: [icon] (a [app.maparound.party.PartyIcon] code) on it; 0: the plain dot. */
+    fun me(icon: Int = 0): String = if (icon == 0) ME else listOf(ME, icon.toString()).joinToString(SEP)
+
+    /** Which way we go, round the own position's marker ([withIcon]: the one with an icon). */
+    fun pointer(withIcon: Boolean): String =
+        listOf("pointer", (if (withIcon) ICON_RADIUS else DOT_RADIUS).toString()).joinToString(SEP)
 
     fun place(color: Int, emoji: String, label: String): String =
         listOf("place", argb(color), emoji, label.take(24)).joinToString(SEP)

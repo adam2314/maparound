@@ -25,7 +25,8 @@ class MarkerBitmaps(private val density: Float) {
         if (name.startsWith(SYMBOL)) return@runCatching symbol(name.removePrefix(SYMBOL), openSymbol)
         val f = name.split(SEP)
         when (f[0]) {
-            "me" -> dot(rgb(30, 136, 229))
+            "me" -> f.getOrNull(1)?.toIntOrNull()?.let(::meWithIcon) ?: dot(BLUE)
+            "pointer" -> pointer(f.getOrNull(1)?.toFloatOrNull() ?: 10f)
             "pin" -> pin()
             "place" -> if (f.size >= 4) badge(
                 ring = argb(f[1]), ringWidth = 2.5f, body = Color.WHITE, radius = 12f,
@@ -184,6 +185,61 @@ class MarkerBitmaps(private val density: Float) {
         return bmp
     }
 
+    /**
+     * The own position with how we travel on it: the party icon [code] in white on a blue disc
+     * with a white rim, [MarkerIcons.ICON_RADIUS] dp round (the plain dot for an icon it hasn't).
+     */
+    private fun meWithIcon(code: Int): Bitmap? {
+        val icon = PartyIcons.svg(code).takeIf { it.isNotEmpty() } ?: return null
+        val d = density
+        val r = ICON_RADIUS
+        val size = 2 * r + 4
+        val bmp = Bitmap.createBitmap(ceil(size * d).toInt(), ceil(size * d).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.scale(d, d)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val m = size / 2
+        p.color = Color.argb(60, 0, 0, 0)
+        c.drawCircle(m, m + 1, r + 1, p)
+        p.color = Color.WHITE
+        c.drawCircle(m, m, r, p)
+        p.color = BLUE
+        c.drawCircle(m, m, r - 2.5f, p)
+        drawIcon(c, icon, m, m, 19f, Color.WHITE)
+        return bmp
+    }
+
+    /**
+     * Which way we go: an arrowhead just outside a marker [r] dp round, pointing up (the map
+     * turns it), blue edged in white; the image's middle is the marker's.
+     */
+    private fun pointer(r: Float): Bitmap {
+        val d = density
+        val m = r + 14f
+        val bmp = Bitmap.createBitmap(ceil(2 * m * d).toInt(), ceil(2 * m * d).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.scale(d, d)
+        val tip = m - r - 11f
+        val base = m - r - 1f
+        val head = Path().apply {
+            moveTo(m, tip)
+            lineTo(m + 7.5f, base)
+            lineTo(m, base - 2.5f)
+            lineTo(m - 7.5f, base)
+            close()
+        }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.style = Paint.Style.STROKE
+        p.strokeJoin = Paint.Join.ROUND
+        p.strokeWidth = 3f
+        p.color = Color.WHITE
+        c.drawPath(head, p)
+        p.style = Paint.Style.FILL
+        p.color = BLUE
+        c.drawPath(head, p)
+        return bmp
+    }
+
     /** The dropped pin; its tip is at the bottom centre. */
     private fun pin(): Bitmap {
         val d = density
@@ -218,6 +274,8 @@ class MarkerBitmaps(private val density: Float) {
         private const val SYMBOL_HEIGHT = 20f
 
         private val DARK = Color.rgb(40, 40, 40)
+        private val BLUE = Color.rgb(30, 136, 229)
+        private val ICON_RADIUS = app.maparound.map.maplibre.MarkerIcons.ICON_RADIUS.toFloat()
         private val RED = Color.rgb(213, 0, 0)
 
         private fun rgb(r: Int, g: Int, b: Int) = Color.rgb(r, g, b)

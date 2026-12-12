@@ -85,7 +85,8 @@ interface NativeMapCallbacks {
 interface NavCamera {
     /**
      * Eases over [durationMs] to ([lat], [lon]) at MapLibre's [zoom], [bearing] up, tilted [pitch]
-     * degrees, the point [anchor] of the way down the view (0 the top, 1 the bottom).
+     * degrees, the point [anchor] of the way down the view (0 the top, 1 the bottom); 0 ms: there
+     * at once (navigation's glide, a frame at a time).
      */
     fun navCamera(lat: Double, lon: Double, zoom: Double, bearing: Double, pitch: Double, anchor: Double, durationMs: Int)
 

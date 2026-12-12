@@ -2,6 +2,17 @@
 
 ## Not released yet
 
+- **Navigation glides instead of jumping**: the map and your position moved once a second, a
+  second's travel at a time (28 m at 100 km/h), the position first and the map catching up after
+  it. Now both are drawn about 30 times a second, carried on at your speed between fixes: along the
+  route while you're on it (round its bends, and on the road rather than wandering beside it with
+  the GPS), else straight on. A fix that disagrees is caught up with over a moment, not jumped to;
+  the turn, zoom and tilt ease the same way, and standing still nothing is drawn again. The
+  accuracy circle round the position is left out while navigating. On Android and the web.
+- **Your position shows the way you go**: an arrowhead round the blue dot points the way you're
+  heading, while navigating and whenever you move at walking pace or faster. On Android, the iPhone
+  and the web. Navigating on Android, the dot also shows how you travel: a car, a cyclist or a
+  hiker for the route's kind, or your party icon when it's one of that kind (a 4×4 for the car).
 - **The web's 3D view zoomed out to the globe no longer stops working**: after a move there, it
   put the view's middle on the ground by a reckoning for a flat map, which from that high up ran
   past the pole, and the map stopped with an error. On the globe the camera is far above any hill,

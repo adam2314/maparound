@@ -189,6 +189,25 @@ interface MapSurface : ZoomTarget {
      */
     fun followNavigation(lat: Double, lon: Double, bearing: Double, zoom: Double, tilted: Boolean = true) = animateTo(lat, lon, zoom.toInt())
 
+    /**
+     * Whether the map can be moved every frame ([navigationFrame], [showMe]): navigation then
+     * glides between fixes ([app.maparound.routing.NavGlide]) instead of easing to each one.
+     */
+    val glidesNavigation: Boolean get() = false
+
+    /**
+     * Navigation's view at once, for one frame: ([lat], [lon]) [anchor] of the view's height from
+     * its top, [bearing] up, tilted [pitch] degrees, at [zoom] in [position]'s terms.
+     */
+    fun navigationFrame(lat: Double, lon: Double, zoom: Double, bearing: Double, pitch: Double, anchor: Double) = Unit
+
+    /**
+     * Our marker alone at ([lat], [lon]) (no accuracy ring), for drawing every frame: [heading] the
+     * way we go (null: not known), [icon] how we travel ([app.maparound.party.PartyIcon] code; 0:
+     * the plain dot).
+     */
+    fun showMe(lat: Double, lon: Double, heading: Double?, icon: Int) = Unit
+
     /** Navigation's over: the flat map, north up. */
     fun endNavigation() = Unit
 
