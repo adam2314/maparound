@@ -31,4 +31,21 @@ class MapBuildsFileTest {
             assertTrue(p in shown, p)
         }
     }
+
+    @Test fun regionsAcrossTheDateLineAreDrawnOnBothSides() {
+        val shown = MapBuilds.shown(regions.all).associateBy { it.path }
+        for (p in listOf("north-america/us/alaska", "russia/far-eastern-fed-district", "australia-oceania/fiji")) {
+            val r = shown[p]
+            assertTrue(r != null, p)
+            // Rings as regions.bin has them: lat, lon pairs in millionths of a degree.
+            val lons = r.rings.map { ring -> (1 until ring.size step 2).map { ring[it] / 1_000_000.0 } }
+            assertTrue(lons.any { it.max() > 170 } && lons.any { it.min() < -170 }, p) // the Aleutians and the mainland…
+            assertTrue(lons.all { it.max() - it.min() < 180 }, p) // …each a ring of its own, none round the world
+            assertTrue(MapBuilds.polygons(r.rings.map { ring -> IntArray(ring.size) { ring[it] / 1000 } }).size >= 2, p)
+        }
+        for (p in listOf("south-america/south-georgia-and-the-south-sandwich-islands", "australia-oceania/kerguelen-islands",
+                "australia-oceania/amsterdam-and-saint-paul-islands")) {
+            assertTrue(p in shown, p)
+        }
+    }
 }

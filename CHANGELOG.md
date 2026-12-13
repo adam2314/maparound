@@ -1,5 +1,16 @@
 # Changelog
 
+## Not released yet
+
+- **Maps of South Georgia and the South Sandwich Islands, the Kerguelen Islands, and the Amsterdam
+  and Saint Paul Islands**: like the Caribbean islands, Geofabrik has them only inside a whole
+  continent's extract (South America, Australia and Oceania), so they had no map. The map pipeline
+  now cuts them out of it (South Georgia, the South Sandwich Islands from Zavodovski to Southern
+  Thule, Shag Rocks and Clerke Rocks; Kerguelen with its outlying islands; Amsterdam and Saint Paul
+  as one map); looking there, the map offers them, and the download list has them under South
+  America and under Australia and Oceania. The app knows their outlines, so **MapAround's maps** in
+  the data layers draws them.
+
 ## 1.1.1 (version code 18)
 
 - **Maps of the Caribbean islands, Bermuda and the Falklands**: there was no offline map of the
