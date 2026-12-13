@@ -78,12 +78,9 @@ class RecordingService : Service() {
     @SuppressLint("MissingPermission")
     private fun startRecording(resume: Boolean) {
         if (listener != null) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            stopSelf()
-            return
-        }
         createChannel()
         try {
+            // First thing, as startForegroundService requires: stopping before it makes Android close the app.
             ServiceCompat.startForeground(
                 this, NOTIFICATION_ID, notification(T.library.waitingForGps),
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
@@ -93,6 +90,13 @@ class RecordingService : Service() {
             stopSelf()
             return
         }
+        // A track needs precise location (GPS); with only approximate allowed, nothing to record.
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+        app.maparound.CrashReports.working(this, "recording", true)
         val repo = AppGraph.tracks
         // A fresh start keeps any leftover of an older, cut-off recording as its own track.
         if (!resume) repo.recoverInterruptedRecording()
@@ -175,6 +179,7 @@ class RecordingService : Service() {
     }
 
     override fun onDestroy() {
+        app.maparound.CrashReports.working(this, "recording", false)
         listener?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }
         journal?.let { j -> io.execute { j.close() } }
         io.shutdown()

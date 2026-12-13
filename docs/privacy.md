@@ -1,12 +1,13 @@
 # MapAround privacy policy
 
-*Effective 20 November 2026*
+*Effective 13 December 2026*
 
 MapAround is an offline map app for Android and iPhone. This policy explains what information the
 app uses, where it goes, and what you control.
 
 **In short:** MapAround has no accounts, no ads, no analytics and no tracking. The developer
-doesn't run a server and the app sends the developer none of your data. Your maps, tracks, places
+doesn't run a server and the app sends the developer none of your data, unless you choose to send a
+report after the app closed unexpectedly (see [Crash reports](#crash-reports)). Your maps, tracks, places
 and settings stay on your phone. The app contacts other services only for the online features you
 use, as listed below. If you join the Android beta, the developer sees the email address of the
 Google account you join with (see [Testing the Android beta](#testing-the-android-beta)).
@@ -90,6 +91,26 @@ tile requests for that area.
 - **Members' history**: the positions of the others that your device receives are kept on it
   while the party runs, so you can replay where each one went and draw their trails. They stay on
   your device, aren't sent anywhere, and are deleted when you leave that party.
+
+## Crash reports
+
+If the Android app closed unexpectedly (an error, a freeze, or Android stopping it while it was
+sharing, recording or navigating), it offers at its next start to send the developer a report.
+Nothing is sent unless you tap **Send report**, and you can read the report first.
+
+- **What's in it:** the app's and Android's versions, the phone's maker and model, when the app
+  ended and how, whether it was on screen or working in the background (and at what: sharing,
+  recording, navigating or downloading), and, after an error, where in the app's code it happened
+  (its trace). It doesn't include your location, tracks, places or party details. An error's
+  message can name what the app was doing, so read the report if you want to be sure.
+- **How it's sent:** by your own email app, to maparound@googlegroups.com; you see the email
+  before it goes. That's MapAround's Google Group, whose messages only the developer can read
+  (Google Groups is Google's service, under Google's privacy policy). The developer gets it as an
+  email from your address, uses it only to find and fix the problem, and deletes it when it's no
+  longer needed for that.
+- **On the phone:** the app keeps the last error's trace in its own storage until the report is
+  sent or declined. From Android 11, Android itself keeps a short record of how apps ended, which
+  the app reads for the report.
 
 ## Testing the Android beta
 

@@ -33,11 +33,13 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.maparound.i18n.T
 import app.maparound.routing.Geo
 import app.maparound.routing.GeoPoint
 import app.maparound.routing.TrackStats
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -92,8 +94,8 @@ fun ElevationProfile(points: List<GeoPoint>, modifier: Modifier = Modifier) {
         drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = 0.35f), line.copy(alpha = 0.05f))))
         drawPath(path, line, style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round))
 
-        drawText(measurer, Fmt.height(hi), topLeft = Offset(4.dp.toPx(), y(hi) + 1.dp.toPx()), style = label)
-        drawText(measurer, Fmt.height(lo), topLeft = Offset(4.dp.toPx(), y(lo) - 15.dp.toPx()), style = label)
+        drawLabel(measurer, Fmt.height(hi), Offset(4.dp.toPx(), y(hi) + 1.dp.toPx()), label)
+        drawLabel(measurer, Fmt.height(lo), Offset(4.dp.toPx(), y(lo) - 15.dp.toPx()), label)
         val km = measurer.measure(Fmt.distance(total.toFloat()), label)
         drawText(km, topLeft = Offset(size.width - km.size.width - 4.dp.toPx(), size.height - km.size.height))
 
@@ -180,6 +182,23 @@ fun DrawScope.graphTip(measurer: TextMeasurer, style: GraphTipStyle, x: Float, y
         ty += t.size.height
     }
 }
+
+/**
+ * A chart's label, [text] at [topLeft]. Compose's drawText(measurer, …) lets it have the room from
+ * [topLeft] to the canvas's far edges and throws when that's less than none: a label placed below
+ * or beside a chart squeezed smaller than its labels ("maxHeight(-3) must be >= than
+ * minHeight(0)", which crashed the app). Here it gets the same room, but never less than none: a
+ * label with no room is clipped away.
+ */
+fun DrawScope.drawLabel(measurer: TextMeasurer, text: String, topLeft: Offset, style: TextStyle) {
+    drawText(measurer.measure(text, style, constraints = labelRoom(size, topLeft)), topLeft = topLeft)
+}
+
+/** The room a label at [topLeft] has on a canvas of [size]: to its far edges, none if past them. */
+fun labelRoom(size: Size, topLeft: Offset): Constraints = Constraints(
+    maxWidth = ceil(size.width - topLeft.x).toInt().coerceAtLeast(0),
+    maxHeight = ceil(size.height - topLeft.y).toInt().coerceAtLeast(0),
+)
 
 /** "12.4 km · ↑ 540 m ↓ 320 m · 4 h 10 min" */
 @Composable

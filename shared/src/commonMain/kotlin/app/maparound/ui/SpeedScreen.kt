@@ -188,7 +188,7 @@ private fun SpeedChart(history: List<Pair<Long, Float>>, unit: SpeedUnit, now: L
     val nowLabel = T.sensors.now
     Canvas(modifier) {
         if (history.size < 2) {
-            drawText(measurer, waiting, topLeft = Offset(0f, size.height / 2 - 8.dp.toPx()), style = label)
+            drawLabel(measurer, waiting, Offset(0f, size.height / 2 - 8.dp.toPx()), label)
             return@Canvas
         }
         val window = 10 * 60_000f
@@ -206,7 +206,7 @@ private fun SpeedChart(history: List<Pair<Long, Float>>, unit: SpeedUnit, now: L
         }
         drawPath(fill, Brush.verticalGradient(listOf(line.copy(alpha = 0.3f), line.copy(alpha = 0.03f))))
         drawPath(path, line, style = Stroke(2.dp.toPx(), join = StrokeJoin.Round))
-        drawText(measurer, "${top.roundToInt()} ${unit.label}", topLeft = Offset(4.dp.toPx(), 2.dp.toPx()), style = label)
+        drawLabel(measurer, "${top.roundToInt()} ${unit.label}", Offset(4.dp.toPx(), 2.dp.toPx()), label)
         val t = measurer.measure(nowLabel, label)
         drawText(t, topLeft = Offset(size.width - t.size.width - 4.dp.toPx(), size.height - t.size.height))
     }

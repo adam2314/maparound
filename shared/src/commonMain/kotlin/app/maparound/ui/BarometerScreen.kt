@@ -254,7 +254,7 @@ private fun PressureChart(samples: List<PressureHistory.Sample>, modifier: Modif
 
     Canvas(modifier) {
         if (samples.size < 2) {
-            drawText(measurer, texts.waitingForData, topLeft = Offset(0f, size.height / 2f - 8.dp.toPx()), style = labelStyle)
+            drawLabel(measurer, texts.waitingForData, Offset(0f, size.height / 2f - 8.dp.toPx()), labelStyle)
             return@Canvas
         }
         val minP = samples.minOf { it.hPa }
@@ -278,8 +278,8 @@ private fun PressureChart(samples: List<PressureHistory.Sample>, modifier: Modif
         }
         drawPath(path, lineColor, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-        drawText(measurer, Fmt.oneDecimal(hi), topLeft = Offset(4.dp.toPx(), 2.dp.toPx()), style = labelStyle)
-        drawText(measurer, Fmt.oneDecimal(lo), topLeft = Offset(4.dp.toPx(), size.height - 16.dp.toPx()), style = labelStyle)
+        drawLabel(measurer, Fmt.oneDecimal(hi), Offset(4.dp.toPx(), 2.dp.toPx()), labelStyle)
+        drawLabel(measurer, Fmt.oneDecimal(lo), Offset(4.dp.toPx(), size.height - 16.dp.toPx()), labelStyle)
         val minutes = (span / 60_000f).roundToInt()
         val spanLabel = if (minutes >= 90) texts.lastHours(Fmt.oneDecimal(minutes / 60f)) else texts.lastMinutes(minutes)
         val layout = measurer.measure(spanLabel, labelStyle)

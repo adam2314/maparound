@@ -39,6 +39,15 @@ class AndroidNativeMap(
     context: Context,
     /** Draws text, symbols and lines this much larger (the car screen, read at a glance). */
     textScale: Float = 1f,
+    /**
+     * Drawn in a TextureView, not a SurfaceView. When a SurfaceView map changes size (turning the
+     * phone, split screen, unfolding, the keyboard), MapLibre holds the main thread until its render
+     * thread has drawn a frame at the new size, with no time limit (13.7.1, 13.8.0 too): a slow frame
+     * froze the app ("Input dispatching timed out", MapLibreSurfaceView.onWindowResize). A
+     * TextureView's new size is only noted, and the next frame takes it. The app's own map; the car's
+     * and the second screen's, in a Presentation that seldom changes size, stay SurfaceViews.
+     */
+    texture: Boolean = false,
 ) : NativeMap, NavCamera {
     private val density = context.resources.displayMetrics.density * textScale
     private val markers = MarkerBitmaps(density)
@@ -50,6 +59,7 @@ class AndroidNativeMap(
             .attributionEnabled(false)
             .compassEnabled(true)
             .pixelRatio(density)
+            .textureMode(texture)
             // Chinese, Japanese and Korean labels come from the phone's own fonts.
             .localIdeographFontFamily("sans-serif"),
     )

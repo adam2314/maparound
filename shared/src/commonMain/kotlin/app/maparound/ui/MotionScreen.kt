@@ -284,7 +284,7 @@ private fun GMeter(history: ArrayDeque<MotionSample>, frame: LevelFrame, tick: I
         for (g in listOf(0.25f, 0.5f, 0.75f, 1f)) drawCircle(ring, r * g, c, style = Stroke(1.dp.toPx()))
         drawLine(ring, Offset(c.x - r, c.y), Offset(c.x + r, c.y))
         drawLine(ring, Offset(c.x, c.y - r), Offset(c.x, c.y + r))
-        drawText(measurer, "0.5 g", topLeft = Offset(c.x + 2.dp.toPx(), c.y - r * 0.5f), style = label)
+        drawLabel(measurer, "0.5 g", Offset(c.x + 2.dp.toPx(), c.y - r * 0.5f), label)
         val recent = history.toList().takeLast(50).mapNotNull { it.linear }
         recent.forEachIndexed { i, lin ->
             val (fwd, right) = frame.horizontal(lin)
@@ -373,7 +373,7 @@ fun LiveChart(series: List<Vec3>, tick: Int, unit: String, modifier: Modifier, m
             }
             drawPath(path, color, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
         }
-        drawText(measurer, "±${localFixed(maxAbs.toDouble(), 1)} $unit", topLeft = Offset(4.dp.toPx(), 0f), style = label)
+        drawLabel(measurer, "±${localFixed(maxAbs.toDouble(), 1)} $unit", Offset(4.dp.toPx(), 0f), label)
         val t = measurer.measure(spanLabel, label)
         drawText(t, topLeft = Offset(size.width - t.size.width - 4.dp.toPx(), size.height - t.size.height))
     }

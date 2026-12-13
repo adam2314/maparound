@@ -66,6 +66,7 @@ class DownloadService : Service() {
         }
         running = true
         cancelled = false
+        app.maparound.CrashReports.working(this, "download", true)
         messages.clear()
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MapAround:downloads")
@@ -93,6 +94,7 @@ class DownloadService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) = finish()
 
     override fun onDestroy() {
+        app.maparound.CrashReports.working(this, "download", false)
         releaseWakeLock()
         scope.cancel()
         super.onDestroy()

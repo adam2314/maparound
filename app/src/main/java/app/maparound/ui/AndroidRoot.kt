@@ -71,9 +71,11 @@ fun AndroidRoot() {
                 }
             }
         },
-        createMap = { AndroidMapSurface(context) },
+        createMap = { AndroidMapSurface(context, texture = true) },
         mapView = { map, modifier -> AndroidView(factory = { (map as AndroidMapSurface).native.view }, modifier = modifier) },
         view3d = { Scene3DAndroidView(it) },
         satellites = { hasLoc, request -> GnssScreen(hasLoc, request) },
     )
+    // After an unexpected end last time: the offer to send the developer a report.
+    CrashReportOffer()
 }

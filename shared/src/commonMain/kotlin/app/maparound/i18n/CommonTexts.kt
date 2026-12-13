@@ -100,6 +100,21 @@ open class CommonTexts {
 
     /** Under "Device language": what it is now. */
     open fun deviceLanguageNow(name: String) = "Now $name"
+
+    // ---- at start, after the app closed unexpectedly (Android): a report for the developer ----
+    open val crashedTitle = "MapAround closed unexpectedly"
+    open val crashedText = "Last time, MapAround closed because of an error. A report helps fix it."
+    open val stoppedTitle = "Android stopped MapAround"
+    open val stoppedText = "Last time, Android stopped MapAround while it was working: sharing your location, " +
+        "recording or navigating. Phones' battery savers often do this; letting MapAround run without battery " +
+        "limits, in its app settings, can prevent it."
+    open val reportContents = "The report has the app's and Android's versions, the phone model and how the app " +
+        "ended (after an error, where in the app it happened), not your location. Your email app shows it before it's sent."
+    open val appSettings = "App settings"
+    open val showReport = "Show the report"
+    open val hideReport = "Hide the report"
+    open val sendReport = "Send report"
+    open val dontSend = "Don't send"
 }
 
 /** Hebrew. */
@@ -181,4 +196,18 @@ object CommonTextsHe : CommonTexts() {
     override val language = "שפה"
     override val deviceLanguage = "שפת המכשיר"
     override fun deviceLanguageNow(name: String) = "כרגע $name"
+
+    override val crashedTitle = "MapAround נסגרה באופן לא צפוי"
+    override val crashedText = "בפעם הקודמת MapAround נסגרה בגלל שגיאה. דיווח יעזור לתקן אותה."
+    override val stoppedTitle = "מערכת Android עצרה את MapAround"
+    override val stoppedText = "בפעם הקודמת מערכת Android עצרה את MapAround בזמן שעבדה: שיתוף המיקום, הקלטה או ניווט. " +
+        "חיסכון בסוללה בטלפונים עושה זאת לעיתים קרובות; אפשר למנוע זאת אם מאפשרים ל־MapAround לפעול בלי הגבלות סוללה, " +
+        "בהגדרות האפליקציה."
+    override val reportContents = "הדיווח כולל את גרסת האפליקציה ואת גרסת Android, את דגם הטלפון ואת האופן שבו האפליקציה " +
+        "נסגרה (אחרי שגיאה: איפה באפליקציה היא קרתה), בלי המיקום שלך. אפליקציית הדוא״ל שלך מציגה אותו לפני השליחה."
+    override val appSettings = "הגדרות האפליקציה"
+    override val showReport = "הצגת הדיווח"
+    override val hideReport = "הסתרת הדיווח"
+    override val sendReport = "שליחת דיווח"
+    override val dontSend = "לא לשלוח"
 }

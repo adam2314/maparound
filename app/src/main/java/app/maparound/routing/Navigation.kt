@@ -177,6 +177,7 @@ class NavigationService : Service() {
             return START_NOT_STICKY
         }
         running = true
+        app.maparound.CrashReports.working(this, "navigation", true)
         scope.launch { LocationSource.updates(this@NavigationService).collect { NavigationSession.onFix(it.toGeoFix()) } }
         scope.launch { NavigationSession.announcements.collect(::alert) }
         scope.launch {
@@ -196,6 +197,7 @@ class NavigationService : Service() {
     }
 
     override fun onDestroy() {
+        app.maparound.CrashReports.working(this, "navigation", false)
         scope.cancel()
         super.onDestroy()
     }

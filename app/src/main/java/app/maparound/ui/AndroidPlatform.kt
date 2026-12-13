@@ -50,7 +50,10 @@ class AndroidRecordingControl(private val context: Context) : RecordingControl {
         }
         return {
             when {
-                !hasLocation -> requestLocation()
+                // A track needs precise location: with only approximate allowed, Android offers to make it precise.
+                !hasLocation ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ->
+                    requestLocation()
                 Build.VERSION.SDK_INT >= 33 &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
                     notifications.launch(Manifest.permission.POST_NOTIFICATIONS)

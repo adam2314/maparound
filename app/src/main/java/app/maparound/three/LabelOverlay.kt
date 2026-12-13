@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.view.View
 import app.maparound.map.gl.MarkerBitmaps
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.math.max
 
 /**
@@ -93,16 +94,22 @@ class LabelOverlay(context: Context, private val engine: TerrainEngine) : View(c
         val f = pending ?: return
         pending = null
         busy = true
-        worker.execute {
-            try {
-                placed = layout(f)
-                postInvalidateOnAnimation()
-            } catch (_: Throwable) {
-                // A layout that fails just isn't shown; the next frame tries again.
-            } finally {
-                busy = false
-                if (pending != null) post { if (!busy) schedule() }
+        try {
+            worker.execute {
+                try {
+                    placed = layout(f)
+                    postInvalidateOnAnimation()
+                } catch (_: Throwable) {
+                    // A layout that fails just isn't shown; the next frame tries again.
+                } finally {
+                    busy = false
+                    if (pending != null) post { if (!busy) schedule() }
+                }
             }
+        } catch (_: RejectedExecutionException) {
+            // Released ([release]): the 3D view is gone, but the renderer can still hand over a
+            // frame, or a layout ask for the next. No more labels (this threw and closed the app).
+            busy = false
         }
     }
 

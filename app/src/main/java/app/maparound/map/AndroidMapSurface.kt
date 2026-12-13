@@ -17,8 +17,9 @@ class AndroidMapSurface private constructor(
     private val surface: MapLibreSurface,
 ) : MapSurface by surface {
 
-    /** [textScale]: text and symbols this much larger (the car screen). */
-    constructor(context: Context, textScale: Float = 1f) : this(AndroidNativeMap(context, textScale))
+    /** [textScale]: text and symbols this much larger (the car screen); [texture]: see [AndroidNativeMap]. */
+    constructor(context: Context, textScale: Float = 1f, texture: Boolean = false) :
+        this(AndroidNativeMap(context, textScale, texture))
 
     private constructor(native: AndroidNativeMap) : this(native, MapLibreSurface(native, GlTiles.service, GlStyles::styleFor))
 

@@ -43,6 +43,8 @@ import app.maparound.tracks.TrackRepository
 class MapAroundApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // First: a crash from here on is kept for a report at the next start.
+        CrashReports.install(this)
         AppGraph.init(this)
         // A paired watch follows navigation and recording.
         app.maparound.watch.PhoneWatchLink.start(this)

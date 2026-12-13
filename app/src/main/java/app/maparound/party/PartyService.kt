@@ -61,6 +61,7 @@ class PartyService : Service() {
             return START_NOT_STICKY
         }
         PartySession.serviceRunning = true
+        app.maparound.CrashReports.working(this, "party", true)
         PartySession.attach()
         startLocation()
         watchNetwork()
@@ -132,6 +133,7 @@ class PartyService : Service() {
     }
 
     override fun onDestroy() {
+        app.maparound.CrashReports.working(this, "party", false)
         network?.let { cb -> runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
         network = null
         listener?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }

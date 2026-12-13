@@ -2,6 +2,30 @@
 
 ## Not released yet
 
+- **A report after the app closed unexpectedly** (Android): at the next start the app says what
+  happened and offers to send the developer a report, by the user's own email app (shown before it
+  goes; nothing is sent otherwise). It has the app's and Android's versions, the phone model, how
+  the app ended and, after an error, its trace. A crash's trace is kept as it happens; from Android
+  11, Android's record of how the app ended adds freezes (the main thread's trace), crashes in
+  native code (the map engine), and Android stopping the app while it was sharing, recording,
+  navigating or downloading (with what it was doing, and a pointer to the app's battery settings).
+  Google Play's reports only come from phones that share diagnostics with Google, and don't show
+  the app being stopped. The privacy policy has a section on it.
+- **Recording with only approximate location allowed no longer closes the app**: Record started
+  the recording service, which stopped again (a track needs precise location) before going into
+  the foreground, and Android closes an app for that ("did not then call startForeground"). The
+  service now goes into the foreground first, and Record asks Android to make the location precise
+  (Android's "Change to precise location?").
+- **Charts no longer crash the app when squeezed**: a label on the elevation profile, the speed,
+  barometer or motion chart that fell outside a chart smaller than usual (a small screen, landscape,
+  large text) made Compose throw ("maxHeight(-3) must be >= than minHeight(0)") and closed the
+  app. Such a label is now just left out.
+- **Leaving the 3D view no longer can close the app**: a last frame handed over after the view
+  was gone asked for its names to be placed on a thread already stopped, which threw.
+- **The map no longer freezes the app when it changes size** (turning the phone, split screen,
+  unfolding, the keyboard): MapLibre held the app until it had drawn the map at the new size, so a
+  slow frame made Android report the app as not responding. The map is now drawn in a TextureView,
+  which takes the new size with its next frame (the car's and second screen's maps are unchanged).
 - **Maps of South Georgia and the South Sandwich Islands, the Kerguelen Islands, and the Amsterdam
   and Saint Paul Islands**: like the Caribbean islands, Geofabrik has them only inside a whole
   continent's extract (South America, Australia and Oceania), so they had no map. The map pipeline
