@@ -71,10 +71,11 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
      * Map data for tile z/x/y (Web Mercator XYZ). Mirrors mapsforge's query: data from the
      * zoom interval of [z]; POIs and ways that appear up to the query zoom; when the tile is
      * smaller than a stored block, ways are picked by the block's 4×4 sub-tile bitmask and POIs
-     * by the tile's bounds.
+     * by the tile's bounds. [dataZoom] takes the data of a deeper zoom (its interval and its
+     * row of the zoom table) for the same tile.
      */
-    fun read(z: Int, x: Int, y: Int, selector: MfSelector = MfSelector.ALL): MfData {
-        val queryZoom = z.coerceIn(header.minZoom, header.maxZoom)
+    fun read(z: Int, x: Int, y: Int, selector: MfSelector = MfSelector.ALL, dataZoom: Int = z): MfData {
+        val queryZoom = dataZoom.coerceIn(header.minZoom, header.maxZoom)
         val sub = header.subFileFor(queryZoom)
         val bz = sub.baseZoom
         val fromX: Int; val toX: Int; val fromY: Int; val toY: Int

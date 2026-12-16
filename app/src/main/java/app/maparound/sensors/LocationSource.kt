@@ -70,7 +70,10 @@ object LocationSource {
             ?.let { trySend(it) }
         for (p in providers) {
             try {
-                lm.requestLocationUpdates(p, intervalMs, 0f, listener, Looper.getMainLooper())
+                // Network fixes only count while GPS is silent for 10 s: asked for that often, not
+                // every second (each can mean a Wi-Fi and cell scan).
+                val every = if (p == LocationManager.NETWORK_PROVIDER) maxOf(intervalMs, 10_000L) else intervalMs
+                lm.requestLocationUpdates(p, every, 0f, listener, Looper.getMainLooper())
             } catch (e: Exception) {
                 // provider vanished or permission revoked meanwhile
             }

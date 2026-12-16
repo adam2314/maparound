@@ -72,7 +72,11 @@ object GlTiles {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { onWorker(path)?.bytes }
         }
         MapLibre.getInstance(context.applicationContext)
-        HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().addInterceptor(Answer).build())
+        // 20 requests at a time to a server, as MapLibre's own client has (OkHttp's default is 5):
+        // online maps load as fast as without the app's client.
+        HttpRequestUtil.setOkHttpClient(
+            OkHttpClient.Builder().dispatcher(okhttp3.Dispatcher().apply { maxRequestsPerHost = 20 }).addInterceptor(Answer).build(),
+        )
         stayConnected(context.applicationContext)
     }
 
@@ -98,10 +102,14 @@ object GlTiles {
         }.onFailure { Log.w(TAG, "No network callback", it) }
     }
 
-    /** A request for the map's own tiles, on a free worker brought up to date with [service]. */
-    private fun onWorker(path: String): TileService.Response? {
+    /**
+     * A request for the map's own tiles, on a free worker brought up to date with [service].
+     * Null when it was [canceled] while it waited for one.
+     */
+    private fun onWorker(path: String, canceled: () -> Boolean = { false }): TileService.Response? {
         val w = workers.take()
         try {
+            if (canceled()) return null
             if (w.version != service.version) w.setMaps(service.mapPaths, service.remoteMaps)
             val terrain = service.terrainVersion
             if (terrain != null && w.terrainVersion != terrain) w.refreshTerrain()
@@ -171,9 +179,13 @@ object GlTiles {
                 return chain.proceed(request.newBuilder().header("User-Agent", userAgent).build())
             }
             val path = request.url.encodedPath
+            // A tile MapLibre no longer wants (the map moved on before it was made): not made.
+            // OkHttp runs this even for calls already canceled, and drops what they return.
+            val call = chain.call()
+            if (call.isCanceled()) throw java.io.IOException("Canceled")
             val answer = try {
                 when (path.trim('/').substringBefore('/')) {
-                    "osm", "contours", "dem" -> onWorker(path)
+                    "osm", "contours", "dem" -> onWorker(path) { call.isCanceled() }
                     "raster" -> synchronized(rasterLock) { service.respond(path) }
                     // Fonts and the viewshed: read only, any thread.
                     else -> service.respond(path)

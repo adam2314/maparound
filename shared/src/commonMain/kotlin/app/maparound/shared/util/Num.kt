@@ -6,6 +6,18 @@ import kotlin.math.abs
 // Number helpers that plain Kotlin lacks on every platform (Java has Math.toRadians and
 // String.format; iOS doesn't).
 
+/**
+ * [s] as a number, or null: what `toDoubleOrNull()` gives, sooner. On the JVM (Android),
+ * `toDoubleOrNull()` first matches the text against a long regular expression, which made it
+ * most of the time of reading a track's thousands of points; this parses at once, and only a
+ * bad number (rare) costs an exception.
+ */
+fun parseDoubleOrNull(s: String): Double? = try {
+    s.toDouble()
+} catch (e: NumberFormatException) {
+    null
+}
+
 fun toRadians(deg: Double): Double = deg / 180.0 * PI
 fun toDegrees(rad: Double): Double = rad * 180.0 / PI
 

@@ -41,14 +41,15 @@ object SharedLinks {
      */
     fun gpxLink(text: String): String? {
         Regex("""[?&]gpx=([^&#\s]+)""").find(text)?.let { m ->
-            return urlDecode(m.groupValues[1]).takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            return runCatching { urlDecode(m.groupValues[1]) }.getOrNull()?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
         }
         return Regex("""https?://[^\s"'<>]+?\.gpx(?:[?#][^\s"'<>]*)?(?=$|[\s"'<>])""", RegexOption.IGNORE_CASE).find(text)?.value
     }
 
     /** A name for the track from its GPX link: the file's name ("Wadi Qelt" from …/Wadi%20Qelt.gpx). */
     fun gpxName(url: String): String =
-        urlDecode(url.substringBefore('#').substringBefore('?').trimEnd('/').substringAfterLast('/'))
+        url.substringBefore('#').substringBefore('?').trimEnd('/').substringAfterLast('/')
+            .let { runCatching { urlDecode(it) }.getOrDefault(it) }
             .replace(Regex("""\.gpx$""", RegexOption.IGNORE_CASE), "").replace('_', ' ').trim().ifEmpty { "GPX" }
 
     /** Finds a location or route in a link, a geo: URI or free text. Null if there is none. */

@@ -39,6 +39,16 @@ class MapStyle(
 ) {
 
     private val variants = HashMap<Set<String>, ThemeStyle.Result>()
+    private val variantsLock = kotlinx.atomicfu.locks.SynchronizedObject()
+
+    /** The theme drawn with only [categories] (all: null), made once and kept. */
+    private fun variantFor(categories: Set<String>?): ThemeStyle.Result? =
+        categories?.let { cats -> variant?.let { v -> kotlinx.atomicfu.locks.synchronized(variantsLock) { variants.getOrPut(cats) { v(cats) } } } }
+
+    /** Makes the theme for [categories] now (off the main thread), so the first [build] finds it made. */
+    fun prepare(categories: Set<String>?) {
+        variantFor(categories)
+    }
 
     /**
      * The whole style document for [base] (null: an empty map with the overlays only), tiles from
@@ -90,7 +100,7 @@ class MapStyle(
                     put("attribution", "© OpenStreetMap contributors")
                 }
                 val terrain = tiles.terrainKey
-                val theme = base.categories?.let { cats -> variant?.let { v -> variants.getOrPut(cats) { v(cats) } } }
+                val theme = variantFor(base.categories)
                 val shading = theme?.hillshade ?: hillshade
                 val themeLayers = (theme?.layers ?: vectorLayers).toMutableList()
                 if (terrain != null && base.contours) {
@@ -621,6 +631,7 @@ class MapStyle(
         line("${TAP_PREFIX}tracks-line", TRACKS, "#E65100", 4.0),
         arrows("tracks-arrows", TRACKS, "#E65100"),
         line("recording", RECORDING, "#D50000", 4.0),
+        line("recording-tail", RECORDING_TAIL, "#D50000", 4.0),
         // The parties' marks: areas and circles filled as set, lines (and outlines) solid, dashed or
         // dotted in their colour and width, points as badges, names alone as labels. All tappable.
         layer("${TAP_PREFIX}party-marks-fill", "fill") {
@@ -802,6 +813,8 @@ class MapStyle(
         // GeoJSON sources of the overlays.
         const val TRACKS = "mr-tracks"
         const val RECORDING = "mr-recording"
+        /** The recording's last points (MapLibreSurface.setRecording). */
+        const val RECORDING_TAIL = "mr-recording-tail"
         const val PARTY_TRAIL = "mr-party-trail"
         const val PARTY_TRAILS = "mr-party-trails"
         const val PARTY_MARKS = "mr-party-marks"
@@ -831,7 +844,7 @@ class MapStyle(
 
         /** A data view raster's source and layer. */
         fun dataRasterId(src: OnlineSource) = "mr-data-raster-${src.id}"
-        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, GRID, TRACKS, RECORDING, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
+        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, GRID, TRACKS, RECORDING, RECORDING_TAIL, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
 
         /** Colour around the maps (no data). */
         const val OUTSIDE = "#EDEADA"

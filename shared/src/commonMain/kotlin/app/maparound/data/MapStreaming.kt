@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -30,7 +31,7 @@ import okio.use
  */
 class MapStreaming(
     private val catalog: MapAroundCatalog,
-    enabled: StateFlow<Boolean>,
+    private val enabled: StateFlow<Boolean>,
     installed: StateFlow<List<LocalMap>>,
     scope: CoroutineScope,
     /** A folder to keep the lists in, for runs without a network. */
@@ -53,22 +54,27 @@ class MapStreaming(
     }
 
     /**
-     * A list: what was kept from last time at once, then today's (tried every minute until it's
-     * read). One kept less than a day ago is enough: the lists change monthly, and reading them
-     * (mapsforge.org's: a few hundred folders) would slow every start.
+     * A list: what was kept from last time at once, then today's (tried until it's read: after a
+     * minute, then twice as long each time up to [MAX_RETRY_MS], so days with no signal or a
+     * patchy one don't keep the radio busy; and not while streaming is off). One kept less than
+     * a day ago is enough: the lists change monthly, and reading them (mapsforge.org's: a few
+     * hundred folders) would slow every start.
      */
     private suspend fun keep(name: String, fetch: suspend () -> String?, use: (String) -> Boolean) {
         val saved = savedDir?.let { "$it/$name".toPath() }
         val usedSaved = saved?.let { p -> runCatching { fileSystem.read(p) { readUtf8() } }.getOrNull()?.let(use) } == true
         val savedAt = saved?.let { p -> runCatching { fileSystem.metadataOrNull(p)?.lastModifiedAtMillis }.getOrNull() } ?: 0L
         if (usedSaved && nowMillis() - savedAt < FRESH_MS) return
+        var wait = RETRY_MS
         while (true) {
+            enabled.first { it }
             val text = fetch()
             if (text != null && use(text)) {
                 saved?.let { p -> runCatching { fileSystem.write(p) { writeUtf8(text) } } }
                 return
             }
-            delay(RETRY_MS)
+            delay(wait)
+            wait = minOf(wait * 2, MAX_RETRY_MS)
         }
     }
 
@@ -142,6 +148,7 @@ class MapStreaming(
 
     private companion object {
         const val RETRY_MS = 60_000L
+        const val MAX_RETRY_MS = 30 * 60_000L
 
         /** A list kept less than this long ago isn't read again at start. */
         const val FRESH_MS = 24 * 3_600_000L

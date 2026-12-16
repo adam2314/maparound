@@ -192,7 +192,7 @@ object Places {
                         ?: "${fixed(lat, 5)}, ${fixed(lon, 5)}",
                     lat = lat,
                     lon = lon,
-                    ele = fields["ele"]?.toDoubleOrNull(),
+                    ele = fields["ele"]?.toDoubleOrNull()?.takeIf { it.isFinite() }, // not "NaN"
                     category = PlaceCategory.guess(fields["type"], fields["sym"]),
                     note = listOfNotNull(fields["desc"], fields["cmt"]?.takeIf { it != fields["name"] }).joinToString("\n"),
                     created = created ?: nowMillis(),

@@ -32,7 +32,7 @@ data class MapPoi(val lat: Double, val lon: Double, val tags: Map<String, String
     /** What it is, in words in the app's language ("Peak", "Alpine hut"), or null. */
     val kind: String? get() = PoiKinds.label(tags)
 
-    val elevationM: Int? get() = tags["ele"]?.replace(',', '.')?.toDoubleOrNull()?.roundToInt()
+    val elevationM: Int? get() = tags["ele"]?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it.isFinite() }?.roundToInt()
 
     /** Its name in the user's language, or where it is, or what it is. */
     val title: String get() = nameIn(lang) ?: name ?: kind ?: T.poi.pointOfInterest

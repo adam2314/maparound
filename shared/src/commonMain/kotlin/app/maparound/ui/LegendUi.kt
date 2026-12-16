@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -112,7 +112,8 @@ fun LegendSheet(
                             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
                         )
                     }
-                    items(section.entries, key = { "e-${section.title}-${it.label}" }) { entry ->
+                    // By place: two rows can share a name (forest and wood, drawn apart by an imported theme).
+                    itemsIndexed(section.entries, key = { i, _ -> "e-${section.title}-$i" }) { _, entry ->
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,

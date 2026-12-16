@@ -2,6 +2,45 @@
 
 ## Not released yet
 
+- **The app starts seconds sooner with many tracks** (Android): every GPX file in the library was
+  read before the first frame; with 20 one-hour tracks that held the start up by 2 s on an
+  emulator (1.7 s → 3.7 s), more on a phone. The library is now read in the background, and GPX
+  files are read about twice as fast on every platform (their times and numbers were read with
+  general-purpose parsers that took most of the time).
+- **Offline map tiles from zoom 14 in are made from one read**: each tile read its map block four
+  times, once per quarter, and every line and area that crossed quarters went into the tile once
+  per quarter: four times over at zoom 16. Tiles are now 35–60% smaller and made faster (Cayman
+  Islands, zoom 16: 25 MB → 10 MB over all tiles), so the map draws close views sooner and with
+  less memory. Partly see-through areas (forests, parks, scrub, wetlands, orchards) that crossed
+  quarters were drawn on themselves up to four times and looked darker close up than further out
+  (in Topo, a park's green came out deeper); they now look as the style means at every zoom, and
+  lines' and outlines' edges no longer thicken where they doubled. Tiles kept from before are made
+  again.
+- **A long recording no longer slows the map**: the whole line went to the map again at every
+  fix (tens of milliseconds a second on the main thread after a few hours, and MapLibre re-cut it
+  all). The line now goes in two parts: all but its last 500 points, sent again every 500 points,
+  and the last ones, at every fix. The car screen no longer re-sends the recording for a new
+  accuracy alone, nor the whole route at every navigation fix.
+- **Navigating on foot draws the map less often**: the glide moved the map 30 times a second by
+  a few centimetres, a small part of a pixel; it now moves it once that adds up to a third of a
+  pixel (about 5 times a second walking, every frame in a car).
+- **The compass in landscape**: the screen's rotation was asked of a context that has no screen,
+  which threw at every reading from Android 11 and took the screen as upright: the heading was 90°
+  off with the phone on its side (a car mount). It's now asked of the display service.
+- **Online maps load faster** (Android): the app's own HTTP client for the map allowed 5 tile
+  requests at a time to a server, MapLibre's own allows 20; it now allows 20 too. A tile of the
+  offline map that the map no longer wants (it moved on) isn't made any more.
+- Less work in the background: the map's looks at where it is (map offers, the grid, terrain,
+  trails) wait while the app isn't on screen; network location is asked for every 10 s, not every
+  second, as it only counts while GPS is silent; the download lists for streamed maps are tried
+  again after 1, 2, 4… up to 30 minutes when they can't be read, not every minute, and not while
+  streaming is off; the regions file is read once when several parts of the map ask for it at the
+  same time.
+- **The map no longer freezes for a second after the app opens**: the first time a style or a set
+  of its options was used, its rules (Topo v2: 1,800) were made into the map's layers on the main
+  thread, twice. That's now done in the background, with the map's files. And with marked trails
+  on and maps that have them built in, the online trails overlay no longer goes on at the start
+  (a whole new style, online tiles asked for) only to come off a moment later.
 - **A report after the app closed unexpectedly** (Android): at the next start the app says what
   happened and offers to send the developer a report, by the user's own email app (shown before it
   goes; nothing is sent otherwise). It has the app's and Android's versions, the phone model, how
@@ -16,6 +55,21 @@
   the foreground, and Android closes an app for that ("did not then call startForeground"). The
   service now goes into the foreground first, and Record asks Android to make the location precise
   (Android's "Change to precise location?").
+- **A height of "NaN" no longer closes the app**: a GPX file with `<ele>NaN</ele>` (what some
+  apps write for no height), or a map's peak tagged `ele=NaN`, gave a height that couldn't be
+  rounded for the elevation profile, a place's card, a peak's card or a track link. Such a height
+  is now read as none, also in places and tracks already saved with it.
+- **Links with a broken `%` escape no longer close the app**: a track link cut off inside its name
+  ("…&n=Wadi%2"), a `?gpx=` link or a GPX file name with a bad escape, shared to MapAround, typed
+  in search or the coordinates field, threw on decoding. The name (or the link) is now just left
+  out; a catalog listing skips such a row.
+- **Navigation started on the car without location access no longer can close the app**: the
+  navigation service isn't started without it (as the party's isn't), since a location service
+  that can't go into the foreground makes Android close the app.
+- **The legend no longer can crash with an imported map style** that draws forest and wood
+  differently: their two "Forest" rows had the same list key.
+- Smaller guards: the Satellites screen's "Open settings" on a phone without that settings page,
+  and the line-of-sight graph's labels on a graph narrower than a label.
 - **Charts no longer crash the app when squeezed**: a label on the elevation profile, the speed,
   barometer or motion chart that fell outside a chart smaller than usual (a small screen, landscape,
   large text) made Compose throw ("maxHeight(-3) must be >= than minHeight(0)") and closed the

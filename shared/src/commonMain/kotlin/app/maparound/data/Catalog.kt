@@ -54,7 +54,7 @@ object Catalog {
 
     fun parseListing(html: String, path: String): List<CatalogEntry> =
         ROW.findAll(html).mapNotNull { m ->
-            val href = urlDecode(m.groupValues[1])
+            val href = runCatching { urlDecode(m.groupValues[1]) }.getOrNull() ?: return@mapNotNull null
             val isDir = href.endsWith("/")
             if (!isDir && !href.endsWith(".map")) return@mapNotNull null
             val sizeLabel = m.groupValues[3].takeIf { it != "-" }

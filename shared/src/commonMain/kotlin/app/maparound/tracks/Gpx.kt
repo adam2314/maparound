@@ -8,6 +8,7 @@ import app.maparound.shared.util.Xml
 import app.maparound.shared.util.XmlHandler
 import app.maparound.shared.util.fixed
 import app.maparound.shared.util.isoTime
+import app.maparound.shared.util.parseDoubleOrNull
 import app.maparound.shared.util.parseIsoTime
 
 // Plain Kotlin (Android and iOS), unit-tested on both.
@@ -166,8 +167,8 @@ object Gpx {
             path += local
             text.setLength(0)
             if (local == "trkpt" || local == "rtept" || local == "wpt") {
-                lat = attrs["lat"]?.toDoubleOrNull() ?: Double.NaN
-                lon = attrs["lon"]?.toDoubleOrNull() ?: Double.NaN
+                lat = attrs["lat"]?.let(::parseDoubleOrNull) ?: Double.NaN
+                lon = attrs["lon"]?.let(::parseDoubleOrNull) ?: Double.NaN
                 ele = null
                 time = null
                 wptName = null
@@ -184,7 +185,8 @@ object Gpx {
             val value = text.toString().trim()
             val inPoint = parent == "trkpt" || parent == "rtept" || parent == "wpt"
             when {
-                local == "ele" && inPoint -> ele = value.toDoubleOrNull()
+                // "NaN" (what some apps write for no height) parses, and would break every height shown.
+                local == "ele" && inPoint -> ele = parseDoubleOrNull(value)?.takeIf { it.isFinite() }
                 local == "time" && inPoint -> time = parseIsoTime(value)
                 local == "name" && parent == "wpt" -> wptName = value.ifEmpty { null }
                 local == "time" && parent == "metadata" -> metaTime = parseIsoTime(value)

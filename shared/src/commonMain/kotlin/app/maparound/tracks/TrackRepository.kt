@@ -26,7 +26,7 @@ data class SavedTrack(val id: String, val track: Track)
  * The library of routes and tracks: one GPX file each in `tracks/` under [baseDir], so they can
  * be shared with or imported from any other app. Which are shown on the map is kept in [store].
  */
-class TrackRepository(baseDir: String, private val store: KeyValueStore) {
+class TrackRepository(baseDir: String, private val store: KeyValueStore, load: Boolean = true) {
     private val dirPath: Path = (baseDir.toPath() / "tracks").also { fileSystem.createDirectories(it) }
     val dir: String get() = dirPath.toString()
 
@@ -40,8 +40,13 @@ class TrackRepository(baseDir: String, private val store: KeyValueStore) {
     private val lock = SynchronizedObject()
     private val cache = HashMap<String, Pair<Long, Track>>() // id -> (lastModified, parsed)
 
+    /** Whether the folder has been read: with load = false, at the first [refresh]. */
+    private var loaded = false
+
     init {
-        refresh()
+        // Android reads them in the background instead: parsing every GPX file held up the
+        // app's start by seconds with a few dozen long tracks.
+        if (load) refresh()
     }
 
     fun refresh() = synchronized(lock) {
@@ -58,11 +63,18 @@ class TrackRepository(baseDir: String, private val store: KeyValueStore) {
             track?.let { SavedTrack(f.name, it) }
         }.sortedByDescending { it.track.created }
         _tracks.value = list
+        loaded = true
         val ids = list.map { it.id }.toSet()
         if (!ids.containsAll(_visible.value)) setVisibleIds(_visible.value intersect ids)
     }
 
     fun get(id: String): SavedTrack? = _tracks.value.firstOrNull { it.id == id }
+
+    /** A saved track with this name and these points (a shared link opened again), read first if not yet. */
+    fun find(name: String, points: List<GeoPoint>): SavedTrack? {
+        if (!synchronized(lock) { loaded }) refresh()
+        return _tracks.value.firstOrNull { it.track.name == name && it.track.points == points }
+    }
 
     /** The GPX file of a saved track. */
     fun pathOf(id: String): String = (dirPath / id).toString()

@@ -268,6 +268,36 @@ class MapLibreSurfaceTest {
         // A one-point recording draws nothing yet.
         map.setRecording(listOf(GeoPoint(47.0, 9.0)))
         assertEquals(GeoJson.empty, native.data[MapStyle.RECORDING])
+        assertEquals(GeoJson.empty, native.data[MapStyle.RECORDING_TAIL])
+    }
+
+    @Test
+    fun aLongRecordingIsSentInParts() = runTest {
+        val native = FakeMap()
+        val map = MapLibreSurface(native, TileService(), style)
+        map.setBaseMap(offline())
+        fun coords(source: String) = Json.parseToJsonElement(native.data[source]!!).jsonObject["features"]!!.jsonArray
+            .flatMap { f -> f.jsonObject["geometry"]!!.jsonObject["coordinates"]!!.jsonArray.map { it.jsonArray[1].jsonPrimitive.content.toDouble() } }
+        val chunk = MapLibreSurface.RECORDING_CHUNK
+        val points = List(2 * chunk + 10) { GeoPoint(47.0 + it * 1e-4, 9.0) }
+        var sent = 0
+        for (n in 1..points.size) {
+            val before = native.data[MapStyle.RECORDING]
+            map.setRecording(points.subList(0, n))
+            if (native.data[MapStyle.RECORDING] !== before) sent++
+            // Together the two parts are the whole line, meeting at one point.
+            val first = coords(MapStyle.RECORDING)
+            val tail = coords(MapStyle.RECORDING_TAIL)
+            val whole = if (first.isEmpty()) tail else first + tail.drop(1)
+            if (n >= 2) assertEquals(points.subList(0, n).map { it.lat }, whole, "at $n points")
+            assertTrue(tail.size <= chunk + 1)
+        }
+        // The first part was sent at the start and at each new chunk only.
+        assertEquals(3, sent)
+        // A new recording starts over.
+        map.setRecording(points.subList(0, 3).map { it.copy(lon = 10.0) })
+        assertEquals(GeoJson.empty, native.data[MapStyle.RECORDING])
+        assertEquals(3, coords(MapStyle.RECORDING_TAIL).size)
     }
 
     @Test

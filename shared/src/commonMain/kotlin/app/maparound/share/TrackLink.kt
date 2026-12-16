@@ -60,7 +60,7 @@ object TrackLink {
     fun parse(text: String): Shared.Track? {
         val code = PARAM.find(text)?.groupValues?.get(1) ?: return null
         val points = runCatching { decode(code) }.getOrNull()?.takeIf { it.size >= 2 } ?: return null
-        val name = NAME.find(text.substring(text.indexOf("track=")))?.groupValues?.get(1)?.let(::urlDecode)?.trim()
+        val name = NAME.find(text.substring(text.indexOf("track=")))?.groupValues?.get(1)?.let { runCatching { urlDecode(it) }.getOrNull() }?.trim() // a link cut off inside its name: none
         return Shared.Track(name?.ifEmpty { null }, points)
     }
 

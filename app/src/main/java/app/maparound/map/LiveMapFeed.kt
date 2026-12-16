@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,6 +53,8 @@ class LiveMapFeed(
             ) { it.toList() }.collect { applyBaseLayer() }
         }
         scope.launch {
+            var sentLine: List<app.maparound.routing.GeoPoint>? = null
+            var sentWaypoints: List<app.maparound.routing.GeoPoint>? = null
             combine(PlannerSession.state, NavigationSession.state) { planner, nav -> planner to nav }.collect { (planner, nav) ->
                 val line = when {
                     nav.route != null -> nav.route!!.points
@@ -59,7 +63,13 @@ class LiveMapFeed(
                     planner.profile == RouteProfile.LINE -> planner.waypoints
                     else -> emptyList()
                 }
-                map.setPlannedRoute(line, if (planner.active) planner.waypoints else emptyList())
+                val waypoints = if (planner.active) planner.waypoints else emptyList()
+                // Navigation's state changes at every fix (its progress); the route seldom does.
+                if (line !== sentLine || waypoints != sentWaypoints) {
+                    map.setPlannedRoute(line, waypoints)
+                    sentLine = line
+                    sentWaypoints = waypoints
+                }
                 onChange()
             }
         }
@@ -68,7 +78,8 @@ class LiveMapFeed(
                 tracks.filter { it.id in visible }.associate { it.id to it.track.points }
             }.collect { map.setShownTracks(it) }
         }
-        scope.launch { TrackRecorder.state.collect { map.setRecording(it.points) } }
+        // Not again for a new accuracy alone (every second while standing still).
+        scope.launch { TrackRecorder.state.map { it.points }.distinctUntilChanged { a, b -> a === b }.collect { map.setRecording(it) } }
         scope.launch {
             val clock = flow {
                 while (true) {

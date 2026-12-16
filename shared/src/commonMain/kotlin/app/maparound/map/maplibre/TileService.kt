@@ -212,9 +212,10 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
 
         /**
          * In [version]: changes when the tiles are made differently, so the ones MapLibre kept from
-         * before aren't served again. "cut175|": lines and areas cut 1¾ tiles out (MvtTile.reach).
+         * before aren't served again. "cut175|": lines and areas cut 1¾ tiles out (MvtTile.reach);
+         * "once|": each way once in a tile (it was there once per sub-tile it crossed).
          */
-        const val MAKING = "cut175|"
+        const val MAKING = "cut175|once|"
         val RANGE = Regex("[0-9]+-[0-9]+[.]pbf")
     }
 }

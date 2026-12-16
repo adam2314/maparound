@@ -46,6 +46,14 @@ android {
             )
             signingConfig = signingConfigs.findByName("upload")
         }
+        // For measuring speed: shrunk and optimised like the release, signed with the debug key,
+        // installed next to the debug app (app.maparound.bench) and profileable from adb.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".bench"
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

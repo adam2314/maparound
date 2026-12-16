@@ -197,6 +197,10 @@ class MapLibreSurface(
             withContext(Dispatchers.Default) {
                 tiles.setMaps(paths, base.streamed)
                 if (base.contours || base.hillshade) tiles.refreshTerrain()
+                // The theme made into layers here, off the main thread: the first time a theme or
+                // a set of its options is used, converting its rules (Topo's: 1,800) froze the
+                // map for a moment; rebuild then only puts the style together.
+                styleFor(base.theme).prepare(base.categories)
             }
         }
         this.base = base
@@ -261,8 +265,25 @@ class MapLibreSurface(
         native.setGeoJson(MapStyle.TRACKS, GeoJson.collection(tracks.mapNotNull { (id, pts) -> GeoJson.line(pts, mapOf("id" to id, "tap" to "$TAP_TRACK$id")) }))
     }
 
+    /**
+     * The recording's line in two sources: all but its last points, sent again only every
+     * [RECORDING_CHUNK] points, and the last ones (from where the first part ends), sent at every
+     * fix. Sending the whole line at every fix took the main thread tens of milliseconds a
+     * second, and MapLibre re-cut it all, after a few hours of recording.
+     */
+    private var recordingSplit = -1
+    private var recordingStart: GeoPoint? = null
+
     override fun setRecording(points: List<GeoPoint>) {
-        native.setGeoJson(MapStyle.RECORDING, GeoJson.collection(listOfNotNull(GeoJson.line(points, emptyMap()))))
+        val n = points.size
+        val split = if (n == 0) 0 else (n - 1) / RECORDING_CHUNK * RECORDING_CHUNK
+        val start = points.firstOrNull()
+        if (split != recordingSplit || start != recordingStart) {
+            recordingSplit = split
+            recordingStart = start
+            native.setGeoJson(MapStyle.RECORDING, GeoJson.collection(listOfNotNull(GeoJson.line(points.subList(0, minOf(split + 1, n)), emptyMap()))))
+        }
+        native.setGeoJson(MapStyle.RECORDING_TAIL, GeoJson.collection(listOfNotNull(GeoJson.line(points.subList(split, n), emptyMap()))))
     }
 
     /**
@@ -445,6 +466,9 @@ class MapLibreSurface(
 
         /** A mark's line style, as the style's mark layers filter on it. */
         private val MARK_LINES = listOf("solid", "dashed", "dotted")
+
+        /** Points of the recording sent again together (see setRecording). */
+        internal const val RECORDING_CHUNK = 500
 
         private const val COLOR_A = 0xFF1565C0.toInt()
         private const val COLOR_B = 0xFFEF6C00.toInt()

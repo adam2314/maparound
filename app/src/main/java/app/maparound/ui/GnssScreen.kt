@@ -105,7 +105,7 @@ fun GnssScreen(hasLocation: Boolean, requestLocation: () -> Unit) {
                     T.sensors.locationOff,
                     T.sensors.turnOnLocation,
                     T.sensors.openSettings,
-                    { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+                    { runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } },
                 )
             }
         }

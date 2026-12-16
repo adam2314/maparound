@@ -31,6 +31,7 @@ import app.maparound.i18n.I18n
 import app.maparound.i18n.Language
 import app.maparound.i18n.T
 import app.maparound.sensors.LocationSource
+import app.maparound.sensors.hasLocationPermission
 import app.maparound.sensors.toGeoFix
 import app.maparound.ui.Fmt
 import kotlinx.coroutines.CoroutineScope
@@ -339,6 +340,9 @@ class NavigationService : Service() {
 
         /** Starts the service if Android allows it now (it does while the app or the car screen is in use). */
         fun start(context: Context) {
+            // A location service needs location access to go into the foreground, and one that stops
+            // without it makes Android close the app (a route planned without it, started on the car).
+            if (!context.hasLocationPermission()) return
             try {
                 ContextCompat.startForegroundService(context, Intent(context, NavigationService::class.java))
             } catch (e: Exception) {

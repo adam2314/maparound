@@ -474,8 +474,8 @@ private fun SightGraph(
         }
 
         // A's and B's ends: the eye (antenna) and the target, handles when their heights can be dragged.
-        val eye = if (from <= 0.0) Offset(if (handles) 7.dp.toPx() else 4.dp.toPx(), y(eyeM).coerceIn(0f, plotH)) else null
-        val target = if (to >= total) Offset(size.width - if (handles) 7.dp.toPx() else 4.dp.toPx(), y(targetTopM - los.drop(total)).coerceIn(0f, plotH)) else null
+        val eye = if (from <= 0.0) Offset(if (handles) 7.dp.toPx() else 4.dp.toPx(), y(eyeM).coerceIn(0f, max(0f, plotH))) else null
+        val target = if (to >= total) Offset(size.width - if (handles) 7.dp.toPx() else 4.dp.toPx(), y(targetTopM - los.drop(total)).coerceIn(0f, max(0f, plotH))) else null
         frame.eye = eye
         frame.target = target
         frame.observerM = los.eyeM - groundA
@@ -522,7 +522,7 @@ private fun SightGraph(
             drawLine(groundLine, Offset(xx, plotH), Offset(xx, plotH + 3.dp.toPx()), strokeWidth = 1f)
             if (d > 0) {
                 val t = measurer.measure(dText(d), label)
-                val left = (xx - t.size.width / 2).coerceIn(0f, size.width - t.size.width)
+                val left = (xx - t.size.width / 2).coerceIn(0f, max(0f, size.width - t.size.width)) // a label wider than the graph: at its start
                 drawText(t, topLeft = Offset(left, plotH + 3.dp.toPx()))
             }
             d += dStep

@@ -1,6 +1,7 @@
 package app.maparound.map
 
 import app.maparound.data.MapNames
+import kotlin.concurrent.Volatile
 import kotlin.math.hypot
 import kotlin.math.cos
 import kotlin.math.PI
@@ -226,13 +227,18 @@ class MapRegions private constructor(private val regions: List<Region>) {
         /** Where the app's `regions.bin` comes from (the platform sets it at start); none: no offers. */
         var source: (() -> ByteArray?)? = null
 
+        @Volatile
         private var loaded: MapRegions? = null
+        private val loading = kotlinx.atomicfu.locks.SynchronizedObject()
 
         /**
-         * The app's regions, read on first use (off the main thread); while there are none (the
-         * platform hasn't set [source] yet, the web app still fetching them), read again next time.
+         * The app's regions, read on first use (off the main thread), once: the map's first frame
+         * asks from several places at the same time. While there are none (the platform hasn't
+         * set [source] yet, the web app still fetching them), read again next time.
          */
         val bundled: MapRegions?
-            get() = loaded ?: runCatching { source?.invoke()?.let(::decode) }.getOrNull()?.also { loaded = it }
+            get() = loaded ?: kotlinx.atomicfu.locks.synchronized(loading) {
+                loaded ?: runCatching { source?.invoke()?.let(::decode) }.getOrNull()?.also { loaded = it }
+            }
     }
 }

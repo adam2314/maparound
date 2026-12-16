@@ -195,6 +195,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -330,7 +331,7 @@ fun MapScreen(
                     controller.setGrid(made)
                 }
             }
-            delay(GRID_CHECK_MS)
+            lifecycleOwner.lifecycle.delayShown(GRID_CHECK_MS)
         }
     }
 
@@ -346,7 +347,7 @@ fun MapScreen(
             val pos = controller.position()
             val here = if (pos.zoom < Sources.REGIONAL_ZOOM) emptyList() else withContext(Dispatchers.Default) { regions.at(pos.lat, pos.lon).map { it.path } }
             if (here != Sources.regionPaths) Sources.regionPaths = here
-            delay(OFFER_CHECK_MS)
+            lifecycleOwner.lifecycle.delayShown(OFFER_CHECK_MS)
         }
     }
     val terrainShown = showingOffline && terrain.tiles > 0 && (contours || hillshade)
@@ -377,7 +378,7 @@ fun MapScreen(
                 val here = regions.at(pos.lat, pos.lon)
                 if (here.any { it.fileName in installed }) null else here.firstOrNull()
             }
-            delay(OFFER_CHECK_MS)
+            lifecycleOwner.lifecycle.delayShown(OFFER_CHECK_MS)
         }
     }
     val offer = offerRegion?.takeIf { it.path !in declinedRegions }
@@ -390,7 +391,7 @@ fun MapScreen(
     LaunchedEffect(showingOffline, contours || hillshade, mapAreas) {
         if (!showingOffline || !(contours || hillshade) || mapAreas.isEmpty()) return@LaunchedEffect
         while (true) {
-            delay(AUTO_TERRAIN_CHECK_MS)
+            lifecycleOwner.lifecycle.delayShown(AUTO_TERRAIN_CHECK_MS)
             if (offline.terrain.state.value.progress != null) continue
             val pos = controller.position()
             if (pos.zoom < AUTO_TERRAIN_ZOOM) continue
@@ -405,8 +406,9 @@ fun MapScreen(
         }
     }
     // Marked trails: the ones built into MapAround's maps, in the Topo styles; otherwise the online
-    // overlay.
-    val mapsWithTrails by produceState(false, localMaps) {
+    // overlay. Null until the maps are looked at: the overlay isn't put on (a whole new style, and
+    // online tiles) at the start only to come off again a moment later.
+    val mapsWithTrails by produceState<Boolean?>(null, localMaps) {
         value = withContext(Dispatchers.Default) { localMaps.any { MapAroundMaps.hasTrails(it.path) } }
     }
     // Looking at a MapAround map streamed: its trails are in it too.
@@ -420,10 +422,10 @@ fun MapScreen(
             val pos = controller.position()
             val here = regions.at(pos.lat, pos.lon).map { it.path }
             streamedTrailsHere = pos.zoom >= OFFER_ZOOM && withTrails.any { it.path in here }
-            delay(OFFER_CHECK_MS)
+            lifecycleOwner.lifecycle.delayShown(OFFER_CHECK_MS)
         }
     }
-    val localTrails = trailsOn && showingOffline && MapThemes.drawsTerrain(theme) && (mapsWithTrails || streamedTrailsHere)
+    val localTrails = trailsOn && showingOffline && MapThemes.drawsTerrain(theme) && (mapsWithTrails != false || streamedTrailsHere)
     val trailOverlay = trailsOn && !localTrails
     LaunchedEffect(trailOverlay) { controller.setTrailOverlay(trailOverlay) }
 
@@ -679,7 +681,7 @@ fun MapScreen(
             launch { stats.loadLocalities() }
             while (true) {
                 dataZoom = controller.zoomLevel()
-                delay(400)
+                lifecycleOwner.lifecycle.delayShown(400)
             }
         }
         // A data view in a link (the web app's `data=` in its address): open, with its layers and what
@@ -1022,7 +1024,7 @@ fun MapScreen(
                     val link = i.track
                     val name = link.name ?: T.map.sharedTrackName
                     // Opened before (the same link again): shown, not saved twice.
-                    val known = tracksRepo.tracks.value.firstOrNull { it.track.name == name && it.track.points == link.points }
+                    val known = tracksRepo.find(name, link.points)
                     val track = known?.track ?: app.maparound.tracks.Track(name, app.maparound.tracks.TrackKind.IMPORTED, link.points, nowMillis())
                     val id = if (known != null) {
                         tracksRepo.setVisible(known.id, true)
@@ -2804,6 +2806,16 @@ private fun overlap(a: GeoBounds, b: GeoBounds): GeoBounds? {
 /** From which zoom the map offers the map made for where it looks, and how often it looks. */
 internal const val OFFER_ZOOM = 7
 internal const val OFFER_CHECK_MS = 1_500L
+
+/**
+ * [delay], then until the app is on screen (started) again: the map's looks at where it is
+ * (offers, the grid, terrain) needn't go on while the app is in the background, for hours
+ * behind a recording or a party.
+ */
+internal suspend fun Lifecycle.delayShown(ms: Long) {
+    delay(ms)
+    currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+}
 
 /** The app's regions, once they're read (the web app fetches them as it starts); null if they never are. */
 internal suspend fun regionsWhenRead(): MapRegions? {

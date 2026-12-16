@@ -130,7 +130,9 @@ object AppGraph {
                 .distinctUntilChanged()
                 .collect { running -> if (running) DownloadService.start(app) }
         }
-        tracks = TrackRepository((app.getExternalFilesDir(null) ?: app.filesDir).path, SharedPrefsStore(app, "tracks"))
+        // The library is read in the background: the map shows without waiting for it.
+        tracks = TrackRepository((app.getExternalFilesDir(null) ?: app.filesDir).path, SharedPrefsStore(app, "tracks"), load = false)
+        MainScope().launch(Dispatchers.IO) { tracks.refresh() }
         places = PlaceRepository((app.getExternalFilesDir(null) ?: app.filesDir).path)
         PlannerSession.router = { points, profile -> planner.plan(points, profile) }
         PlannerSession.library = tracks

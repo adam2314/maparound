@@ -30,7 +30,6 @@ import app.maparound.map.MapSurface
 import app.maparound.shared.util.nowMillis
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 // The marked trails in the Topo styles come built into MapAround's maps. An installed map without
@@ -44,6 +43,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun rememberTrailsUpdate(map: MapSurface, localMaps: List<LocalMap>, active: Boolean): CatalogEntry? {
     val catalog = LocalOfflineData.current.catalog
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val found by produceState<CatalogEntry?>(null, localMaps, active) {
         value = null
         if (!active) return@produceState
@@ -69,7 +69,7 @@ internal fun rememberTrailsUpdate(map: MapSurface, localMaps: List<LocalMap>, ac
                 }
                 built[r.path]
             }
-            delay(OFFER_CHECK_MS)
+            lifecycle.delayShown(OFFER_CHECK_MS)
         }
     }
     return found

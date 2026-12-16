@@ -45,6 +45,15 @@ object MapsforgeToMvt {
             val h = m.header
             if (!overlaps(h.minLat, h.minLon, h.maxLat, h.maxLon, z, x, y)) continue
             anyCovered = true
+            if (shift > 0 && z >= h.subFileFor(readZoom.coerceIn(h.minZoom, h.maxZoom)).baseZoom) {
+                // The tile lies within one stored block: read it once, with the read zoom's data.
+                // (Its four sub-tiles would each read that block again, and every way they share
+                // would be in the tile once per sub-tile: four times over at z16.)
+                val data = m.read(z, x, y, dataZoom = readZoom)
+                add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
+                if (!data.isWater) water = false
+                continue
+            }
             // Read the four (or one) sub-tiles at the read zoom.
             val n = 1 shl shift
             for (dy in 0 until n) for (dx in 0 until n) {

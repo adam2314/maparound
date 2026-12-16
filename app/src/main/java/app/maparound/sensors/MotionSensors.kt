@@ -5,9 +5,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.os.Build
+import android.hardware.display.DisplayManager
 import android.view.Surface
-import android.view.WindowManager
+import android.view.Display
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -119,13 +119,13 @@ object OrientationSource {
         for (i in 0 until 3) output[i] = if (primed) output[i] + 0.2f * (input[i] - output[i]) else input[i]
     }
 
+    /**
+     * How the phone's screen is turned. From the display service: the context here is the
+     * application's, which has no display of its own (asking it threw at every reading on
+     * Android 11+, and the heading took the screen as upright, 90° off in landscape).
+     */
     private fun displayRotation(context: Context): Int = try {
-        if (Build.VERSION.SDK_INT >= 30) {
-            context.display?.rotation ?: Surface.ROTATION_0
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(WindowManager::class.java).defaultDisplay.rotation
-        }
+        context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
     } catch (e: Exception) {
         Surface.ROTATION_0
     }
