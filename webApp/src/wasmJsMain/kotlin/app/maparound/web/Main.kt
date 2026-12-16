@@ -10,6 +10,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import app.maparound.i18n.I18n
 import app.maparound.map.MapRegions
 import androidx.compose.runtime.Composable
@@ -67,10 +70,15 @@ private suspend fun fetchText(url: String): String? = suspendCoroutine { c -> js
 
 private suspend fun fetchBytes(url: String): ByteArray? = suspendCoroutine { c -> jsFetchBytes(url) { c.resume(it?.toByteArray()) } }
 
-private val UI_FONTS = listOf("NotoSansMath.ttf", "NotoSansSymbols2.ttf", "NotoSansHebrew.ttf", "NotoSansArabic.ttf")
+/** Fallback fonts for what the built-in one lacks, in the order they're loaded: letters (names) before symbols. */
+private val UI_FONTS = listOf("NotoSansHebrew.ttf", "NotoSansArabic.ttf", "NotoSansMath.ttf", "NotoSansSymbols2.ttf")
 
-/** The right-to-left languages' fonts, loaded before the screens in such a language. */
-private val RTL_FONTS = listOf("NotoSansHebrew.ttf", "NotoSansArabic.ttf")
+/**
+ * The fonts loaded before any text, asked for with the app's own files: Hebrew in every language
+ * (110 KB; a party's names, places), and in a right-to-left language Arabic too.
+ */
+private fun firstFonts(rtl: Boolean): List<String> =
+    if (rtl) listOf("NotoSansHebrew.ttf", "NotoSansArabic.ttf") else listOf("NotoSansHebrew.ttf")
 
 /** The page's address up to its folder, e.g. "https://maparound.app/app/". */
 private fun pageBase(): String = js("location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '')")
@@ -325,15 +333,15 @@ fun main() {
         // Embedded in another website: the map alone, its files and settings in memory only.
         val embedded = embeddedFromAddress()
         // The app's own files, all asked for at once (not one after another): the style, the
-        // world map and borders (waited for), the regions (set when they come), and in a
-        // right-to-left language its letters (waited for before the first text).
+        // world map and borders (waited for), the regions (set when they come), and the first
+        // fonts (Hebrew; in a right-to-left language Arabic too: waited for before the first text).
         // Embedded: the default style only (Topo v2).
         val topo = if (embedded) null else async { fetchText("themes/topo.xml") }
         val topo2 = async { fetchText("themes/topo2.xml") }
         val world = async { fetchBytes("world.bin") }
         val borders = async { fetchBytes("borders.bin") }
         val regions = if (embedded) null else async { fetchBytes("regions.bin") }
-        val rtlFonts = if (rtlLikely(embedded)) RTL_FONTS.associateWith { async { fetchBytes("uifonts/$it") } } else emptyMap()
+        val earlyFonts = firstFonts(rtlLikely(embedded)).associateWith { async { fetchBytes("uifonts/$it") } }
         WebFiles.load(keep = !embedded)
         if (!embedded) WebFiles.persist()
         val app = WebApp(
@@ -374,21 +382,30 @@ fun main() {
         onUserActivity { UserActivity.touched() }
         removeLoading()
         ComposeViewport("app") {
-            // Fallback fonts for what the built-in one lacks (arrows, symbols, Hebrew, Arabic), loaded after the first frame.
-            // In a right-to-left language its letters come first, before any text: text laid out
-            // before its font arrives keeps empty boxes.
+            // Fallback fonts for what the built-in one lacks (Hebrew, Arabic, arrows, symbols). The
+            // first ones (Hebrew; in a right-to-left language Arabic too) come before any text, the
+            // rest after the first frame. Text laid out before a font it needs arrived keeps empty
+            // boxes, even once it's there (a Hebrew party name in the join question): each font
+            // loaded later lays all text out again, by a font scale too little different to see.
             val fonts = LocalFontFamilyResolver.current
-            val first = if (I18n.rtl) RTL_FONTS else emptyList()
-            var ready by remember { mutableStateOf(first.isEmpty()) }
+            val first = firstFonts(I18n.rtl)
+            var ready by remember { mutableStateOf(false) }
+            var later by remember { mutableIntStateOf(0) }
             LaunchedEffect(Unit) {
                 for (name in first + UI_FONTS.filterNot { it in first }) {
-                    val bytes = rtlFonts[name]?.await() ?: fetchBytes("uifonts/$name")
-                    if (bytes != null) runCatching { fonts.preload(FontFamily(Font(name, bytes))) }
-                    if (name == first.lastOrNull()) ready = true
+                    val bytes = earlyFonts[name]?.await() ?: fetchBytes("uifonts/$name")
+                    val loaded = bytes != null && runCatching { fonts.preload(FontFamily(Font(name, bytes))) }.isSuccess
+                    if (ready && loaded) later++
+                    if (name == first.last()) ready = true
                 }
                 ready = true
             }
-            if (ready) WebRoot(app)
+            if (ready) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * (1f + later * 1e-4f))) {
+                    WebRoot(app)
+                }
+            }
         }
     }
 }

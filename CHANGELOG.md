@@ -10,6 +10,12 @@
   as one map); looking there, the map offers them, and the download list has them under South
   America and under Australia and Oceania. The app knows their outlines, so **MapAround's maps** in
   the data layers draws them.
+- **Hebrew names no longer show as empty boxes on the web**: the web app's Hebrew letters came
+  after the first screen, behind two larger fonts (2.2 MB), and text laid out before they arrived
+  kept empty boxes even once they were there: a party's Hebrew name in the invite's question
+  ("Join …?") stayed boxes on maparound.app. The Hebrew font (110 KB) now comes with the app's own
+  files, before any text, in every language; and text laid out before a later font (Arabic,
+  symbols) is laid out again when it arrives.
 
 ## 1.1.1 (version code 18)
 
