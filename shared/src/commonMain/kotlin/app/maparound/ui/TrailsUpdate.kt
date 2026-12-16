@@ -35,23 +35,33 @@ import kotlinx.coroutines.withContext
 // The marked trails in the Topo styles come built into MapAround's maps. An installed map without
 // them (an older one from mapsforge.org) leaves the online overlay (waymarkedtrails.org) to draw
 // them, in its own look; where the map looks at one, MapAround's map of its region is offered.
+// So with public transport (the data layer), which MapAround's maps have from their version 2.
+
+/** MapAround's map to update an installed one to: for its marked trails, or its public transport ([forTransit]). */
+internal class MapUpdate(val entry: CatalogEntry, val forTransit: Boolean) {
+    val path: String get() = entry.path
+}
 
 /**
- * MapAround's map of the region the map looks at, when the map installed for it has no marked
- * trails built in and MapAround has built one; else null. Looked for while [active].
+ * MapAround's map of the region the map looks at, when the map installed for it lacks what's
+ * shown and MapAround has built one with it; else null. Looked for while [allowed]: for the
+ * marked trails when they're drawn ([trails]), for public transport while its data layer is on.
  */
 @Composable
-internal fun rememberTrailsUpdate(map: MapSurface, localMaps: List<LocalMap>, active: Boolean): CatalogEntry? {
+internal fun rememberTrailsUpdate(map: MapSurface, localMaps: List<LocalMap>, allowed: Boolean, trails: Boolean): MapUpdate? {
     val catalog = LocalOfflineData.current.catalog
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    val found by produceState<CatalogEntry?>(null, localMaps, active) {
+    val wantTrails = allowed && trails
+    val wantTransit = allowed && DataView.layers.transit
+    val found by produceState<MapUpdate?>(null, localMaps, wantTrails, wantTransit) {
         value = null
-        if (!active) return@produceState
+        if (!wantTrails && !wantTransit) return@produceState
         val regions = regionsWhenRead() ?: return@produceState
-        // The installed maps of a region without the trails.
+        // The installed maps of a region without what's shown, and their versions.
         val without = withContext(Dispatchers.Default) {
-            localMaps.filter { !it.isWorld && regions.byFileName(it.fileName) != null && !MapAroundMaps.hasTrails(it.path) }
-                .map { it.fileName }.toSet()
+            localMaps.filter { !it.isWorld && regions.byFileName(it.fileName) != null }
+                .associate { it.fileName to MapAroundMaps.version(it.path) }
+                .filterValues { v -> (wantTrails && v < 1) || (wantTransit && v < MapAroundMaps.TRANSIT) }
         }
         if (without.isEmpty()) return@produceState
         // Each region's map in MapAround's list, once read; lists that couldn't be read, tried again later.
@@ -67,7 +77,14 @@ internal fun rememberTrailsUpdate(map: MapSurface, localMaps: List<LocalMap>, ac
                     triedAt[r.path] = nowMillis()
                     builtMap(catalog, r.path)?.let { built[r.path] = it.getOrNull() }
                 }
-                built[r.path]
+                built[r.path]?.let { e ->
+                    when {
+                        wantTrails && without.getValue(r.fileName) < 1 -> MapUpdate(e, forTransit = false)
+                        // Only a map that has it: the catalog lists its public transport.
+                        e.transit != null -> MapUpdate(e, forTransit = true)
+                        else -> null
+                    }
+                }
             }
             lifecycle.delayShown(OFFER_CHECK_MS)
         }
@@ -96,17 +113,19 @@ internal fun builtIn(entries: List<CatalogEntry>, path: String): Result<CatalogE
     return Result.success(entry?.takeIf { !it.basic && it.url != null })
 }
 
-/** "No marked trails in this map": MapAround's map [entry] to update to, one tap; or not now. */
+/** "No marked trails in this map" (or public transport): MapAround's map to update to, one tap; or not now. */
 @Composable
-internal fun TrailsUpdateCard(modifier: Modifier, entry: CatalogEntry, onMessage: (String) -> Unit, onDone: () -> Unit) {
+internal fun TrailsUpdateCard(modifier: Modifier, update: MapUpdate, onMessage: (String) -> Unit, onDone: () -> Unit) {
+    val entry = update.entry
     val offline = LocalOfflineData.current
     val wifiOnly by LocalPrefs.current.wifiOnly.collectAsState()
     ElevatedCard(modifier) {
         Row(Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(T.map.noTrailsInMap, style = MaterialTheme.typography.titleSmall)
+                Text(if (update.forTransit) T.map.noTransitInMap else T.map.noTrailsInMap, style = MaterialTheme.typography.titleSmall)
+                val size = entry.sizeLabel?.let { "${it}B" }
                 Text(
-                    T.map.trailsInUpdate(entry.title, entry.sizeLabel?.let { "${it}B" }),
+                    if (update.forTransit) T.map.transitInUpdate(entry.title, size) else T.map.trailsInUpdate(entry.title, size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,

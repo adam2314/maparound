@@ -185,7 +185,7 @@ object GlTiles {
             if (call.isCanceled()) throw java.io.IOException("Canceled")
             val answer = try {
                 when (path.trim('/').substringBefore('/')) {
-                    "osm", "contours", "dem" -> onWorker(path) { call.isCanceled() }
+                    "osm", "transit", "contours", "dem" -> onWorker(path) { call.isCanceled() }
                     "raster" -> synchronized(rasterLock) { service.respond(path) }
                     // Fonts and the viewshed: read only, any thread.
                     else -> service.respond(path)

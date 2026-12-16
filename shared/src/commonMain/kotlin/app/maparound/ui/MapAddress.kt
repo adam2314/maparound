@@ -42,6 +42,7 @@ object MapAddress {
         if (l.photos) add("photos")
         if (l.buses) add("buses")
         if (l.cameras) add("cameras")
+        if (l.transit) add("transit")
         if (l.basins) add("basins")
         if (l.watersheds) add("watersheds")
     }.joinToString(",").ifEmpty { "none" }
@@ -70,6 +71,7 @@ object MapAddress {
                 "photos" -> l.copy(photos = true)
                 "buses" -> l.copy(buses = true)
                 "cameras" -> l.copy(cameras = true)
+                "transit" -> l.copy(transit = true)
                 "basins" -> l.copy(basins = true)
                 "watersheds" -> l.copy(watersheds = true)
                 else -> null

@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -330,6 +331,13 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
         map.setDataPoints(MapStyle.DATA_CAMERAS, if (camerasOn) Cameras.geoJson(live.cameras, live.hiddenCameras) else null)
     }
     WatershedsEffect(map, stats != null && dataView && layers.watersheds, live)
+    // Public transport: the tile service's tiles from the maps, without the modes taken off; over
+    // an online map too, from the installed and streamed maps.
+    val transit = DataView.hiddenTransit.takeIf { dataView && layers.transit }
+    val offline = app.maparound.data.LocalOfflineData.current
+    val installed by offline.maps.files.collectAsState()
+    val streamed by (offline.streamed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<app.maparound.map.RemoteMap>()) }).collectAsState()
+    LaunchedEffect(transit, installed, streamed) { map.setTransit(transit, installed.map { it.path }, streamed) }
     return live
 }
 
@@ -384,6 +392,7 @@ fun liveNotes(live: LiveLayers, layers: DataLayers, zoom: Double, stats: StatsDa
                 LiveLayers.LoadState.SHOWN -> if (live.cameras.isEmpty()) l.noCameras else l.camerasHere(live.cameras.size)
             },
         )
+        if (layers.transit) add(if (zoom < app.maparound.map.maplibre.TransitStyle.BUSES_ZOOM) "${l.transitNote} ${l.transitZoomIn}" else l.transitNote)
         if (layers.basins) add(T.stats.basinsTap)
         if (layers.watersheds) add(
             when (val w = live.watersheds) {
@@ -407,6 +416,7 @@ fun liveCredits(layers: DataLayers): List<String> {
         l.photosCredits.takeIf { layers.photos },
         l.busesCredits.takeIf { layers.buses },
         l.camerasCredits.takeIf { layers.cameras },
+        l.transitCredits.takeIf { layers.transit },
         l.weatherMapsCredits.takeIf { layers.weatherMaps },
         T.map.terrainAttribution.takeIf { layers.basins || layers.watersheds },
     )

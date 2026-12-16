@@ -23,8 +23,28 @@ class MfWay(val layer: Int, val tags: List<MfTag>, val rings: List<DoubleArray>,
 
 class MfData(val pois: List<MfPoi>, val ways: List<MfWay>, /** Every block read was all water. */ val isWater: Boolean)
 
-/** What to read: everything, only points, only what has a name, or only roads and paths (no points). */
-enum class MfSelector { ALL, POIS, NAMED, ROADS }
+/**
+ * What to read: everything, only points, only what has a name, only roads and paths (no points);
+ * the map without its public transport ([BASE]), or only that ([TRANSIT]: the lines MapAround's
+ * maps have, `pt=*`, and their stops, `pt_stop=*`).
+ */
+enum class MfSelector {
+    ALL, POIS, NAMED, ROADS, BASE, TRANSIT;
+
+    /** Whether a point or way with [tags] is wanted ([key]: public transport's key for it). */
+    internal fun keeps(tags: List<MfTag>, key: String): Boolean = when (this) {
+        NAMED -> tags.any { it.key == "name" }
+        BASE -> tags.none { it.key == key }
+        TRANSIT -> tags.any { it.key == key }
+        else -> true
+    }
+
+    companion object {
+        /** Public transport's keys in MapAround's maps: its lines' and its stops'. */
+        const val TRANSIT_LINE = "pt"
+        const val TRANSIT_STOP = "pt_stop"
+    }
+}
 
 class MfHeader(
     val version: Int,
@@ -280,7 +300,7 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
             if (flags and 0x40 != 0) tags += MfTag("addr:housenumber", r.string())
             if (flags and 0x20 != 0) tags += MfTag("ele", r.vbeS().toString())
             if (bounds != null && (lat < bounds[0] || lat > bounds[2] || lon < bounds[1] || lon > bounds[3])) continue
-            if (selector == MfSelector.NAMED && tags.none { it.key == "name" }) continue
+            if (!selector.keeps(tags, MfSelector.TRANSIT_STOP)) continue
             pois += MfPoi(lat, lon, layer, tags)
         }
         if (selector == MfSelector.POIS) return
@@ -307,9 +327,8 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
             if (hasLabel) { labelDLat = r.vbeS(); labelDLon = r.vbeS() }
             val dataBlocks = if (flags and 0x08 != 0) r.vbeU() else 1
             val doubleDelta = flags and 0x04 != 0
-            if ((selector == MfSelector.NAMED && tags.none { it.key == "name" }) ||
-                (selector == MfSelector.ROADS && tags.none { it.key == "highway" })
-            ) {
+            // Left out before their points are read.
+            if (!selector.keeps(tags, MfSelector.TRANSIT_LINE) || (selector == MfSelector.ROADS && tags.none { it.key == "highway" })) {
                 r.pos = end
                 continue
             }

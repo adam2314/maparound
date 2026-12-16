@@ -26,11 +26,12 @@ class DataOffersTest {
     fun thePhonesOfferBasinsTheRainAndTheWeather() = runTest {
         val stats = StatsData("/tmp/stats", kinds = DataKind.PHONES, basinTerrain = terrain)
         val o = dataOffers(stats)
-        assertEquals(DataOffers(basins = true, radar = true, weather = true, weatherMaps = true, gpsTraces = true), o)
+        assertEquals(DataOffers(basins = true, radar = true, weather = true, weatherMaps = true, gpsTraces = true, transit = true), o)
         // The Layers sheet's Data tab: drainage basins, the rain radar, the temperature and the wind
-        // now (one or the other), the weather maps' wind and their three fields (one at a time), the
-        // GPS traces.
-        assertEquals(9 to 0, dataLayerCount(DataLayers(), o))
+        // now (one or the other), the weather maps' wind and their three fields (one at a time),
+        // public transport, the GPS traces.
+        assertEquals(10 to 0, dataLayerCount(DataLayers(), o))
+        assertEquals(1, dataLayerCount(DataLayers(transit = true), o).second)
         assertEquals(1, dataLayerCount(DataLayers(gpsTraces = true), o).second)
         assertEquals(1, dataLayerCount(DataLayers(basins = true), o).second)
         assertEquals(3, dataLayerCount(DataLayers(basins = true, rainRadar = true, weather = app.maparound.stats.WeatherLayer.WIND), o).second)

@@ -52,6 +52,7 @@ class MapLibreSurface(
     private var trailOverlay = false
     private var dataRasters: List<OnlineSource> = emptyList()
     private var photoTiles: String? = null
+    private var transit: Set<String>? = null
 
     init {
         native.setCallbacks(object : NativeMapCallbacks {
@@ -228,6 +229,7 @@ class MapLibreSurface(
         applyStyle(
             styleFor((b as? BaseMap.Offline)?.theme).build(
                 b, tiles, trailOverlay, dataRasters = dataRasters, photoTiles = photoTiles, night = night, buildings3d = buildings3d,
+                transit = transit,
             ),
         )
     }
@@ -375,6 +377,13 @@ class MapLibreSurface(
         if (rasters == dataRasters && photoTiles == this.photoTiles) return
         dataRasters = rasters
         this.photoTiles = photoTiles
+        rebuild()
+    }
+
+    override suspend fun setTransit(hidden: Set<String>?, maps: List<String>, streamed: List<app.maparound.map.RemoteMap>) {
+        // Over an online map the tile service has no maps but these (the offline one gives it its own).
+        if (hidden != null && base !is BaseMap.Offline) withContext(Dispatchers.Default) { tiles.setMaps(maps, streamed) }
+        transit = hidden
         rebuild()
     }
 

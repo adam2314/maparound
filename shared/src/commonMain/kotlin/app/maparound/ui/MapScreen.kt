@@ -382,8 +382,8 @@ fun MapScreen(
         }
     }
     val offer = offerRegion?.takeIf { it.path !in declinedRegions }
-    // Where the installed map has no marked trails built in: MapAround's map of the region, offered.
-    val trailsUpdate = rememberTrailsUpdate(controller, localMaps, !embedded && onOpenOffline != null && showingOffline && trailsOn && MapThemes.drawsTerrain(theme))
+    // Where the installed map has no marked trails built in (or public transport): MapAround's map of the region, offered.
+    val trailsUpdate = rememberTrailsUpdate(controller, localMaps, !embedded && onOpenOffline != null, showingOffline && trailsOn && MapThemes.drawsTerrain(theme))
         ?.takeIf { it.path !in declinedRegions }
 
     // Tiles asked for already (the sea has none: not again and again).

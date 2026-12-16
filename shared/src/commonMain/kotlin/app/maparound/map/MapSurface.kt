@@ -270,6 +270,14 @@ interface MapSurface : ZoomTarget {
      */
     fun setDataTiles(rasters: List<OnlineSource>, photoTiles: String?) {}
 
+    /**
+     * Public transport's lines and stops from MapAround's maps, without the modes in [hidden]
+     * ("bus", "train"…, see [app.maparound.map.maplibre.TransitStyle.MODES]); null: not shown.
+     * They're read from the installed [maps] (paths) and the [streamed] ones, also over an online
+     * map.
+     */
+    suspend fun setTransit(hidden: Set<String>?, maps: List<String>, streamed: List<RemoteMap>) {}
+
     /** The data view's points in one of its GeoJSON sources (buses, weather); null: none. */
     fun setDataPoints(source: String, geoJson: String?) {}
 

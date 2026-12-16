@@ -14,7 +14,8 @@ import kotlin.concurrent.Volatile
  * from the elevation files in [demDir] `/contours/…/<z>/<x>/<y>.pbf` and `/dem/…/<z>/<x>/<y>.png`
  * (Terrarium) for hill shading; label fonts from [fontsDir] as `/fonts/<font>/<range>.pbf`; and
  * for the line of sight, what stands along a line, `/surface/<lat>,<lon>/<lat>,<lon>`
- * ([app.maparound.tools.SurfaceAlong]); for navigation, the roads a route turns onto,
+ * ([app.maparound.tools.SurfaceAlong]); public transport's lines and stops in MapAround's maps,
+ * `/transit/<version>/<z>/<x>/<y>.pbf` (the `/osm/` tiles leave them out); for navigation, the roads a route turns onto,
  * `/roads/<probe>;<probe>…` ([app.maparound.routing.RoadNames]); the phones' weather map, `/weather/<key>/<z>/<x>/<y>.png`
  * ([weather]).
  *
@@ -52,6 +53,10 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
             (if (buildingRelief) terrainVersion?.let { "-t$it" }.orEmpty() else "") +
             // Streamed maps readable again after tiles were made without them: asked for anew.
             (if (remoteMaps.isNotEmpty()) "-s${app.maparound.shared.stream.MapStream.generation.value}" else "")
+
+    /** Public transport's tiles' version in their URLs: the maps' (streamed ones read again too). */
+    val transitVersion: String
+        get() = "$version-$TRANSIT_MAKING" + (if (remoteMaps.isNotEmpty()) "-s${app.maparound.shared.stream.MapStream.generation.value}" else "")
 
     /** The viewshed image the platform serves under `viewshed/<key>.png`, and where it lies. */
     @Volatile
@@ -161,6 +166,7 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
                 val bytes = m.tile(z, x, y, ground = terrain?.takeIf { buildingRelief }?.let { t -> t::elevation })
                 Response(bytes, PBF, temporary = !m.complete)
             }
+            "transit" -> tiles.let { m -> Response(m.transit(z, x, y), PBF, temporary = !m.complete) }
             "contours" -> terrain?.let { Response(it.contours(z, x, y), PBF) }
             "dem" -> terrain?.terrarium(z, x, y)?.let { Response(it, "image/png") }
             // Only the field shown now: an older one's tiles get nothing.
@@ -216,6 +222,12 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
          * "once|": each way once in a tile (it was there once per sub-tile it crossed).
          */
         const val MAKING = "cut175|once|"
+
+        /**
+         * In [transitVersion], as [MAKING] for public transport's tiles alone (the map's tiles are
+         * kept). "p2": a stop's name once where a stop on each track or side shares it.
+         */
+        const val TRANSIT_MAKING = "p2"
         val RANGE = Regex("[0-9]+-[0-9]+[.]pbf")
     }
 }

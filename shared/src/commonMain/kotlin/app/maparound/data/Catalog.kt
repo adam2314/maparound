@@ -23,6 +23,11 @@ data class CatalogEntry(
      * isn't there ([unavailable]) or when MapAround's list has no such region.
      */
     val basic: Boolean = false,
+    /**
+     * Where its public transport's details are (the side file next to MapAround's map, for the
+     * lines it has built in), or null: a map without them.
+     */
+    val transit: String? = null,
 ) {
     val name: String get() = path.removeSuffix("/").substringAfterLast('/')
     val title: String get() = MapNames.pretty(name)

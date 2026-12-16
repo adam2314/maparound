@@ -2,6 +2,8 @@ package app.maparound.shared.mvt
 
 import app.maparound.shared.mapsforge.MapsforgeFile
 import app.maparound.shared.mapsforge.MfData
+import app.maparound.shared.mapsforge.MfPoi
+import app.maparound.shared.mapsforge.MfSelector
 import app.maparound.shared.mapsforge.MfTag
 import app.maparound.shared.mapsforge.MfWay
 
@@ -10,6 +12,9 @@ import app.maparound.shared.mapsforge.MfWay
  * "area" (polygons), "sea" (whole water blocks) and "trails" (marked trail lines, `trail=*`, in
  * MapAround's own maps). Every OSM tag becomes a property; names are split into `name` (the local
  * one) and `name_<lang>` (other languages mapsforge stores).
+ *
+ * Public transport in MapAround's maps (lines `pt=*`, stops `pt_stop=*`) has tiles of its own
+ * ([fill] with transit): layers [TRANSIT_LINES] and [TRANSIT_STOPS].
  */
 object MapsforgeToMvt {
     /** The layer of marked trail lines built into the maps. */
@@ -17,6 +22,22 @@ object MapsforgeToMvt {
 
     /** The layer of polygons (buildings among them). */
     const val AREA = "area"
+
+    /** Public transport's tiles' layers: its lines (a copy per colour, or the buses') and its stops. */
+    const val TRANSIT_LINES = "lines"
+    const val TRANSIT_STOPS = "stops"
+
+    /** A line copy's or stop's line numbers as shown ("5 · 18 · 61"): its `pt_ref` (";"-separated). */
+    const val TRANSIT_LABEL = "label"
+
+    /**
+     * On a stop whose name another stop of its mode close by already shows (a station's stop on
+     * each track, a bus stop on each side of the road): shown without its name.
+     */
+    const val TRANSIT_REPEAT = "repeat"
+
+    /** How close (degrees of latitude, about 200 m) a same-named stop counts as the same place. */
+    private const val SAME_STOP = 0.0018
 
     /**
      * The vector tile z/x/y from several maps (a world overview and country maps). MapLibre's
@@ -31,16 +52,20 @@ object MapsforgeToMvt {
     /**
      * Adds the maps' data for the tile to [t] (z/x/y as in [tile]). With [ground] (heights in
      * metres, NaN where unknown), buildings get how their ground varies, for the 3D view: see
-     * [RELIEF_UP] and [RELIEF_DOWN].
+     * [RELIEF_UP] and [RELIEF_DOWN]. [transit]: public transport alone, which the map's tiles
+     * leave out (only its lines and stops are read, see [MfSelector.TRANSIT]).
      */
     fun fill(
         t: MvtTile, maps: List<MapsforgeFile>, z: Int, x: Int, y: Int, maxReadZoom: Int = 17,
         ground: ((Double, Double) -> Float)? = null,
+        transit: Boolean = false,
     ) {
+        val selector = if (transit) MfSelector.TRANSIT else MfSelector.BASE
         val readZoom = minOf(z + 1, maxReadZoom)
         val shift = readZoom - z
         var water = maps.isNotEmpty()
         var anyCovered = false
+        val named = ArrayList<MfPoi>()
         for (m in maps) {
             val h = m.header
             if (!overlaps(h.minLat, h.minLon, h.maxLat, h.maxLon, z, x, y)) continue
@@ -49,28 +74,33 @@ object MapsforgeToMvt {
                 // The tile lies within one stored block: read it once, with the read zoom's data.
                 // (Its four sub-tiles would each read that block again, and every way they share
                 // would be in the tile once per sub-tile: four times over at z16.)
-                val data = m.read(z, x, y, dataZoom = readZoom)
-                add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
+                val data = m.read(z, x, y, selector, dataZoom = readZoom)
+                if (transit) addTransit(t, data, named) else add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
                 if (!data.isWater) water = false
                 continue
             }
             // Read the four (or one) sub-tiles at the read zoom.
             val n = 1 shl shift
             for (dy in 0 until n) for (dx in 0 until n) {
-                val data = m.read(readZoom, (x shl shift) + dx, (y shl shift) + dy)
-                add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
+                val data = m.read(readZoom, (x shl shift) + dx, (y shl shift) + dy, selector)
+                if (transit) addTransit(t, data, named) else add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
                 if (!data.isWater) water = false
             }
         }
-        if (anyCovered && water) {
+        if (anyCovered && water && !transit) {
             t.layer("sea").polygon(listOf(tileRing(z, x, y)), mapOf("natural" to "sea"))
         }
     }
 
     fun add(t: MvtTile, data: MfData, ground: ((Double, Double) -> Float)? = null) {
         val poi = t.layer("poi")
-        for (p in data.pois) poi.point(p.lat, p.lon, props(p.tags, p.layer))
+        for (p in data.pois) {
+            // Public transport has tiles of its own (data read with MfSelector.ALL still has it).
+            if (p.tags.any { it.key == MfSelector.TRANSIT_STOP }) continue
+            poi.point(p.lat, p.lon, props(p.tags, p.layer))
+        }
         for (w in data.ways) {
+            if (w.tags.any { it.key == MfSelector.TRANSIT_LINE }) continue
             val props = props(w.tags, w.layer)
             if (w.tags.any { it.key == "trail" }) {
                 // Marked trail lines built into MapAround's maps (my-pipeline): their own layer, so
@@ -90,6 +120,47 @@ object MapsforgeToMvt {
                 for (ring in w.rings) t.layer("line").line(ring, props)
             }
         }
+    }
+
+    /**
+     * Public transport's lines and stops in [data] into [t]'s [TRANSIT_LINES] and [TRANSIT_STOPS],
+     * with their line numbers as shown ([TRANSIT_LABEL]). [named]: the tile's stops so far that
+     * show their names (see [TRANSIT_REPEAT]).
+     */
+    fun addTransit(t: MvtTile, data: MfData, named: MutableList<MfPoi> = ArrayList()) {
+        if (data.ways.isNotEmpty()) {
+            val lines = t.layer(TRANSIT_LINES)
+            for (w in data.ways) {
+                if (w.tags.none { it.key == MfSelector.TRANSIT_LINE }) continue
+                val props = transitProps(w.tags)
+                for (ring in w.rings) lines.line(ring, props)
+            }
+        }
+        if (data.pois.isNotEmpty()) {
+            val stops = t.layer(TRANSIT_STOPS)
+            for (p in data.pois) {
+                if (p.tags.none { it.key == MfSelector.TRANSIT_STOP }) continue
+                val props = transitProps(p.tags)
+                val name = props["pt_name"]
+                if (name != null) {
+                    val cos = kotlin.math.cos(p.lat * kotlin.math.PI / 180)
+                    val same = named.any { o ->
+                        kotlin.math.abs(o.lat - p.lat) < SAME_STOP && kotlin.math.abs(o.lon - p.lon) * cos < SAME_STOP &&
+                            o.tags.any { it.key == "pt_name" && it.value == name } &&
+                            o.tags.any { it.key == MfSelector.TRANSIT_STOP && it.value == props[MfSelector.TRANSIT_STOP] }
+                    }
+                    if (same) props[TRANSIT_REPEAT] = "1" else named += p
+                }
+                stops.point(p.lat, p.lon, props)
+            }
+        }
+    }
+
+    private fun transitProps(tags: List<MfTag>): MutableMap<String, Any> {
+        val p = LinkedHashMap<String, Any>()
+        for (t in tags) p[t.key] = t.value
+        (p["pt_ref"] as? String)?.takeIf { it.isNotEmpty() }?.let { p[TRANSIT_LABEL] = it.replace(";", " · ") }
+        return p
     }
 
     /** Closed ways that are surfaces (building, landuse, water…) rather than lines (roundabouts, fences…). */

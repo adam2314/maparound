@@ -15,7 +15,8 @@ class MapAroundCatalogTest {
          "attribution": "Map data (c) OpenStreetMap contributors, ODbL (openstreetmap.org/copyright)",
          "maps": [
           {"region": "europe/austria", "path": "europe/austria", "url": "https://github.com/o/r/releases/download/maps-2026-11/europe__austria.map",
-           "size": 754974720, "sha256": "ab", "date": "2026-11-12T21:23:05Z", "bbox": [46.27, 9.43, 49.12, 17.26]},
+           "size": 754974720, "sha256": "ab", "date": "2026-11-12T21:23:05Z", "bbox": [46.27, 9.43, 49.12, 17.26],
+           "transit": {"url": "https://github.com/o/r/releases/download/maps-2026-11/europe__austria.transit.json", "size": 4100, "sha256": "aa"}},
           {"region": "europe/germany", "path": "europe/germany", "status": "needs-funding", "osmBytes": 4400000000},
           {"region": "europe/germany/bayern", "path": "europe/germany/bayern", "url": "https://x/europe__germany__bayern.map",
            "size": 900000000, "sha256": "cd", "date": "2026-11-12T21:23:05Z", "bbox": [47.17, 8.87, 50.66, 13.94]},
@@ -36,6 +37,9 @@ class MapAroundCatalogTest {
         assertEquals("720M", austria.sizeLabel)
         assertEquals(1794518585000, austria.modified)
         assertNull(austria.unavailable)
+        // Its public transport's details; a map without lines (an older one) has none.
+        assertEquals("https://github.com/o/r/releases/download/maps-2026-11/europe__austria.transit.json", austria.transit)
+        assertNull(all[2].transit)
         assertEquals(CatalogEntry.Unavailable.NEEDS_FUNDING, all[1].unavailable)
         assertNull(all[1].url)
         assertEquals(CatalogEntry.Unavailable.NOT_BUILT, all[3].unavailable)

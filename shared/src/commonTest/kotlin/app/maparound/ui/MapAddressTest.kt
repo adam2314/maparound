@@ -18,11 +18,13 @@ class MapAddressTest {
             DataLayers(country = null, timeZones = true, locality = null),
             DataLayers(country = null, locality = null, mapBuilds = true),
             DataLayers(country = null, locality = null, rainRadar = true, weather = WeatherLayer.WIND, photos = true, buses = true, cameras = true, gpsTraces = true),
+            DataLayers(country = null, locality = null, transit = true),
             DataLayers(country = null, locality = null, weatherMap = WeatherMapField.entries.first(), windAnimation = true),
             DataLayers(country = null, locality = null),
         )
         for (l in all) assertEquals(MapAddress.data(l), l, MapAddress.data(MapAddress.data(l)))
         assertEquals("c.population,l.size", MapAddress.data(DataLayers(country = CountryIndicator.POPULATION, locality = LocalityIndicator.SIZE)))
+        assertEquals("transit", MapAddress.data(DataLayers(transit = true)))
         // Nothing on to start with.
         assertEquals("none", MapAddress.data(DataLayers()))
     }

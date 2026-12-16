@@ -23,6 +23,15 @@ open class LiveTexts {
     open val photosSource = "Panoramax · open street-level photos"
     open val busesSource = "Open Bus · live, a minute or two behind"
 
+    // ---- public transport (from MapAround's maps) ----
+    open val transit = "Public transport"
+    open val transitSource = "MapAround's maps · OpenStreetMap's lines and stops"
+    open val transitKeywords = "public transport transit train trains rail railway metro subway underground light rail tram bus buses ferry line lines stop stops station stations route"
+    /** [app.maparound.map.maplibre.TransitStyle.MODES]' names, in their order. */
+    open val transitModes = listOf("Train", "Metro", "Light rail", "Tram", "Ferry", "Bus")
+    open val transitNote = "Lines and stops from MapAround's maps (OpenStreetMap). An older map has none until it's updated."
+    open val transitZoomIn = "Zoom in for the bus lines."
+
     open val windAnimation = "Wind, moving"
     open val weatherMaps = "Weather maps"
     open val weatherMapsSource = "NOAA's forecast · the next 48 hours"
@@ -141,6 +150,7 @@ open class LiveTexts {
     open val photosCredits = "photos: Panoramax contributors"
     open val busesCredits = "buses: Open Bus (Hasadna), Ministry of Transport"
     open val camerasCredits = "cameras: © OpenStreetMap contributors"
+    open val transitCredits = "public transport: © OpenStreetMap contributors"
 
     // ---- Settings → Sources ----
     open val radarSourceNote = "RainViewer's radar pictures of the past two hours"
@@ -188,6 +198,12 @@ object LiveTextsHe : LiveTexts() {
     override val weatherSource = "Open-Meteo · הקשה על המפה מציגה תחזית"
     override val photosSource = "Panoramax · תמונות רחוב פתוחות"
     override val busesSource = "Open Bus · בזמן אמת, באיחור של דקה־שתיים"
+    override val transit = "תחבורה ציבורית"
+    override val transitSource = "המפות של MapAround · הקווים והתחנות של OpenStreetMap"
+    override val transitKeywords = "תחבורה ציבורית רכבת רכבות מטרו רכבת קלה חשמלית אוטובוס אוטובוסים מעבורת קו קווים תחנה תחנות public transport transit train bus"
+    override val transitModes = listOf("רכבת", "מטרו", "רכבת קלה", "חשמלית", "מעבורת", "אוטובוס")
+    override val transitNote = "קווים ותחנות מהמפות של MapAround (OpenStreetMap). במפה ישנה אין אותם עד שמעדכנים אותה."
+    override val transitZoomIn = "יש להתקרב כדי לראות את קווי האוטובוס."
 
     override fun radarAt(time: String) = "מכ״ם הגשם ב־${ltr(time)}, תמונה חדשה כל 10 דקות."
     override val radarScale = "תכלת: גשם קל · כחול כהה: חזק · צהוב עד אדום: חזק מאוד. חד עד זום 8, מוגדל מקרוב יותר."
@@ -275,6 +291,7 @@ object LiveTextsHe : LiveTexts() {
     override val photosCredits = "תמונות: תורמי Panoramax"
     override val busesCredits = "אוטובוסים: Open Bus (הסדנא), משרד התחבורה"
     override val camerasCredits = "מצלמות: © תורמי OpenStreetMap"
+    override val transitCredits = "תחבורה ציבורית: © תורמי OpenStreetMap"
 
     override val radarSourceNote = "תמונות המכ״ם של RainViewer משעתיים אחרונות"
 }

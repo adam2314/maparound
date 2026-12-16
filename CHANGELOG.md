@@ -2,6 +2,18 @@
 
 ## Not released yet
 
+- **Public transport, a new data layer** (Layers → Data → Movement), on the web and the phones:
+  - **Lines:** trains, metro, light rail, trams and ferries in their own colours, side by side
+    where they share tracks, with their numbers along them. Buses from closer in, labelled with
+    every number on the street ("5 · 18 · 61").
+  - **Stops and stations:** with their names. A station whose two tracks each have a stop shows
+    its name once.
+  - **Legend:** by mode. A tap hides a mode or puts it back.
+  - **Where it comes from:** OpenStreetMap's routes, built into MapAround's maps by the map
+    pipeline. The maps get them at the next monthly build.
+  - **Older maps:** a map from before then has none. With the layer on, it offers the map's
+    update as soon as one with public transport is out.
+  - **The map's own tiles** don't include public transport, so they don't grow.
 - **The app starts seconds sooner with many tracks** (Android): every GPX file in the library was
   read before the first frame; with 20 one-hour tracks that held the start up by 2 s on an
   emulator (1.7 s → 3.7 s), more on a phone. The library is now read in the background, and GPX

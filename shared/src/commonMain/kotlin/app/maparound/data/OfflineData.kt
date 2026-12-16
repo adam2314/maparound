@@ -119,16 +119,33 @@ interface CatalogSource {
 }
 
 /**
- * MapAround's own maps (github.com/adam2314/my-pipeline) say so in their header comment; they have
- * the marked trails built in. [MARKER] is the pipeline's MARKER (maps.py): keep them the same.
+ * MapAround's own maps (github.com/adam2314/my-pipeline) say so in their header comment, with what
+ * they have built in: the marked trails, and from [TRANSIT] on, public transport. [MARKER] is the
+ * pipeline's MARKER (maps.py), and the number after it its maps' version: keep them the same.
  */
 object MapAroundMaps {
     const val MARKER = "MapAround maps"
 
+    /** The version whose maps have public transport's lines and stops ("MapAround maps 2: …"). */
+    const val TRANSIT = 2
+
     /** Whether the map at [path] is one of MapAround's, with marked trails (reads its header). */
-    fun hasTrails(path: String): Boolean = runCatching {
-        openFile(path).use { h -> MapsforgeFile(h).header.comment?.contains(MARKER) == true }
-    }.getOrDefault(false)
+    fun hasTrails(path: String): Boolean = version(path) >= 1
+
+    /** The version of MapAround's map at [path] (reads its header); 0: not one of MapAround's. */
+    fun version(path: String): Int = runCatching {
+        openFile(path).use { h -> versionIn(MapsforgeFile(h).header.comment) }
+    }.getOrDefault(0)
+
+    /**
+     * The version a map's header [comment] says: the number after [MARKER], 1 without one (the
+     * first maps, "MapAround maps: marked trails…"), 0 without the marker.
+     */
+    fun versionIn(comment: String?): Int {
+        val at = comment?.indexOf(MARKER) ?: -1
+        if (at < 0) return 0
+        return comment!!.substring(at + MARKER.length).trimStart().takeWhile { it.isDigit() }.toIntOrNull() ?: 1
+    }
 }
 
 interface TerrainData {

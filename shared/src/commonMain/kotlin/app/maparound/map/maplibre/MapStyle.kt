@@ -69,6 +69,8 @@ class MapStyle(
         night: Boolean = false,
         /** The offline maps' buildings standing up, for a tilted map (the car's 3D). */
         buildings3d: Boolean = false,
+        /** Public transport ([TransitStyle]) without these modes; null: none. */
+        transit: Set<String>? = null,
     ): String = buildJsonObject {
         val tilesBaseUrl = tiles.baseUrl
         put("version", 8)
@@ -180,6 +182,12 @@ class MapStyle(
                 put("paint", obj("raster-fade-duration" to 0))
             })
         }
+        // Public transport's lines: over the base map, under its labels (their stops go over it all).
+        if (transit != null && !forTextures) {
+            sources[DATA_TRANSIT] = TransitStyle.source("$tilesBaseUrl/transit/${tiles.transitVersion}/{z}/{x}/{y}.pbf")
+            val labels = layers.indexOfFirst { (it as JsonObject).type() == "symbol" }
+            layers.addAll(if (labels < 0) layers.size else labels, TransitStyle.lines(transit))
+        }
         if (trailOverlay) {
             sources["trails-online"] = rasterSource(TileSources.trailsOverlay)
             // From the zoom the downloaded trails start at: zoomed out, Europe's long-distance routes
@@ -218,7 +226,7 @@ class MapStyle(
                     put("data", JsonObject(mapOf("type" to JsonPrimitive("FeatureCollection"), "features" to JsonArray(emptyList()))))
                 }
             }
-            layers += overlayLayers(dataRasters).let { o -> if (night) o.map(NightStyle::overlay) else o }
+            layers += overlayLayers(dataRasters, transit).let { o -> if (night) o.map(NightStyle::overlay) else o }
         } else {
             layers.removeAll { (it as JsonObject).type() == "symbol" }
         }
@@ -258,7 +266,7 @@ class MapStyle(
         ))
     }
 
-    private fun overlayLayers(dataRasters: List<OnlineSource>): List<JsonObject> = listOf(
+    private fun overlayLayers(dataRasters: List<OnlineSource>, transit: Set<String>?): List<JsonObject> = listOf(
         // The data view (the web app): the time zones, or the countries coloured by a figure until
         // zoom 7; rasters over them (GPS traces, rain radar); street photos; Israel's localities
         // from 6; buses; the weather's points; the zones' offsets.
@@ -353,6 +361,7 @@ class MapStyle(
                 "circle-stroke-width" to 1.5,
             ))
         },
+    ) + transit?.let(TransitStyle::points).orEmpty() + listOf(
         layer("${TAP_PREFIX}data-localities", "circle") {
             put("source", DATA_LOCALITIES)
             put("minzoom", 6)
@@ -838,6 +847,9 @@ class MapStyle(
 
         /** The data view's watersheds of the view ([app.maparound.stats.WatershedLayer.geoJson]). */
         const val DATA_WATERSHEDS = "mr-data-watersheds"
+
+        /** Public transport's lines and stops ([TransitStyle]), from the tile service's `/transit/` tiles. */
+        const val DATA_TRANSIT = "mr-data-transit"
 
         /** The data view's tapped country, drawn over the others ([app.maparound.stats.StatsLayers.selection]). */
         const val DATA_SELECTED = "mr-data-selected"

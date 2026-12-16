@@ -124,6 +124,8 @@ data class DataLayers(
     val photos: Boolean = false,
     val buses: Boolean = false,
     val cameras: Boolean = false,
+    /** Public transport's lines and stops, from MapAround's maps. */
+    val transit: Boolean = false,
     /** How MapAround's maps stand, region by region, colour the world (instead of a figure or the time zones). */
     val mapBuilds: Boolean = false,
     /** A tap on the map shows the drainage basin there. */
@@ -176,6 +178,7 @@ data class DataOffers(
     val photos: Boolean = false,
     val buses: Boolean = false,
     val cameras: Boolean = false,
+    val transit: Boolean = false,
     val mapBuilds: Boolean = false,
     val basins: Boolean = false,
     val watersheds: Boolean = false,
@@ -274,6 +277,9 @@ private fun branches(layers: DataLayers, offers: DataOffers, onPick: (DataLayers
             },
         )))
         val movement = buildList {
+            if (offers.transit) add(Leaf(l.transit, l.transitSource, layers.transit, false, l.transitKeywords) {
+                onPick(if (layers.transit) layers.copy(transit = false) else layers.withOverlay { copy(transit = true) })
+            })
             if (offers.gpsTraces) add(Leaf(s.gpsTraces, s.gpsTracesSource, layers.gpsTraces, false, s.gpsKeywords) {
                 onPick(layers.copy(gpsTraces = !layers.gpsTraces))
             })
@@ -309,6 +315,9 @@ object DataView {
     /** Whether any data layer is on (its legend shows, a tap on the map can open its card). */
     val on: Boolean get() = layers != DataLayers()
 
+    /** Public transport's modes taken off the map from its legend ("bus", "train"…). */
+    var hiddenTransit by mutableStateOf(emptySet<String>())
+
     /** Kept while the Layers sheet is closed: what was being looked for, which branches are open. */
     val query = mutableStateOf("")
     val expanded = mutableStateMapOf<String, Boolean>()
@@ -328,6 +337,8 @@ fun dataOffers(stats: app.maparound.stats.StatsData): DataOffers {
         photos = on(DataKind.PHOTOS, app.maparound.sources.SourceKind.STREET_PHOTOS),
         buses = stats.hasBuses,
         cameras = on(DataKind.CAMERAS, app.maparound.sources.SourceKind.CAMERAS),
+        // From the maps, through the tile service: nothing online.
+        transit = on(DataKind.TRANSIT),
         weatherMaps = on(DataKind.WEATHER_MAPS, app.maparound.sources.SourceKind.WEATHER_MAPS),
         mapBuilds = stats.hasMapBuilds,
         basins = on(DataKind.BASINS) && stats.basinTerrain != null,
@@ -554,6 +565,7 @@ fun DataViewPanel(
                 Legend(Weather.classes(w), hiddenWeather, onToggleWeather, noData = false)
             }
             if (layers.cameras) Legend(app.maparound.stats.Cameras.classes, hiddenCameras, onToggleCameras, noData = false)
+            if (layers.transit) TransitLegend()
             for (n in notes) Text(n, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (layers.gpsTraces) Text(s.gpsTracesNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -579,6 +591,7 @@ fun dataLegendTitle(layers: DataLayers, showLocalities: Boolean): Pair<String?, 
         layers.weather != null -> l.weather to layers.weather.title
         layers.windAnimation -> l.weather to l.windAnimation
         layers.rainRadar -> l.weather to l.rainRadar
+        layers.transit -> s.movement to l.transit
         layers.buses -> s.movement to l.buses
         layers.cameras -> l.cameras to l.camerasLayer
         layers.photos -> l.lookAround to l.streetPhotos
@@ -589,6 +602,18 @@ fun dataLegendTitle(layers: DataLayers, showLocalities: Boolean): Pair<String?, 
         locality != null -> s.localities to locality.title
         else -> null to s.layers
     }
+}
+
+/** Public transport's modes in their colours; a tap takes one off the map, or puts it back. */
+@Composable
+private fun TransitLegend() {
+    val modes = app.maparound.map.maplibre.TransitStyle.MODES
+    val names = T.live.transitModes
+    val hidden = modes.indices.filter { modes[it].first in DataView.hiddenTransit }.toSet()
+    Legend(modes.mapIndexed { i, (_, colour) -> StatClass(names[i], colour) }, hidden, { i ->
+        val mode = modes[i].first
+        DataView.hiddenTransit = if (mode in DataView.hiddenTransit) DataView.hiddenTransit - mode else DataView.hiddenTransit + mode
+    }, noData = false, wrap = true)
 }
 
 /** A note, and the button to the other level. */
@@ -605,13 +630,14 @@ private fun Hint(note: String?, goTo: String, onGoTo: () -> Unit) {
     }
 }
 
-/** The classes' colours and labels, and "No data" (-1); a hidden one is faded. */
+/**
+ * The classes' colours and labels, and "No data" (-1); a hidden one is faded. In one line that
+ * scrolls, or with [wrap] in as many as they take (a few named classes, all of them in sight).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Legend(classes: List<StatClass>, hidden: Set<Int>, onToggle: (Int) -> Unit, noData: Boolean = true) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+private fun Legend(classes: List<StatClass>, hidden: Set<Int>, onToggle: (Int) -> Unit, noData: Boolean = true, wrap: Boolean = false) {
+    val items: @Composable () -> Unit = {
         (classes.mapIndexed { i, c -> i to c } + listOfNotNull((-1 to StatClass(T.stats.noData, NO_DATA)).takeIf { noData })).forEach { (i, c) ->
             Row(
                 Modifier.alpha(if (i in hidden) 0.35f else 1f).clickable { onToggle(i) }.padding(vertical = 2.dp),
@@ -622,6 +648,18 @@ private fun Legend(classes: List<StatClass>, hidden: Set<Int>, onToggle: (Int) -
                 Text(c.label, style = MaterialTheme.typography.labelMedium)
             }
         }
+    }
+    if (wrap) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) { items() }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) { items() }
     }
 }
 

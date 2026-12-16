@@ -33,6 +33,9 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
     /** The maps' file names ("europe__liechtenstein.map"). */
     private val names: List<String> = opened.map { it.first.substringAfterLast('/').substringAfterLast('\\') }
 
+    /** The maps but a world overview map (land and sea only): those with what's in the country. */
+    private val detailed: List<MapsforgeFile> = opened.filterIndexed { i, _ -> !MapNames.isWorld(names[i]) }.map { it.second }
+
     private val areas = maps.map { m ->
         val h = m.header
         GeoBox((h.minLat * 1e6).toInt(), (h.minLon * 1e6).toInt(), (h.maxLat * 1e6).toInt(), (h.maxLon * 1e6).toInt())
@@ -88,6 +91,35 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
     }
 
     /**
+     * Public transport's tile z/x/y ([MapsforgeToMvt.TRANSIT_LINES] and [MapsforgeToMvt.TRANSIT_STOPS]):
+     * its lines and stops in MapAround's maps, the streamed ones too where they reach. Not from a
+     * world overview map, which has none.
+     */
+    fun transit(z: Int, x: Int, y: Int): ByteArray {
+        val box = GeoBox(
+            (MapsforgeFile.tileLat(y + 1, z) * 1e6).toInt(), (MapsforgeFile.tileLon(x, z) * 1e6).toInt(),
+            (MapsforgeFile.tileLat(y, z) * 1e6).toInt(), (MapsforgeFile.tileLon(x + 1, z) * 1e6).toInt(),
+        )
+        complete = true
+        val local = detailed
+        val far = if (remote.isNotEmpty() && z + 1 >= WorldTile.COUNTRY_MAPS_FROM_ZOOM) {
+            opened(remote.filter { it.reaches(box) }).map { it.second }
+        } else {
+            emptyList()
+        }
+        var t = MvtTile(z, x, y)
+        try {
+            MapsforgeToMvt.fill(t, local + far, z, x, y, transit = true)
+        } catch (e: StreamUnavailable) {
+            complete = false
+            t = MvtTile(z, x, y)
+            MapsforgeToMvt.fill(t, local, z, x, y, transit = true)
+        }
+        if (!complete) MapStream.missed()
+        return t.encode()
+    }
+
+    /**
      * What stands along the line A–B in the maps (buildings, woods, trees: see
      * [app.maparound.tools.SurfaceAlong]), the streamed ones too where they reach it. Not from a
      * world overview map, which has none. [complete] tells whether a streamed map was left out.
@@ -98,7 +130,7 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
             (maxOf(a.lat, b.lat) * 1e6).toInt(), (maxOf(a.lon, b.lon) * 1e6).toInt(),
         )
         complete = true
-        val local = opened.filterNot { MapNames.isWorld(it.first.substringAfterLast('/').substringAfterLast('\\')) }.map { it.second }
+        val local = detailed
         val far = if (remote.isNotEmpty()) opened(remote.filter { it.reaches(box) }).map { it.second } else emptyList()
         return try {
             app.maparound.tools.SurfaceAlong.read(local + far, a, b)
@@ -119,7 +151,7 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
             )
         }
         complete = true
-        val local = opened.filterNot { MapNames.isWorld(it.first.substringAfterLast('/').substringAfterLast('\\')) }.map { it.second }
+        val local = detailed
         val far = if (remote.isNotEmpty()) opened(remote.filter { r -> boxes.any(r::reaches) }).map { it.second } else emptyList()
         return try {
             app.maparound.routing.RoadNames.read(local + far, probes)
