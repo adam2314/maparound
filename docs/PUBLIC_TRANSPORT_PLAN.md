@@ -6,9 +6,9 @@ Status (2026-12-17):
   sooner if the Maps workflow is run by hand.
 - **Step 2:** committed in the app (5674c18), not pushed yet.
 - **Step 3:** committed in the app, not pushed yet. A line's live buses moved to step 4.
-- **Step 4:** the daily job is committed and pushed in my-pipeline (560fa50); its first run is
-  the night of 2026-12-17/18. The app's part is built, not committed yet: it reads the job's file
-  and draws Israel's buses from it. "Changed today", closed stops and live buses per line are next.
+- **Step 4:** the daily job is committed and pushed in my-pipeline (560fa50); run by hand on
+  2026-12-17, it worked and published the file. The app's part is committed (1fd2d58), not pushed
+  yet: it reads the job's file and draws Israel's buses from it. "Changed today", closed stops and live buses per line are next.
 - **Step 5:** not started.
 - **Chosen:**
   - Lines and stops come from MapAround's maps: OpenStreetMap's routes, built in by the map
@@ -235,9 +235,21 @@ OSM has no bus on Pinkas Street, and 11 numbers on Namir Road, where the feed ha
     line's card. A line not running today keeps all its routes on the card. Outside the file's 14
     days (offline for two weeks) all routes are drawn. The tiles' address has the file and the
     day, so they're made anew at midnight.
-  - **Cards:** a line's directions with their towns when it goes from one to another ("Ayalon
-    Mall, Bnei Brak → Binyanei HaUma, Jerusalem"); a line within one town is named after it. The
-    routes keep their GTFS route_id for the live buses.
+  - **Cards:** the headline has the line's operator after its number ("Bus 570 · Metropoline"),
+    for the maps' lines too. A line's directions with their towns when it goes from one to another
+    ("Ayalon Mall, Bnei Brak → Binyanei HaUma, Jerusalem"); a line within one town is named after
+    it. The routes keep their GTFS route_id for the live buses.
+  - **A picked line at any zoom:** the tiles have buses only from zoom 12, so below it the picked
+    bus (or tram) line's ways and stops are GeoJSON (`mr-data-transit-pick`, stats/TransitShape.kt),
+    drawn up to zoom 12 (stops and their names to 14), where the tiles take over. A timetable's
+    line comes from its file (TransitFeed.lineGeoJson, today's routes); a map's line is read from
+    its map over the line's box by the tile service (`/transitline/<map>/<id>/<box>`, the way the
+    line of sight and the road names are, so phones and the web alike): one read at zoom 15 has
+    its ways (zoom 13) and stops (15), both in the maps' 12–21 part. On a PC Haifa–Eilat (1,408
+    ways, 70 stops, 184 KB) reads in 0.28 s, a city line in 0.02 s. A streamed map is read only
+    for a box up to 0.01 square degrees (about 10 × 10 km): every block in the box is downloaded.
+    The card fits the whole line: a small one (8 km) right away, a bigger one once it's drawn
+    (otherwise it stays closer in, where the tiles have it).
   - **The web:** the page reads the file the same way and hands its JSON to the tile worker, as
     it does the elevation files. The browser unpacks it (DecompressionStream).
   - **Credit:** "buses in Israel: Ministry of Transport" in the map's credits line while shown.

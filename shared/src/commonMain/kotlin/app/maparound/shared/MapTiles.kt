@@ -125,6 +125,31 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
     }
 
     /**
+     * Map [map]'s line [id] in [box] (south, west, north, east) as GeoJSON, read from the map
+     * further out than its tiles have it ([app.maparound.stats.TransitShape.read]); null when it
+     * has none there or the map isn't here. A streamed map's only in a small box
+     * ([app.maparound.stats.TransitShape.STREAMED_MAX_AREA]); [complete] tells whether it could be
+     * read now.
+     */
+    fun transitLine(map: String, id: String, box: DoubleArray): String? {
+        complete = true
+        val i = detailedNames.indexOf(map)
+        val file = if (i >= 0) {
+            detailed[i]
+        } else {
+            if (app.maparound.stats.TransitShape.area(box.toList()) > app.maparound.stats.TransitShape.STREAMED_MAX_AREA) return null
+            val r = remote.firstOrNull { it.fileName.removeSuffix(".map") == map } ?: return null
+            opened(listOf(r)).firstOrNull()?.second ?: return null
+        }
+        return try {
+            app.maparound.stats.TransitShape.read(file, id, box)
+        } catch (e: StreamUnavailable) {
+            complete = false
+            null
+        }
+    }
+
+    /**
      * What stands along the line A–B in the maps (buildings, woods, trees: see
      * [app.maparound.tools.SurfaceAlong]), the streamed ones too where they reach it. Not from a
      * world overview map, which has none. [complete] tells whether a streamed map was left out.

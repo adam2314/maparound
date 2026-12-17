@@ -249,6 +249,26 @@ class TransitFeed private constructor(
     @kotlin.concurrent.Volatile
     private var setsOfLine: Triple<String, Int?, List<Int>>? = null
 
+    /**
+     * Line [id]'s ways and stops on [day] (null: all its routes; also when none runs that day) as
+     * GeoJSON ([TransitShape.geoJson]): the picked line, drawn further out than its tiles have
+     * buses. Null for a line it hasn't.
+     */
+    fun lineGeoJson(id: String, day: Int?): String? {
+        val its = setsOf(id, day).ifEmpty { if (day != null) setsOf(id, null) else emptyList() }
+        if (its.isEmpty()) return null
+        val on = BooleanArray(sets.size)
+        for (s in its) on[s] = true
+        val ways = ArrayList<DoubleArray>()
+        for (w in waySet.indices) {
+            if (waySet[w] !in on.indices || !on[waySet[w]]) continue
+            ways += DoubleArray(2 * (wayStart[w + 1] - wayStart[w])) { wayPoints[2 * wayStart[w] + it] * 1e-5 }
+        }
+        val stops = stopSet.indices.filter { stopSet[it] in on.indices && on[stopSet[it]] }
+            .map { TransitShape.Stop(stopLat[it], stopLon[it], stopName[it]) }
+        return TransitShape.geoJson(ways, stops)
+    }
+
     /** What's worked out for one day, a set at a time as the tiles need them: [SetLines], or [NONE] for none running. */
     private class Today(val day: Int?, sets: Int) {
         val lines = arrayOfNulls<Any>(sets)

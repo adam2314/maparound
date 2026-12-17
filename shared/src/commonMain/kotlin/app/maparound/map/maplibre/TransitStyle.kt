@@ -65,6 +65,7 @@ object TransitStyle {
     fun lines(shown: TransitShown): List<JsonObject> {
         val hidden = shown.hidden
         val on = shown.line?.let(::picked)
+        val far = farPick(shown)
         return listOfNotNull(
             layer("${MapStyle.TAP_PREFIX}data-transit-bus", "line", MapsforgeToMvt.TRANSIT_LINES) {
                 put("minzoom", BUSES_ZOOM)
@@ -116,13 +117,35 @@ object TransitStyle {
                     put("paint", obj("line-color" to (shown.colour?.let(::JsonPrimitive) ?: colour("pt")), "line-width" to zoomed(PICKED), "line-offset" to offset()))
                 }
             },
+            // The picked line further out, where its tiles have no buses: from its file or its map.
+            far?.let {
+                layer("data-transit-picked-far-casing", "line", null) {
+                    put("maxzoom", BUSES_ZOOM)
+                    put("layout", ROUND)
+                    put("paint", obj("line-color" to "#FFFFFF", "line-width" to zoomed(PICKED.map { (z, w) -> z to w + 3.0 })))
+                }
+            },
+            far?.let {
+                layer("data-transit-picked-far", "line", null) {
+                    put("maxzoom", BUSES_ZOOM)
+                    put("layout", ROUND)
+                    put("paint", obj("line-color" to (shown.colour ?: colourOf("bus")), "line-width" to zoomed(PICKED)))
+                }
+            },
         )
     }
+
+    /**
+     * The picked line, drawn further out than the tiles have it from [MapStyle.DATA_TRANSIT_PICK]
+     * (app.maparound.stats.TransitShape: a bus or tram line's; empty for the others).
+     */
+    private fun farPick(shown: TransitShown): TransitPick? = shown.line
 
     /** The line numbers along them, the stops and their names, over the other layers. */
     fun points(shown: TransitShown): List<JsonObject> {
         val hidden = shown.hidden
         val on = shown.line?.let(::picked)
+        val far = farPick(shown)
         return listOfNotNull(
             layer("data-transit-rail-label", "symbol", MapsforgeToMvt.TRANSIT_LINES) {
                 put("minzoom", 9)
@@ -190,8 +213,25 @@ object TransitStyle {
                 }
             },
             on?.let { stopNames("data-transit-picked-names", 11, on, null, bold = true) },
+            // The picked line's stops further out than its tiles have them: from its file or its map.
+            far?.let {
+                layer("data-transit-picked-far-stops", "circle", null) {
+                    put("maxzoom", BUS_STOPS_ZOOM)
+                    put("filter", POINTS)
+                    put("paint", obj(
+                        "circle-color" to "#FFFFFF",
+                        "circle-radius" to arr("interpolate", arr("linear"), arr("zoom"), 9, 2.5, 13, 4.5, 17, 7.0),
+                        "circle-stroke-color" to (shown.colour ?: colourOf("bus")),
+                        "circle-stroke-width" to arr("interpolate", arr("linear"), arr("zoom"), 9, 1.5, 14, 3.0),
+                    ))
+                }
+            },
+            far?.let { stopNames("data-transit-picked-far-names", 11, POINTS, null, bold = true, sourceLayer = null, maxZoom = BUS_STOPS_ZOOM) },
         )
     }
+
+    /** The picked line's file's stops (its ways are lines). */
+    private val POINTS = arr("==", arr("geometry-type"), "Point")
 
     private val RAIL = listOf("train", "subway", "light_rail", "tram")
 
@@ -250,9 +290,13 @@ object TransitStyle {
     private fun fade(on: JsonArray?, full: Double): JsonElement =
         if (on == null) JsonPrimitive(full) else arr("case", on, full, full * 0.25)
 
-    private fun stopNames(id: String, minZoom: Int, filter: JsonArray, on: JsonArray?, bold: Boolean = false) =
-        layer(id, "symbol", MapsforgeToMvt.TRANSIT_STOPS) {
+    private fun stopNames(
+        id: String, minZoom: Int, filter: JsonArray, on: JsonArray?, bold: Boolean = false,
+        sourceLayer: String? = MapsforgeToMvt.TRANSIT_STOPS, maxZoom: Int? = null,
+    ) =
+        layer(id, "symbol", sourceLayer) {
             put("minzoom", minZoom)
+            if (maxZoom != null) put("maxzoom", maxZoom)
             put("filter", arr("all", filter, arr("has", "pt_name"), arr("!", arr("has", MapsforgeToMvt.TRANSIT_REPEAT))))
             put("layout", obj(
                 "text-field" to arr("get", "pt_name"),
@@ -267,11 +311,16 @@ object TransitStyle {
             put("paint", obj("text-color" to "#263238", "text-halo-color" to "#FFFFFF", "text-halo-width" to 1.4, "text-opacity" to fade(on, 1.0)))
         }
 
-    private fun layer(id: String, type: String, sourceLayer: String, body: JsonObjectBuilder.() -> Unit) = buildJsonObject {
+    /** A layer of the transit tiles' [sourceLayer]; null: of the picked line's file ([MapStyle.DATA_TRANSIT_PICK]). */
+    private fun layer(id: String, type: String, sourceLayer: String?, body: JsonObjectBuilder.() -> Unit) = buildJsonObject {
         put("id", id)
         put("type", type)
-        put("source", MapStyle.DATA_TRANSIT)
-        put("source-layer", sourceLayer)
+        if (sourceLayer != null) {
+            put("source", MapStyle.DATA_TRANSIT)
+            put("source-layer", sourceLayer)
+        } else {
+            put("source", MapStyle.DATA_TRANSIT_PICK)
+        }
         body()
     }
 }

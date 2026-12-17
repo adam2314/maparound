@@ -71,6 +71,10 @@ object GlTiles {
         app.maparound.routing.NavigationSession.roadSource = { path ->
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { onWorker(path)?.bytes }
         }
+        // A picked bus line further out than its tiles have it, read from its map the same way.
+        app.maparound.stats.TransitShape.source = { path ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { onWorker(path)?.bytes }
+        }
         MapLibre.getInstance(context.applicationContext)
         // 20 requests at a time to a server, as MapLibre's own client has (OkHttp's default is 5):
         // online maps load as fast as without the app's client.

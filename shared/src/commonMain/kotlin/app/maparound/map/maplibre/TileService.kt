@@ -15,7 +15,8 @@ import kotlin.concurrent.Volatile
  * (Terrarium) for hill shading; label fonts from [fontsDir] as `/fonts/<font>/<range>.pbf`; and
  * for the line of sight, what stands along a line, `/surface/<lat>,<lon>/<lat>,<lon>`
  * ([app.maparound.tools.SurfaceAlong]); public transport's lines and stops in MapAround's maps,
- * `/transit/<version>/<z>/<x>/<y>.pbf` (the `/osm/` tiles leave them out); for navigation, the roads a route turns onto,
+ * `/transit/<version>/<z>/<x>/<y>.pbf` (the `/osm/` tiles leave them out), and a picked line further
+ * out, `/transitline/<map>/<id>/<box>` (GeoJSON, [app.maparound.stats.TransitShape]); for navigation, the roads a route turns onto,
  * `/roads/<probe>;<probe>…` ([app.maparound.routing.RoadNames]); the phones' weather map, `/weather/<key>/<z>/<x>/<y>.png`
  * ([weather]).
  *
@@ -154,6 +155,13 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
             val (a, b) = app.maparound.tools.SurfaceAlong.parse(parts[1], parts[2]) ?: return null
             val m = tiles
             return Response(m.surface(a, b).encode(), "application/octet-stream", temporary = !m.complete)
+        }
+        if (parts.size == 4 && parts[0] == "transitline") {
+            // A picked line further out than the transit tiles have it (TransitShape.path).
+            val (map, id, box) = app.maparound.stats.TransitShape.parse(parts[1], parts[2], parts[3]) ?: return null
+            val m = tiles
+            val json = m.transitLine(map, id, box) ?: return null
+            return Response(json.encodeToByteArray(), "application/json", temporary = !m.complete)
         }
         if (parts.size == 2 && parts[0] == "roads") {
             val probes = app.maparound.routing.RoadNames.parse(parts[1]) ?: return null

@@ -153,6 +153,8 @@ object IosApp {
                 }
             }
         }
+        // A picked bus line further out than its tiles have it: read from its map there too.
+        app.maparound.stats.TransitShape.source = app.maparound.routing.NavigationSession.roadSource
         PlannerSession.library = tracks
         if (demo) {
             prefs.saveLastPosition(MapPos(47.141, 9.521, 14))

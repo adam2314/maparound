@@ -851,12 +851,18 @@ class MapStyle(
         /** Public transport's lines and stops ([TransitStyle]), from the tile service's `/transit/` tiles. */
         const val DATA_TRANSIT = "mr-data-transit"
 
+        /**
+         * The picked line further out than its tiles have buses: its ways and stops from its
+         * timetable's file or its map ([app.maparound.stats.TransitShape]).
+         */
+        const val DATA_TRANSIT_PICK = "mr-data-transit-pick"
+
         /** The data view's tapped country, drawn over the others ([app.maparound.stats.StatsLayers.selection]). */
         const val DATA_SELECTED = "mr-data-selected"
 
         /** A data view raster's source and layer. */
         fun dataRasterId(src: OnlineSource) = "mr-data-raster-${src.id}"
-        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, GRID, TRACKS, RECORDING, RECORDING_TAIL, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
+        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, DATA_TRANSIT_PICK, GRID, TRACKS, RECORDING, RECORDING_TAIL, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
 
         /** Colour around the maps (no data). */
         const val OUTSIDE = "#EDEADA"

@@ -9,6 +9,11 @@ import app.maparound.shared.mapsforge.MfWay
 import app.maparound.shared.mvt.MapsforgeToMvt
 import app.maparound.shared.mvt.MvtTile
 import kotlin.math.roundToInt
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okio.Path.Companion.toPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -110,6 +115,30 @@ class TransitFeedTest {
     }
 
     @Test
+    fun aPickedLineAtAnyZoom() {
+        fun parts(id: String, day: Int?): Pair<List<List<List<Double>>>, List<String?>> {
+            val all = kotlinx.serialization.json.Json.parseToJsonElement(assertNotNull(feed.lineGeoJson(id, day)))
+                .jsonObject.getValue("features").jsonArray.map { it.jsonObject }
+            val ways = all.first().getValue("geometry").jsonObject.getValue("coordinates").jsonArray
+                .map { w -> w.jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double } } }
+            val stops = all.drop(1).map {
+                assertEquals("Point", it.getValue("geometry").jsonObject.getValue("type").jsonPrimitive.content)
+                it.getValue("properties").jsonObject["pt_name"]?.jsonPrimitive?.content
+            }
+            return ways to stops
+        }
+        // Line 5 on day 1 (A → B): ways 0 and 1, longitude first; the two stops of set 0.
+        val (five, fiveStops) = parts("0", 1)
+        assertEquals(listOf(listOf(listOf(34.77, 32.07), listOf(34.772, 32.072)), listOf(listOf(34.772, 32.072), listOf(34.774, 32.074))), five)
+        assertEquals(listOf("כיכר רבין", "כיכר רבין"), fiveStops)
+        // Line 18 doesn't run on day 0: all its routes all the same.
+        val (eighteen, eighteenStops) = parts("1", 0)
+        assertEquals(2, eighteen.size)
+        assertEquals(listOf("כיכר רבין", "כיכר רבין", "Far"), eighteenStops)
+        assertNull(feed.lineGeoJson("nope", null))
+    }
+
+    @Test
     fun noNumbersBelowWhereTheyreShown() {
         val zoom = 13
         val tx = MapsforgeFile.lonToTileX(34.772, zoom)
@@ -197,6 +226,19 @@ class TransitFeedTest {
             // Line 5 picked: its ways and stops by their sets.
             val style = app.maparound.map.maplibre.TransitStyle.lines(TransitShown(line = TransitPick(TransitFeeds.ISRAEL, "0"))).toString()
             assertTrue("\"match\",[\"get\",\"pt_set\"],[\"0\",\"1\"]" in style, style)
+            // And further out from its file, up to where the tiles have its ways and stops.
+            val shown = TransitShown(line = TransitPick(TransitFeeds.ISRAEL, "0"))
+            val far = (app.maparound.map.maplibre.TransitStyle.lines(shown) + app.maparound.map.maplibre.TransitStyle.points(shown))
+                .filter { it["source"]?.jsonPrimitive?.content == app.maparound.map.maplibre.MapStyle.DATA_TRANSIT_PICK }
+            assertEquals(
+                listOf("data-transit-picked-far-casing" to 12, "data-transit-picked-far" to 12, "data-transit-picked-far-stops" to 14, "data-transit-picked-far-names" to 14),
+                far.map { it["id"]!!.jsonPrimitive.content to it["maxzoom"]!!.jsonPrimitive.int },
+            )
+            assertTrue(far.none { "source-layer" in it })
+            // A map's line too (read from its map, TransitShape); with none picked, none.
+            val mapsLine = TransitShown(line = TransitPick("israel.map", "123"))
+            assertEquals(4, (app.maparound.map.maplibre.TransitStyle.lines(mapsLine) + app.maparound.map.maplibre.TransitStyle.points(mapsLine)).count { "-far" in it.toString() })
+            assertTrue((app.maparound.map.maplibre.TransitStyle.lines(TransitShown()) + app.maparound.map.maplibre.TransitStyle.points(TransitShown())).none { "-far" in it.toString() })
         } finally {
             TransitFeeds.forget()
         }

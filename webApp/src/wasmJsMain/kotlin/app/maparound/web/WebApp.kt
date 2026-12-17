@@ -158,6 +158,8 @@ class WebApp(
         app.maparound.routing.NavigationSession.roadSource = { path ->
             if (!maps.available) null else suspendCoroutine { c -> tilesAsk(path) { c.resume(it?.toByteArray()) } }
         }
+        // A picked bus line further out than its tiles have it: read from its map by the worker too.
+        app.maparound.stats.TransitShape.source = app.maparound.routing.NavigationSession.roadSource
         PlannerSession.library = tracks
         PlannerSession.router = { points, profile -> route(points, profile) }
     }

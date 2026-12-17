@@ -37,7 +37,6 @@ open class LiveTexts {
     open val transitNoDetails = "Its lines' details come with MapAround's map of the area: they're fetched when there's a signal."
     open val transitNoDetailsWeb = "Line details are in the app (not yet in the web app)."
     open val transitLine = "Line"
-    open fun transitOperator(op: String) = "Operator: $op"
     /** Israel's buses from the Ministry of Transport's timetable (TransitFeeds). */
     open fun transitFeedGetting(sizeBytes: Long?) = "Getting Israel's bus lines" + sizeOf(sizeBytes) + "…"
     open val transitFeedNote = "Israel's buses: the lines running today, from the Ministry of Transport's timetable."
@@ -224,7 +223,6 @@ object LiveTextsHe : LiveTexts() {
     override val transitNoDetails = "פרטי הקווים מגיעים עם המפה של MapAround לאזור: הם מורדים כשיש קליטה."
     override val transitNoDetailsWeb = "פרטי הקווים יש באפליקציה (עדיין לא באתר)."
     override val transitLine = "קו"
-    override fun transitOperator(op: String) = "מפעיל: $op"
     override fun transitFeedGetting(sizeBytes: Long?) = "מוריד את קווי האוטובוס בישראל" + sizeOf(sizeBytes) + "…"
     override val transitFeedNote = "אוטובוסים בישראל: הקווים שפועלים היום, לפי לוח הזמנים של משרד התחבורה."
     override val transitFeedFailed = "לא ניתן להוריד את קווי האוטובוס בישראל: מוצגים הקווים שבמפה. יש חיבור?"

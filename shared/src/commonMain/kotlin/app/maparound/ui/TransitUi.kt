@@ -37,10 +37,14 @@ import app.maparound.map.maplibre.TransitStyle
 import app.maparound.routing.GeoPoint
 import app.maparound.stats.Transit
 import app.maparound.stats.TransitFiles
+import app.maparound.stats.TransitFeeds
 import app.maparound.stats.TransitLine
 import app.maparound.stats.TransitPick
 import app.maparound.stats.TransitPlace
+import app.maparound.stats.TransitShape
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 // What's tapped on the public transport layer: a stop (its lines), a street (the lines along it) or
 // a line (its directions, operator and network; picked out on the map with its stops). The lines'
@@ -76,7 +80,7 @@ internal fun transitSummary(key: String): Pair<String, String?> {
     val l = T.live
     Transit.lineOf(key)?.let { pick ->
         val line = shownLine?.takeIf { it.first == pick }?.second ?: return l.transitLine to null
-        return listOfNotNull(modeName(line.mode), line.ref?.let(::ltr)).joinToString(" ").ifEmpty { l.transitLine } to line.name
+        return lineTitle(line) to line.name
     }
     val stop = lastPlace?.takeIf { it.first == key }?.second?.stop ?: return l.transit to null
     return (stop.name ?: l.transitStop) to modeName(stop.mode)
@@ -159,16 +163,31 @@ private fun LineCard(pick: TransitPick, map: MapSurface, onClose: () -> Unit) {
             }
         }
     }
-    // The whole line in view, where its map draws it there (a bus line only closer in). On a phone
-    // the card covers the map's bottom half: the area fitted reaches as far again south.
+    // The whole line in view, where it's drawn there. A bus line further out than its tiles have
+    // buses (zoom 12; its stops 14) is drawn from its timetable's file, or read from its map by the
+    // tile service (a streamed map's only when it's small): the map moves out to it once it is. On
+    // a phone the card covers the map's bottom half: the area fitted reaches as far again south.
     val big = LocalBigScreen.current
     LaunchedEffect(pick, line != null) {
-        val b = line?.bbox ?: return@LaunchedEffect
-        if (line.mode != "bus" || (b[2] - b[0] < BUS_FIT_DEG && (b[3] - b[1]) * kotlin.math.cos(b[0] * kotlin.math.PI / 180) < BUS_FIT_DEG)) {
+        val b = line?.bbox
+        fun fit() {
+            if (b == null) return
             val below = if (big) emptyList() else listOf(GeoPoint(b[0] - (b[2] - b[0]), (b[1] + b[3]) / 2))
             map.showPoints(listOf(GeoPoint(b[0], b[1]), GeoPoint(b[2], b[3])) + below)
         }
+        val feed = TransitFeeds.current?.takeIf { it.map == pick.map }
+        val far = line != null && line.mode in TransitShape.FAR_MODES
+        val near = b != null && b[2] - b[0] < BUS_FIT_DEG && (b[3] - b[1]) * kotlin.math.cos(b[0] * kotlin.math.PI / 180) < BUS_FIT_DEG
+        if (!far || near) fit()
+        val json = when {
+            feed != null -> withContext(Dispatchers.Default) { feed.lineGeoJson(pick.id, TransitFeeds.today()) }
+            far && b != null -> TransitShape.source?.invoke(TransitShape.path(pick.map, pick.id, b))?.decodeToString()
+            else -> null
+        }
+        map.setDataPoints(MapStyle.DATA_TRANSIT_PICK, json)
+        if (far && !near && json != null) fit()
     }
+    DisposableEffect(pick) { onDispose { map.setDataPoints(MapStyle.DATA_TRANSIT_PICK, null) } }
     val platform = LocalPlatform.current
     DataCardFrame {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 8.dp)) {
@@ -180,12 +199,11 @@ private fun LineCard(pick: TransitPick, map: MapSurface, onClose: () -> Unit) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Box(Modifier.padding(top = 8.dp, end = 10.dp)) { Badge(line) }
                 Column(Modifier.weight(1f)) {
-                    CardTitle(listOfNotNull(modeName(line.mode), line.ref?.let(::ltr)).joinToString(" "), line.name, onClose)
+                    CardTitle(lineTitle(line), line.name, onClose)
                 }
             }
             for (d in Transit.directions(line).take(MAX_DIRECTIONS)) Text(d, style = MaterialTheme.typography.bodyMedium)
-            val by = listOfNotNull(line.operator?.let(l::transitOperator), line.network).joinToString(" · ")
-            if (by.isNotEmpty()) Small(by, Modifier.padding(top = 4.dp, end = 12.dp))
+            line.network?.let { Small(it, Modifier.padding(top = 4.dp, end = 12.dp)) }
             Transit.osmUrl(line)?.let { url -> TextButton(onClick = { platform.openUrl(url) }) { Text(l.openInOsm) } }
         }
     }
@@ -218,6 +236,12 @@ private fun rememberTransitLines(maps: Set<String>): Map<String, Map<String, Tra
         value = maps.mapNotNull { m -> TransitFiles.lines(m, installed, streamed, offline.catalog, offline.sideFiles)?.let { m to it } }.toMap()
     }
     return got
+}
+
+/** A line's card's title: its mode, number and operator ("Bus 149 · Metropoline"). */
+private fun lineTitle(line: TransitLine): String {
+    val head = listOfNotNull(modeName(line.mode), line.ref?.let(::ltr)).joinToString(" ").ifEmpty { T.live.transitLine }
+    return line.operator?.let { "$head · $it" } ?: head
 }
 
 private fun modeName(mode: String): String? =
@@ -253,7 +277,10 @@ private val NAMED = mapOf(
     "navy" to 0x000080L, "maroon" to 0x800000L, "olive" to 0x808000L, "teal" to 0x008080L, "silver" to 0xC0C0C0L,
 )
 
-/** A bus line's extent the map moves to show (degrees, about 8 km): further out its map has no buses. */
+/**
+ * A bus line's extent (degrees, about 8 km) the map moves to show right away: the tiles have buses
+ * from zoom 12. A bigger one once it's drawn further out (TransitShape).
+ */
 private const val BUS_FIT_DEG = 0.075
 
 /** Directions shown on a line's card (a line can have a dozen variants). */
