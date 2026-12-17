@@ -77,16 +77,16 @@ fun shownPosition(m: Member, hidden: Set<String>): TimedPosition? {
 /**
  * The trails layer: each member's way over the last half hour ([PartyState.recentWays]) in their
  * colour, up to where their marker is (one held back by a hidden connection holds its trail back
- * too); for members shown, and anyone in an SOS. Not a [replay]ed member's: the replay draws theirs.
+ * too); for members shown, and anyone in an SOS. Not the member [replayed]: the replay draws theirs.
  */
-fun partyTrails(parties: List<PartyState>, now: Long, replay: PartyReplay.State? = null, shown: Boolean = true): List<PartyTrail> = buildList {
+fun partyTrails(parties: List<PartyState>, now: Long, replayed: Int? = null, shown: Boolean = true): List<PartyTrail> = buildList {
     val inParties = parties.filter { it.party != null }
     val hidden = inParties.firstOrNull()?.hiddenConnections.orEmpty()
     val since = now - PartyState.RECENT_WAY_MS
     for (p in inParties) {
         if (!p.layers.trails) continue
         for (m in p.members) {
-            if (m.id == replay?.memberId) continue
+            if (m.id == replayed) continue
             val until = when {
                 m.sos -> m.positionAt
                 shown && p.layers.members -> shownPosition(m, hidden)?.at

@@ -53,7 +53,11 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
     val mapCount: Int get() = maps.size
 
     /** Where the installed maps have sea, for the contours and hill shading to stop at the coast. */
-    val sea: app.maparound.terrain.SeaCells by lazy { app.maparound.terrain.SeaCells(maps) }
+    val sea: app.maparound.terrain.SeaCells by lazy {
+        // The same maps in each tile worker: their cells made once (keyed by the maps' paths and
+        // build dates: a map updated in place is another).
+        app.maparound.terrain.SeaCells(maps, opened.joinToString("\n") { (path, map) -> "$path@${map.header.date}" })
+    }
 
     /** The remote maps opened (their headers read), by address; and those that aren't maps. */
     private val streamed = HashMap<String, MapsforgeFile>()

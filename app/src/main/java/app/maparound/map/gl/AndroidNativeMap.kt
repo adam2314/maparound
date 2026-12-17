@@ -64,8 +64,19 @@ class AndroidNativeMap(
             .localIdeographFontFamily("sans-serif"),
     )
 
-    /** Opens a symbol of the current map style ("symbols/peak.svg"). */
+    /** Opens a symbol of the current map style ("symbols/peak.svg"), [symbolsOf]'s. */
     var symbols: (String) -> InputStream? = { null }
+
+    /** Whose symbols [symbols] opens (a map theme's id): their images are kept for each theme. */
+    var symbolsOf: String? = null
+
+    // The images drawn for the style, kept by name (a symbol's with its theme): a style loaded
+    // again (a layer, the language or a theme's option changed) asks for every one of them again,
+    // and each was an SVG read and drawn on the main thread (docs/PERFORMANCE_PLAN.md, 5). A name
+    // says all an image shows (a party marker's: its colour, label, icon and fading).
+    private val drawn = object : android.util.LruCache<String, android.graphics.Bitmap>(IMAGES_KEPT_BYTES) {
+        override fun sizeOf(key: String, value: android.graphics.Bitmap) = value.byteCount
+    }
 
     private var map: MapLibreMap? = null
     private var callbacks: NativeMapCallbacks? = null
@@ -91,7 +102,9 @@ class AndroidNativeMap(
         // Marker and symbol images are drawn from their names when the map first needs them.
         view.addOnStyleImageMissingListener { id ->
             val style = map?.style ?: return@addOnStyleImageMissingListener
-            markers.image(id) { path -> symbols(path) }?.let { style.addImage(id, it, false) }
+            val key = if (id.startsWith(MarkerBitmaps.SYMBOL)) "$symbolsOf\u0000$id" else id
+            val image = drawn.get(key) ?: markers.image(id) { path -> symbols(path) }?.also { drawn.put(key, it) }
+            image?.let { style.addImage(id, it, false) }
         }
         view.getMapAsync { m ->
             map = m
@@ -383,6 +396,9 @@ class AndroidNativeMap(
     }
 
     private companion object {
+        /** The images kept ([drawn]): a few hundred symbols and markers. */
+        private const val IMAGES_KEPT_BYTES = 8 * 1024 * 1024
+
         /** The offline maps' points of interest in the vector tiles (MapsforgeToMvt). */
         private const val POI_LAYER = "poi"
 

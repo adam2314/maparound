@@ -8,6 +8,7 @@ import app.maparound.tracks.Recorder
 import app.maparound.tracks.TrackRecorder
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -18,7 +19,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -28,8 +33,11 @@ import kotlinx.coroutines.tasks.await
 /**
  * Keeps a paired Wear OS watch up to date: navigation and recording, as the watch shows them
  * ([WatchProtocol.stateOf]), in a data item Google's watch link keeps in sync. Sent when what the
- * watch shows changes, at most once a second (urgently while navigating: turns can't wait). Nothing
- * at all without Google Play services; with no watch paired, the item just waits for one.
+ * watch shows changes, at most once a second (urgently while navigating: turns can't wait), and
+ * only while a watch with MapAround is in reach ([WatchProtocol.WATCH_CAPABILITY]): one that comes
+ * gets the latest at once. Nothing at all without Google Play services or with no watch: the state
+ * changes every second on the move, and each change was a data item written for no one
+ * (docs/PERFORMANCE_PLAN.md, 3).
  */
 object PhoneWatchLink {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -41,9 +49,25 @@ object PhoneWatchLink {
         val available = runCatching { GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(app) }.getOrNull()
         if (available != ConnectionResult.SUCCESS) return
         val data = Wearable.getDataClient(app)
+        // A watch with MapAround in reach, now: asked once, then told of each change.
+        val watches = MutableStateFlow(false)
+        val capabilities = Wearable.getCapabilityClient(app)
+        runCatching {
+            capabilities.addListener({ info -> watches.value = info.nodes.isNotEmpty() }, WatchProtocol.WATCH_CAPABILITY)
+        }
+        scope.launch {
+            watches.value = try {
+                capabilities.getCapability(WatchProtocol.WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await().nodes.isNotEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false // no watch link on this phone
+            }
+        }
         scope.launch {
             combine(NavigationSession.state, TrackRecorder.state) { nav, rec -> WatchProtocol.stateOf(nav, rec, System.currentTimeMillis()) }
                 .distinctUntilChanged()
+                .whileWatched(watches)
                 .conflate()
                 .collect { s ->
                     publish(data, s)
@@ -57,9 +81,16 @@ object PhoneWatchLink {
                 .distinctUntilChanged { a, b -> a.active == b.active && a.route === b.route && a.maneuvers === b.maneuvers }
                 .map { WatchProtocol.routeOf(it) }
                 .distinctUntilChanged()
+                .whileWatched(watches)
                 .collect { r -> put(data, WatchProtocol.ROUTE_PATH, WatchProtocol.encodeRoute(r), urgent = r != null) }
         }
     }
+
+    /** This flow's values while [watches] says a watch is in reach; when one comes, the latest. */
+    private fun <T> Flow<T>.whileWatched(watches: StateFlow<Boolean>): Flow<T> =
+        combine(watches) { value, watched -> watched to value }
+            .filter { it.first }
+            .map { it.second }
 
     private suspend fun publish(data: DataClient, s: WatchState) =
         put(data, WatchProtocol.STATE_PATH, WatchProtocol.encode(s), urgent = s.nav != null)

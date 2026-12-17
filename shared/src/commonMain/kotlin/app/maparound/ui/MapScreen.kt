@@ -114,7 +114,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -196,6 +199,10 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -432,16 +439,27 @@ fun MapScreen(
 
     // ---- routes & tracks ------------------------------------------------------------------------
     val planner by PlannerSession.state.collectAsState()
-    val nav by NavigationSession.state.collectAsState()
+    // Navigation, the recording, the location, the parties and a replay change every second (a
+    // replay 25 times a second). A read of them in composition here, or in one of MapScreen's
+    // local functions (they have no recomposition scope of their own), redraws the whole screen:
+    // the screen reads only what changes seldom (navigating or not, recording or not: derived
+    // states), effects collect them outside composition, and what shows them reads them in its
+    // own scope (OwnScope). docs/PERFORMANCE_PLAN.md, 1 and 2.
+    val navState = NavigationSession.state.collectAsState()
+    val nav by navState
+    val navActive by remember { derivedStateOf { navState.value.active } }
+    val navRoute by remember { derivedStateOf { navState.value.route } }
     val speedUnit by prefs.speedUnit.collectAsState()
     val elevationSourceNow by prefs.elevationSource.collectAsState()
     val navVoice by prefs.navVoice.collectAsState()
-    val recorder by TrackRecorder.state.collectAsState()
+    val recorderState = TrackRecorder.state.collectAsState()
+    val recorder by recorderState
+    val isRecording by remember { derivedStateOf { recorderState.value.recording } }
     val savedTracks by tracksRepo.tracks.collectAsState()
     val visibleTracks by tracksRepo.visible.collectAsState()
-    LaunchedEffect(planner.active, planner.route, planner.waypoints, planner.preview, nav.route) {
+    LaunchedEffect(planner.active, planner.route, planner.waypoints, planner.preview, navRoute) {
         val line = when {
-            nav.route != null -> nav.route!!.points
+            navRoute != null -> navRoute!!.points
             !planner.active -> emptyList()
             planner.preview != null -> planner.preview!!
             planner.route != null -> planner.route!!.points
@@ -455,7 +473,7 @@ fun MapScreen(
     LaunchedEffect(savedTracks, visibleTracks, editingId) {
         controller.setShownTracks(savedTracks.filter { it.id in visibleTracks && it.id != editingId }.associate { it.id to it.track.points })
     }
-    LaunchedEffect(recorder.points) { controller.setRecording(recorder.points) }
+    LaunchedEffect(Unit) { snapshotFlow { recorderState.value.points }.collect { controller.setRecording(it) } }
     val focus by MapFocus.request.collectAsState()
     LaunchedEffect(focus) {
         focus?.let {
@@ -505,60 +523,18 @@ fun MapScreen(
     }
 
     // ---- party ------------------------------------------------------------------------------------
-    val party by partyControl.state.collectAsState()
+    val partyState = partyControl.state.collectAsState()
+    val party by partyState
+    val inParty by remember { derivedStateOf { partyState.value.party != null } }
     // Every party I'm in, on the map (a controller with one: that one).
     val parties by partyControl.parties.collectAsState()
-    val partyClock by produceState(nowMillis()) {
-        while (true) {
-            delay(30_000)
-            value = nowMillis()
-        }
-    }
     var selectedParty by remember { mutableStateOf<String?>(null) }
     // A member's history replayed: their marker goes along their way, drawn in their colour.
-    val replay by PartyReplay.state.collectAsState()
-    val partyOn by prefs.partyOnMap.collectAsState()
-    LaunchedEffect(parties, party, partyClock, replay, partyOn) {
-        val all = parties.ifEmpty { listOf(party) }
-        controller.setPartyMarkers(partyMapMarkers(all, partyClock, replay, shown = partyOn))
-        controller.setPartyTrails(partyTrails(all, partyClock, replay, shown = partyOn))
-        controller.setPartyMarks(partyMarks(all, shown = partyOn))
-    }
-    LaunchedEffect(replay?.playing) {
-        var last = nowMillis()
-        while (PartyReplay.state.value?.playing == true) {
-            delay(REPLAY_FRAME_MS)
-            val now = nowMillis()
-            PartyReplay.advance(now - last)
-            last = now
-        }
-    }
-    val replayPoints = replay?.points
-    LaunchedEffect(replay?.memberId, replayPoints) {
-        if (replayPoints == null) {
-            controller.setPartyTrail(emptyList(), emptyList(), 0)
-            return@LaunchedEffect
-        }
-        // The whole way in view, the planner and tools out of the way.
-        PlannerSession.close()
-        ToolsSession.close()
-        selectedParty = null
-        // Above the replay's panel (about the bottom third): the area fitted reaches further south.
-        val way = replayPoints.map { GeoPoint(it.position.lat, it.position.lon) }
-        val south = way.minOf { it.lat }
-        val below = GeoPoint(south - (way.maxOf { it.lat } - south) * 0.6, way.first().lon)
-        controller.showPoints(if (way.size > 1) way + below else way)
-    }
-    // What's been gone: redrawn when the moment passes a position, in steps on long histories
-    // (each time the whole line goes to the map).
-    val replayStep = replay?.let { r -> maxOf(1, r.points.size / REPLAY_TRAIL_UPDATES) } ?: 1
-    val replayDone = replay?.let { r -> if (r.t >= r.end) r.points.size else r.index / replayStep * replayStep + 1 }
-    LaunchedEffect(replayPoints, replayDone) {
-        val r = PartyReplay.state.value ?: return@LaunchedEffect
-        val full = r.points.map { GeoPoint(it.position.lat, it.position.lon) }
-        controller.setPartyTrail(full, full.take(replayDone ?: 0), r.color)
-    }
-    DisposableEffect(Unit) { onDispose { PartyReplay.close() } }
+    val replayState = PartyReplay.state.collectAsState()
+    val replayOn by remember { derivedStateOf { replayState.value != null } }
+    val replayMember by remember { derivedStateOf { replayState.value?.memberId } }
+    LaunchedEffect(Unit) { partiesOnMap(controller, partyControl, prefs) }
+    ReplayOnMap(replayState, controller) { selectedParty = null }
 
     // ---- saved places --------------------------------------------------------------------------------
     val places by placesRepo.places.collectAsState()
@@ -596,16 +572,18 @@ fun MapScreen(
     // one when it was allowed before.)
     val openedAt = remember { nowMillis() }
     var firstPlace by rememberSaveable { mutableStateOf(prefs.lastPosition() == null) }
-    LaunchedEffect(location, firstPlace) {
+    LaunchedEffect(firstPlace) {
         if (!firstPlace) return@LaunchedEffect
-        val fix = location ?: return@LaunchedEffect
-        val now = controller.position()
-        val stillTheWorld = now.zoom <= WORLD_START.zoom && abs(now.lat - WORLD_START.lat) < 1 && abs(now.lon - WORLD_START.lon) < 1
-        if (!stillTheWorld || nowMillis() - openedAt > FIRST_FIX_WAIT_MS) {
-            firstPlace = false
-        } else if ((fix.accuracyM ?: 0f) <= 1000f) {
-            firstPlace = false
-            controller.moveTo(MapPos(fix.lat, fix.lon, FIRST_FIX_ZOOM))
+        snapshotFlow { location }.collect { fix ->
+            if (fix == null) return@collect
+            val now = controller.position()
+            val stillTheWorld = now.zoom <= WORLD_START.zoom && abs(now.lat - WORLD_START.lat) < 1 && abs(now.lon - WORLD_START.lon) < 1
+            if (!stillTheWorld || nowMillis() - openedAt > FIRST_FIX_WAIT_MS) {
+                firstPlace = false
+            } else if ((fix.accuracyM ?: 0f) <= 1000f) {
+                firstPlace = false
+                controller.moveTo(MapPos(fix.lat, fix.lon, FIRST_FIX_ZOOM))
+            }
         }
     }
     var pin by remember { mutableStateOf<GeoPoint?>(null) }
@@ -771,10 +749,10 @@ fun MapScreen(
     // Back closes what's open over the map, the top one first (search, the 3D view, sheets and
     // dialogs close themselves); with nothing open it leaves the app. Not while navigating.
     val somethingOpen = pin != null || selectedPlace != null || selectedTrack != null || selectedParty != null || showMe ||
-        dataSelected != null || tools.active || (planner.active && !nav.active) || replay != null
+        dataSelected != null || tools.active || (planner.active && !navActive) || replayOn
     PlatformBackHandler(enabled = somethingOpen) {
         when {
-            replay != null -> PartyReplay.close()
+            replayOn -> PartyReplay.close()
             pin != null -> pin = null
             selectedPlace != null -> selectedPlace = null
             selectedTrack != null -> selectedTrack = null
@@ -926,8 +904,7 @@ fun MapScreen(
         LaunchedEffect(navigation3d) {
             if (NavigationSession.state.value.active && follow) location?.let(::showNavigation)
         }
-        LaunchedEffect(location) {
-            val loc = location
+        LaunchedEffect(Unit) { snapshotFlow { location }.collect { loc ->
             val navigating = loc != null && NavigationSession.state.value.active
             // Gliding, the glide draws our marker.
             if (!navigating || !glides) controller.updateLocation(loc)
@@ -940,9 +917,9 @@ fun MapScreen(
             if (follow && loc != null) {
                 if (navigating) showNavigation(loc) else controller.animateTo(loc.lat, loc.lon)
             }
-        }
-        LaunchedEffect(nav.active) {
-            if (nav.active) {
+        } }
+        LaunchedEffect(navActive) {
+            if (navActive) {
                 follow = true
                 pin = null
                 showMe = false
@@ -956,8 +933,8 @@ fun MapScreen(
                 controller.updateLocation(location)
             }
         }
-        if (glides) LaunchedEffect(nav.active) {
-            if (!nav.active) return@LaunchedEffect
+        if (glides) LaunchedEffect(navActive) {
+            if (!navActive) return@LaunchedEffect
             navGlide.reset()
             location?.let { navGlide.onFix(it, sensors.elapsedMs(), NavigationSession.state.value) }
             glideNavigation(
@@ -1060,16 +1037,16 @@ fun MapScreen(
     fun ResetFolds() {
         LaunchedEffect(tools.active) { if (tools.active) toolsFolded = false }
         LaunchedEffect(planner.active) { if (planner.active) plannerFolded = false }
-        LaunchedEffect(replay?.memberId) { if (replay != null) replayFolded = false }
+        LaunchedEffect(replayMember) { if (replayMember != null) replayFolded = false }
         LaunchedEffect(dataView) { if (dataView) dataFolded = false }
         LaunchedEffect(dataSelected) { if (dataSelected != null) dataFolded = false }
     }
     ResetFolds()
     // On a phone the data's legend and cards are in a drawer, as the tools are: one drawer at a time.
     val bigScreen = LocalBigScreen.current
-    val dataDrawer = !bigScreen && dataView && stats != null && pin == null && !nav.active && replay == null && !planner.active && !tools.active
+    val dataDrawer = !bigScreen && dataView && stats != null && pin == null && !navActive && !replayOn && !planner.active && !tools.active
     // A drawer over a phone's map: the zoom, record and 3D buttons give way to it.
-    val drawerUp = !bigScreen && !nav.active && (dataDrawer || tools.active || planner.active || replay != null)
+    val drawerUp = !bigScreen && !navActive && (dataDrawer || tools.active || planner.active || replayOn)
     var scene3d by remember { mutableStateOf<app.maparound.three.Camera3D?>(null) }
     var scene3dControl by remember { mutableStateOf<Scene3DControl?>(null) }
     var searching by remember { mutableStateOf(false) }
@@ -1113,7 +1090,7 @@ fun MapScreen(
             ) {
                 Icon(Icons.Filled.TravelExplore, contentDescription = T.map.query)
             } }
-            if (!nav.active && !embedded) Tip(T.map.planRoute) { SmallFloatingActionButton(
+            if (!navActive && !embedded) Tip(T.map.planRoute) { SmallFloatingActionButton(
                 onClick = {
                     if (in3d) return@SmallFloatingActionButton
                     if (planner.active) {
@@ -1135,7 +1112,7 @@ fun MapScreen(
                 contentColor = if (relief) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Icon(Icons.Filled.Terrain, contentDescription = T.map.view3dSettings)
-            } } else if (!nav.active && !embedded) Tip(T.map.mapToolsButton) { SmallFloatingActionButton(
+            } } else if (!navActive && !embedded) Tip(T.map.mapToolsButton) { SmallFloatingActionButton(
                 onClick = {
                     if (tools.active) {
                         ToolsSession.close()
@@ -1151,7 +1128,7 @@ fun MapScreen(
             } }
             // 2D / 3D: says where it goes. Navigating, it tilts navigation's view (3D) or lays it flat,
             // north up (2D); otherwise it opens the 3D view, whose "2D" brings the flat map back.
-            val navigating = nav.active && !in3d
+            val navigating = navActive && !in3d
             val lit = if (navigating) navigation3d else in3d
             val what = when {
                 navigating -> if (navigation3d) T.map.navFlat else T.map.navTilted
@@ -1314,7 +1291,7 @@ fun MapScreen(
     @Composable
     fun ColumnScope.Cards() {
             // Navigating: how fast we're going.
-            if (nav.active) NavSpeed(location, speedUnit, Modifier.padding(bottom = 4.dp))
+            if (navActive) OwnScope { NavSpeed(location, speedUnit, Modifier.padding(bottom = 4.dp)) }
             queried?.let { (p, found) -> QueryCard(p, found, onClose = { queried = null }) }
             if (showMe) {
                 location?.let { me ->
@@ -1428,7 +1405,7 @@ fun MapScreen(
         // The scale, in the top corner away from the buttons (the compass goes under it).
         if (scene3d == null) ScaleLine(controller, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 12.dp))
 
-        if (onOpenOffline != null && showingOffline && localMaps.isEmpty() && streamed.isEmpty() && !planner.active && !tools.active && !nav.active) {
+        if (onOpenOffline != null && showingOffline && localMaps.isEmpty() && streamed.isEmpty() && !planner.active && !tools.active && !navActive) {
             ElevatedCard(
                 Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH),
             ) {
@@ -1451,7 +1428,7 @@ fun MapScreen(
                     }
                 }
             }
-        } else if (onOpenOffline != null && offer != null && !planner.active && !tools.active && !nav.active) {
+        } else if (onOpenOffline != null && offer != null && !planner.active && !tools.active && !navActive) {
             // Looking where no installed map reaches: the one made for it.
             ElevatedCard(
                 Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH),
@@ -1472,7 +1449,7 @@ fun MapScreen(
                     Tip(T.common.notNow) { IconButton(onClick = { declinedRegions += offer.path }) { Icon(Icons.Filled.Close, contentDescription = T.common.notNow) } }
                 }
             }
-        } else if (trailsUpdate != null && !planner.active && !tools.active && !nav.active) {
+        } else if (trailsUpdate != null && !planner.active && !tools.active && !navActive) {
             TrailsUpdateCard(
                 Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 72.dp).widthIn(max = CARD_MAX_WIDTH), trailsUpdate,
                 onMessage = { m -> scope.launch { snackbar.showSnackbar(m) } },
@@ -1508,22 +1485,24 @@ fun MapScreen(
             }
         }
 
-        if (nav.active) {
+        if (navActive) {
             // Left of the button column on the right.
             Column(
                 Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 8.dp, top = 8.dp, end = 64.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                NavigationBanner(nav, Modifier.fillMaxWidth())
-                if (recorder.recording) RecordingBar(recorder, onStop = { recording.stop() })
+                OwnScope { NavigationBanner(nav, Modifier.fillMaxWidth()) }
+                if (isRecording) OwnScope { RecordingBar(recorder, onStop = { recording.stop() }) }
             }
-        } else if (recorder.recording) {
-            RecordingBar(
-                recorder,
-                onStop = { recording.stop() },
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-            )
+        } else if (isRecording) {
+            OwnScope {
+                RecordingBar(
+                    recorder,
+                    onStop = { recording.stop() },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+                )
+            }
         } else {
             terrain.progress?.takeIf { it.label == AUTO_TERRAIN_LABEL }?.let { p ->
                 // Terrain coming in for the contours and shading.
@@ -1556,7 +1535,8 @@ fun MapScreen(
         Column(
             Modifier.weight(1f).padding(start = 8.dp, bottom = 8.dp).wrapContentWidth(Alignment.Start).widthIn(max = CARD_MAX_WIDTH),
         ) {
-            Cards()
+            // The cards show where I am and where the party is: in a scope of their own.
+            OwnScope { Cards() }
             Spacer(Modifier.padding(top = 6.dp))
             Text(
                 text = listOfNotNull(
@@ -1585,7 +1565,7 @@ fun MapScreen(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (!recorder.recording && !embedded && !drawerUp) {
+            if (!isRecording && !embedded && !drawerUp) {
                 Tip(T.map.recordTrack) { SmallFloatingActionButton(onClick = startRecording) {
                     Icon(Icons.Filled.FiberManualRecord, contentDescription = T.map.recordTrack, tint = Color(0xFFD50000))
                 } }
@@ -1598,7 +1578,7 @@ fun MapScreen(
                         follow = true
                         val loc = location
                         if (loc != null) {
-                            if (nav.active) showNavigation(loc) else controller.animateTo(loc.lat, loc.lon, minZoom = 15)
+                            if (navActive) showNavigation(loc) else controller.animateTo(loc.lat, loc.lon, minZoom = 15)
                         } else {
                             scope.launch { snackbar.showSnackbar(T.map.waitingForFix) }
                         }
@@ -1614,18 +1594,20 @@ fun MapScreen(
             } }
         }
         }
-        if (nav.active) {
-            NavigationPanel(
-                nav,
-                voice = navVoice,
-                onVoice = {
-                    prefs.setNavVoice(it)
-                    NavigationSession.voiceChanged(it)
-                },
-                onStop = { NavigationSession.stop() },
-            )
-        } else if (replay != null) {
-            PartyReplayPanel(replay!!, speedUnit, folded = replayFolded, onFold = { replayFolded = it })
+        if (navActive) {
+            OwnScope {
+                NavigationPanel(
+                    nav,
+                    voice = navVoice,
+                    onVoice = {
+                        prefs.setNavVoice(it)
+                        NavigationSession.voiceChanged(it)
+                    },
+                    onStop = { NavigationSession.stop() },
+                )
+            }
+        } else if (replayOn) {
+            OwnScope { replayState.value?.let { r -> PartyReplayPanel(r, speedUnit, folded = replayFolded, onFold = { replayFolded = it }) } }
         } else if (planner.active) {
             PlannerPanel(
                 planner,
@@ -1648,7 +1630,7 @@ fun MapScreen(
                 onFold = { plannerFolded = it },
             )
         }
-        if (tools.active) {
+        if (tools.active) OwnScope {
             ToolsPanel(
                 tools,
                 myLocation = location,
@@ -1708,7 +1690,7 @@ fun MapScreen(
                 if (showingOffline) backgroundAttribution(background, rasterMaps) else null,
                 if (trailOverlay) TileSources.trailsOverlay.attribution else null,
             ).joinToString(" · ")
-            Scene3DScreen(
+            OwnScope { Scene3DScreen(
                 req, mapCredits,
                 onClose = { last ->
                     scene3d = null
@@ -1722,11 +1704,11 @@ fun MapScreen(
                 buttons = { zoom, relief, onRelief, close, limit ->
                     MapButtons(Modifier, in3d = true, zoom = zoom, relief = relief, onRelief = onRelief, onSwitch3d = close, bottomLimit = limit)
                 },
-            ) { view3d(it) }
+            ) { view3d(it) } }
         }
 
         if (searching) {
-            SearchOverlay(
+            OwnScope { SearchOverlay(
                 mapCenter = controller.position().let { GeoPoint(it.lat, it.lon) },
                 myLocation = location,
                 onPick = { r ->
@@ -1745,7 +1727,7 @@ fun MapScreen(
                     scene3dControl?.lookAt(r.lat, r.lon)
                 },
                 onClose = { searching = false },
-            )
+            ) }
         }
 
         editPlace?.let { (pl, isNew) ->
@@ -1789,7 +1771,7 @@ fun MapScreen(
                 trails = trailsOn,
                 localTrails = localTrails,
                 places = placesOn,
-                inParty = party.party != null,
+                inParty = inParty,
                 background = background,
                 vectorOnBackground = vectorOnBackground,
                 rasterMaps = rasterMaps,
@@ -1877,6 +1859,91 @@ fun MapScreen(
  * (px in the root's coordinates: where the buttons at the bottom begin); those below are left out,
  * not drawn and not tapped, instead of going under them.
  */
+/**
+ * [content] in a recomposition scope of its own: what it reads redraws it alone. MapScreen's local
+ * functions have none (the compiler makes local functions non-restartable), so a state read in
+ * them redraws the whole screen.
+ */
+@Composable
+private fun OwnScope(content: @Composable () -> Unit) = content()
+
+/**
+ * The parties on the map, kept up outside composition: the marks when the parties change, the
+ * trails also with the clock (each half minute) and the replayed member, and the markers also at
+ * each frame of a replay (25 a second), when only the replayed marker moves.
+ */
+private suspend fun partiesOnMap(
+    controller: MapSurface,
+    partyControl: app.maparound.party.PartyController,
+    prefs: app.maparound.data.Prefs,
+): Unit = kotlinx.coroutines.coroutineScope {
+    val all = combine(partyControl.parties, partyControl.state) { ps, p -> ps.ifEmpty { listOf(p) } }
+    val clock = flow { while (true) { emit(nowMillis()); delay(30_000) } }
+    launch {
+        combine(all, prefs.partyOnMap) { a, on -> partyMarks(a, shown = on) }
+            .distinctUntilChanged().collect { controller.setPartyMarks(it) }
+    }
+    launch {
+        combine(all, clock, PartyReplay.state.map { it?.memberId }.distinctUntilChanged(), prefs.partyOnMap) { a, now, member, on ->
+            partyTrails(a, now, member, shown = on)
+        }.distinctUntilChanged().collect { controller.setPartyTrails(it) }
+    }
+    combine(all, clock, PartyReplay.state, prefs.partyOnMap) { a, now, r, on -> partyMapMarkers(a, now, r, shown = on) }
+        .distinctUntilChanged().collect { controller.setPartyMarkers(it) }
+}
+
+/**
+ * A member's history replayed on the map: its clock, the whole way fitted in view when it opens
+ * ([onOpened] clears what would cover it), and the line of what's been gone. In a scope of its own
+ * ([state] changes 25 times a second); it reads only what changes seldom.
+ */
+@Composable
+private fun ReplayOnMap(state: State<PartyReplay.State?>, controller: MapSurface, onOpened: () -> Unit) {
+    val playing by remember { derivedStateOf { state.value?.playing == true } }
+    val member by remember { derivedStateOf { state.value?.memberId } }
+    val points by remember { derivedStateOf { state.value?.points } }
+    LaunchedEffect(playing) {
+        var last = nowMillis()
+        while (PartyReplay.state.value?.playing == true) {
+            delay(REPLAY_FRAME_MS)
+            val now = nowMillis()
+            PartyReplay.advance(now - last)
+            last = now
+        }
+    }
+    LaunchedEffect(member, points) {
+        val way = points?.map { GeoPoint(it.position.lat, it.position.lon) }
+        if (way == null) {
+            controller.setPartyTrail(emptyList(), emptyList(), 0)
+            return@LaunchedEffect
+        }
+        // The whole way in view, the planner and tools out of the way.
+        PlannerSession.close()
+        ToolsSession.close()
+        onOpened()
+        // Above the replay's panel (about the bottom third): the area fitted reaches further south.
+        val south = way.minOf { it.lat }
+        val below = GeoPoint(south - (way.maxOf { it.lat } - south) * 0.6, way.first().lon)
+        controller.showPoints(if (way.size > 1) way + below else way)
+    }
+    // What's been gone: redrawn when the moment passes a position, in steps on long histories
+    // (each time the whole line goes to the map).
+    val done by remember {
+        derivedStateOf {
+            state.value?.let { r ->
+                val step = maxOf(1, r.points.size / REPLAY_TRAIL_UPDATES)
+                if (r.t >= r.end) r.points.size else r.index / step * step + 1
+            }
+        }
+    }
+    LaunchedEffect(points, done) {
+        val r = PartyReplay.state.value ?: return@LaunchedEffect
+        val full = r.points.map { GeoPoint(it.position.lat, it.position.lon) }
+        controller.setPartyTrail(full, full.take(done ?: 0), r.color)
+    }
+    DisposableEffect(Unit) { onDispose { PartyReplay.close() } }
+}
+
 @Composable
 private fun FitColumn(modifier: Modifier, bottomLimit: Float?, content: @Composable () -> Unit) {
     var topPx by remember { mutableStateOf(0f) }

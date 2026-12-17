@@ -71,8 +71,8 @@ class GlTileTextures(context: Context, styleJson: String, override val maxZoom: 
                 s.setCameraPosition(CameraPosition.Builder().target(LatLng(lat, lon)).zoom(t.z.toDouble()).bearing(0.0).tilt(0.0).build())
                 s.start(
                     { snapshot ->
-                        // No transparency needed: half the memory on the GPU.
-                        picture = snapshot.bitmap.copy(Bitmap.Config.RGB_565, false)
+                        // Converted on this worker, not here on the main thread.
+                        picture = snapshot.bitmap
                         done.countDown()
                     },
                     { e ->
@@ -86,7 +86,9 @@ class GlTileTextures(context: Context, styleJson: String, override val maxZoom: 
                 throw IllegalStateException("snapshot timed out")
             }
             error?.let { throw IllegalStateException(it) }
-            return picture
+            // No transparency needed: half the memory on the GPU.
+            val full = picture ?: return null
+            return full.copy(Bitmap.Config.RGB_565, false).also { full.recycle() }
         } finally {
             snapshotters.put(s)
         }

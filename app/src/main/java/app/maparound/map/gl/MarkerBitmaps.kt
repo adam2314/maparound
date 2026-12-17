@@ -268,7 +268,8 @@ class MarkerBitmaps(private val density: Float) {
 
     companion object {
         private const val SEP = "\u001F"
-        private const val SYMBOL = "sym:"
+        /** The start of a style symbol's image name ("sym:symbols/peak.svg"). */
+        const val SYMBOL = "sym:"
 
         /** Height of style symbols, dp (ThemeStyle.SYMBOL_SIZE). */
         private const val SYMBOL_HEIGHT = 20f

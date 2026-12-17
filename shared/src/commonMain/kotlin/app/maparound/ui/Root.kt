@@ -113,7 +113,10 @@ fun MapAroundRoot(
     var settingsOpen by remember { mutableStateOf(false) }
 
     val snackbar = remember { SnackbarHostState() }
-    val navigating = app.maparound.routing.NavigationSession.state.collectAsState().value.active
+    // Navigating or not, not the whole state: it changes at every fix, and a read of it here would
+    // redraw everything, the map screen included (docs/PERFORMANCE_PLAN.md, 1).
+    val navState = app.maparound.routing.NavigationSession.state.collectAsState()
+    val navigating by remember { androidx.compose.runtime.derivedStateOf { navState.value.active } }
     val party = LocalParty.current
     // Messages from downloads and other background work.
     LaunchedEffect(Unit) { messages.collect { snackbar.showSnackbar(it) } }

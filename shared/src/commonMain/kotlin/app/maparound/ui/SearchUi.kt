@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -164,8 +164,11 @@ fun SearchOverlay(mapCenter: GeoPoint, myLocation: GeoFix?, onPick: (SearchResul
             val results = remember(quick, offline, online, from) {
                 SearchMerge.merge(listOf(quick, offline, online.orEmpty()), from, RESULTS)
             }
+            // Each row by what it is: re-ranked as more is typed, the rows move rather than all
+            // being drawn again (docs/PERFORMANCE_PLAN.md).
+            val keys = remember(results) { resultKeys(results) }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                items(results) { r -> ResultRow(r, me ?: mapCenter, onPick) }
+                itemsIndexed(results, key = { i, _ -> keys[i] }) { _, r -> ResultRow(r, me ?: mapCenter, onPick) }
                 if (query.trim().length >= 2) {
                     if (!offlineBusy && offline.isEmpty() && quick.isEmpty() && online.isNullOrEmpty()) {
                         item {
@@ -226,4 +229,15 @@ private fun ResultRow(r: SearchResult, from: GeoPoint, onPick: (SearchResult) ->
             Text(listOf(r.detail, Fmt.distance(d.toFloat())).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)
         },
     )
+}
+
+/** A key for each of [results], unique (a second one alike gets "#2"…), the same for the same result. */
+internal fun resultKeys(results: List<app.maparound.search.SearchResult>): List<String> {
+    val seen = HashMap<String, Int>()
+    return results.map { r ->
+        val base = "${r.source}|${r.placeId.orEmpty()}|${r.name}|${r.lat}|${r.lon}"
+        val n = (seen[base] ?: 0) + 1
+        seen[base] = n
+        if (n == 1) base else "$base#$n"
+    }
 }

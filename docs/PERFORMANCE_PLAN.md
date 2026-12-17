@@ -1,11 +1,11 @@
 # Performance: what's left (plan)
 
-Status (2026-12-14):
+Status (2026-12-17):
 - The review of 2026-12-13 fixed the contained items: start with many tracks, one read per tile,
   long recordings, the walking glide, the compass in landscape, online tile requests, background
   loops and the style made off the main thread (see CHANGELOG.md, "Not released yet").
-- The items below were found and checked in the code, but not changed. Each one needs a bigger
-  change or a decision. None is started.
+- The items below were found then and are all done now (2026-12-17). Each one says what was
+  changed and how it measured. Still open: item 4 needs a check on a real radio.
 
 ## How to measure
 
@@ -47,6 +47,19 @@ Status (2026-12-14):
     VerifyError, at 19,701). Check with dexdump's "insns size".
 - **Measure:** skipped frames and main-thread CPU while a GPX is played back as fixes; Layout
   Inspector's recomposition counts.
+- **Done:**
+  - Local composable functions have no recomposition scope of their own, so a read in Cards,
+    MapTop or MapPanels counted as MapScreen's. The screen now reads only slow-changing derived
+    states (navigating, recording, in a party, a replay open). Effects collect the location and
+    the recording with `snapshotFlow`. What shows them reads them in an `OwnScope { }` of its
+    own: the speed, the banner, the recording bar, the navigation panel, the tools and the 3D
+    view.
+  - Root.kt redrew everything at each fix while navigating (it read the whole navigation state).
+    It now reads a derived "navigating".
+  - Measured on the emulator with a temporary counter, 1 fix a second: 40 fixes took MapScreen's
+    recompositions from 61 to 0. Recording (20 fixes): 0. Navigating (20 fixes): 24 before, 0
+    after.
+  - MapScreen is 8,640 dex code units (8,767 before).
 
 ### 2. Party replay redraws the whole screen 25 times a second
 
@@ -57,6 +70,9 @@ Status (2026-12-14):
 - **Fix:**
   - Collect the replay in one effect, outside composition.
   - Send only the replayed member's marker and trail per frame. The marks don't move.
+- **Done:** the parties go to the map outside composition (`partiesOnMap`): the marks only when
+  the parties change, the trails with a half-minute clock and the replayed member, the markers at
+  each frame. The replay's own effects are in `ReplayOnMap`, which reads only what changes seldom.
 
 ### 3. The watch is sent the state about once a second with no watch paired
 
@@ -69,6 +85,9 @@ Status (2026-12-14):
   - Send the latest state when one connects.
   - The doc comment at the top says the item "just waits for one". Keep that behaviour: the
     watch should get the current state as soon as it connects.
+- **Done:** the watch app declares the capability `maparound_watch` (wear/src/main/res/values/
+  wear.xml). The phone publishes only while a watch with it is reachable, and the latest state as
+  soon as one is. A watch with an older watch app gets nothing until its app updates.
 
 ### 4. Meshtastic keeps trying to connect, every 5–60 s, forever
 
@@ -85,6 +104,10 @@ Status (2026-12-14):
     and stop the timer.
   - With Bluetooth off, wait for `BluetoothAdapter.ACTION_STATE_CHANGED`.
 - **Check on a real radio** that the reconnect after going out of range stays as fast.
+- **Done (not yet checked on a radio):** 3 direct tries, 5 s apart and growing, then
+  `autoConnect = true` at once, with no timer. An auto connect that fails within 5 s (the radio
+  forgot the bond, say) waits a minute before the next. With Bluetooth off it waits for
+  `ACTION_STATE_CHANGED`, then starts again with direct tries.
 
 ### 5. Map symbol images are made again after every style load
 
@@ -96,6 +119,10 @@ Status (2026-12-14):
 - **Fix:** an `LruCache<String, Bitmap>` in MarkerBitmaps, keyed by the image id. The density is
   fixed per map view. Party markers change with their member, so key them by everything they
   show, or leave them out of the cache.
+- **Done:** an 8 MB `LruCache` in AndroidNativeMap, keyed by the image id. Party marker ids
+  already name everything they show. A style's symbols are also keyed by the style and the style
+  list (`symbolsOf`): two styles draw the same id differently. Checked on the emulator: Topo v2 →
+  Osmarender → Topo v2 each showed its own icons.
 
 ### 6. No baseline profile
 
@@ -107,41 +134,36 @@ Status (2026-12-14):
     open Layers).
   - Ship its `baseline-prof.txt`.
   - Measure with the benchmark build.
+- **Done:**
+  - baselineprofile/ drives the app's new `profiling` build (the benchmark build, not shrunk):
+    a cold start, the map dragged about, Search, Layers and its tabs, then the bottom tabs.
+  - Its profile is in app/src/main/baseline-prof.txt: 29,594 rules, 5,651 of them MapAround's.
+    R8 maps 16,886 of them onto the shrunk app. androidx.profileinstaller puts it in place
+    where the app didn't come from Play.
+  - How to make it again and measure it: baselineprofile/README.md. It runs through adb, not
+    Gradle, so Gradle and the emulator stay apart.
+  - Measured on the emulator, benchmark build, 10 cold starts each, compiled as a fresh install:
+    1,363 ms to the first frame without the profile, 1,219 ms with it (median, −11%).
 
 ## Smaller
 
-- **Party asks for network location at the party's rate.**
-  - Where: app/src/main/java/app/maparound/party/PartyService.kt:119–120.
-  - Fix: as done in LocationSource, ask NETWORK_PROVIDER at no more than every 10 s. It only
-    counts while GPS is silent.
-- **3D map textures are converted on the main thread.**
-  - Where: app/src/main/java/app/maparound/three/TileTextures.kt:75 turns each snapshot into
-    RGB_565 inside MapLibre's callback, on the main thread.
-  - Fix: hand the snapshot to the waiting worker and convert it there.
-- **A finished map download is handled on the main thread.**
-  - Where: app/src/main/java/app/maparound/data/MapDownloader.kt:109–131, called from the
-    receiver at :147.
-  - What it does there: checks the map's header, renames the file and lists the maps folder
-    again.
-  - Fix: `goAsync()` and do the work on IO. RoutingDataRepository.onDownloadComplete does the
-    same and needs the same fix.
-- **Each tile worker keeps its own sea mask.**
-  - Where: shared/src/commonMain/kotlin/app/maparound/shared/MapTiles.kt:50. GlTiles.kt:59–64
-    makes 2–4 TileServices, each with its own MapTiles.
-  - Cost: the sea cells are worked out and held in memory up to 4 times.
-  - Fix: share one per set of maps.
-- **The vector tile encoder allocates per feature.**
-  - Where: shared/src/commonMain/kotlin/app/maparound/shared/mvt/Mvt.kt:74–86 makes a message and
-    a ByteArray per feature. :140, :209 and :233 cut lines into `ArrayList<Long>`, which boxes
-    every coordinate.
-  - Fix: use growable `LongArray`s, and write features straight into the layer's buffer.
-  - Measure with `MAP_FILE` in TileCostTest.
-- **A recording copies its whole point list at every fix.**
-  - Where: shared/src/commonMain/kotlin/app/maparound/tracks/TrackRecorder.kt:37 (`s.points + p`).
-  - Cost: small, but it grows to about 36,000 points after 10 hours.
-  - Caution: LiveMapFeed tells changes apart by the list's identity (`a === b`). A fix must still
-    give a new list, or a version number, for each change.
-- **Search results have no keys.**
-  - Where: shared/src/commonMain/kotlin/app/maparound/ui/SearchUi.kt:167–168.
-  - Fix: `items(results, key = …)`, so rows are kept, not redrawn, when results are re-ranked
-    while typing.
+All done (2026-12-17):
+
+- **Party asks for network location at the party's rate.** NETWORK_PROVIDER is now asked at no
+  more than every 10 s (PartyService), as LocationSource does.
+- **3D map textures are converted on the main thread.** MapLibre's callback only hands the
+  snapshot over. The waiting worker converts it to RGB_565 (TileTextures).
+- **A finished map download is handled on the main thread.** The receiver uses `goAsync()` and a
+  thread, for MapDownloader's and RoutingDataRepository's `onDownloadComplete` both.
+- **Each tile worker keeps its own sea mask.** `SeaCells` with a key (the maps' paths and dates)
+  shares its cells across the workers: at most 24, made outside the lock (SeaMask.kt).
+- **The vector tile encoder allocates per feature.** A layer writes its features straight into
+  one buffer, reusing its geometry, tags and feature buffers. The cut lines and rings grow in a
+  `LongArray` (no boxing). Measured with `MAP_FILE` (Israel, Tel Aviv box): the tiles' bytes are
+  the same (CRC32 at z12–16). Allocation per tile went down by about a third (z12: 39 → 25.6 MB,
+  z14: 8.9 → 5.8 MB, z16: 1.7 → 1.2 MB).
+- **A recording copies its whole point list at every fix.** `PointList` keeps the points in
+  chunks of 256: a fix copies only the last chunk. Each fix still gives a new list, so
+  LiveMapFeed's identity check holds (PointListTest).
+- **Search results have no keys.** Each row is keyed by its source, id, name and place; repeats
+  get `#n` (SearchKeysTest).

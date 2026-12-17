@@ -129,9 +129,12 @@ object SeaMask {
  * The installed [maps]' sea, a 1° cell at a time ([SeaMask], made the first time the cell is
  * asked about, then kept), for contour lines and hill shading to end at the coast where the
  * elevation data spills land heights past it: also with elevation downloaded before the map, and
- * in the web app, which doesn't cut it as it downloads. Use from one thread.
+ * in the web app, which doesn't cut it as it downloads. Use from one thread. Given [mapsKey] (the
+ * same for the same maps), the cells made are shared with the other [SeaCells] of those maps: the
+ * tile workers each have their own, and each worked the same cells out and kept them
+ * (docs/PERFORMANCE_PLAN.md).
  */
-class SeaCells(private val maps: List<MapsforgeFile>) {
+class SeaCells(private val maps: List<MapsforgeFile>, private val mapsKey: String? = null) {
     private val cells = HashMap<Int, Bits?>()
     private var lastKey = Int.MIN_VALUE
     private var last: Bits? = null
@@ -143,18 +146,41 @@ class SeaCells(private val maps: List<MapsforgeFile>) {
         val west = floor(lon).toInt()
         val key = (south + 90) * 360 + (west + 180)
         if (key != lastKey) {
-            if (key !in cells) {
-                // A few coastal cells at a time (180 kB each).
-                if (cells.size >= MAX_CELLS) cells.clear()
-                cells[key] = runCatching { SeaMask.build(maps, south, west, SIZE) }.getOrNull()
+            last = if (mapsKey != null) {
+                Shared.cell("$mapsKey#$key") { runCatching { SeaMask.build(maps, south, west, SIZE) }.getOrNull() }
+            } else {
+                if (key !in cells) {
+                    // A few coastal cells at a time (180 kB each).
+                    if (cells.size >= MAX_CELLS) cells.clear()
+                    cells[key] = runCatching { SeaMask.build(maps, south, west, SIZE) }.getOrNull()
+                }
+                cells[key]
             }
             lastKey = key
-            last = cells[key]
         }
         val mask = last ?: return false
         val r = ((south + 1 - lat) * (SIZE - 1)).roundToInt().coerceIn(0, SIZE - 1)
         val c = ((lon - west) * (SIZE - 1)).roundToInt().coerceIn(0, SIZE - 1)
         return mask[r * SIZE + c]
+    }
+
+    /** The cells made, for all the [SeaCells] with a maps key: the most recently used kept. */
+    private object Shared {
+        private val lock = kotlinx.atomicfu.locks.SynchronizedObject()
+        private val kept = LinkedHashMap<String, Bits?>()
+
+        /** The cell [key]: kept, or [make] (outside the lock: workers make different cells at once). */
+        fun cell(key: String, make: () -> Bits?): Bits? {
+            kotlinx.atomicfu.locks.synchronized(lock) {
+                if (key in kept) return kept.remove(key).also { kept[key] = it } // the most recent last
+            }
+            val made = make()
+            kotlinx.atomicfu.locks.synchronized(lock) {
+                kept[key] = made
+                while (kept.size > MAX_CELLS) kept.remove(kept.keys.first())
+            }
+            return made
+        }
     }
 
     private companion object {

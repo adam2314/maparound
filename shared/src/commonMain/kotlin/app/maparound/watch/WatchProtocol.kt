@@ -71,6 +71,9 @@ object WatchProtocol {
     /** The phone app says it has this capability, so the watch finds it among the paired devices. */
     const val PHONE_CAPABILITY = "maparound_phone"
 
+    /** The watch app says it has this one, so the phone sends the state only while one is in reach. */
+    const val WATCH_CAPABILITY = "maparound_watch"
+
     /** The key of the state's bytes in its data item. */
     const val STATE_KEY = "state"
 

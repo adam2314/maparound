@@ -14,7 +14,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
 
     fun layer(name: String): Layer = layers.getOrPut(name) { Layer(name) }
 
-    val isEmpty: Boolean get() = layers.values.all { it.features.isEmpty() }
+    val isEmpty: Boolean get() = layers.values.all { it.featureCount == 0 }
 
     /** Tile-local coordinates (0..extent across the tile) of a lat/lon. */
     fun px(lon: Double): Long = floor(((lon + 180.0) / 360.0 * (1L shl z) - x) * extent + 0.5).toLong()
@@ -25,16 +25,24 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
     }
 
     inner class Layer(val name: String) {
-        internal val features = ArrayList<ByteArray>()
+        /** The features, each written as the layer's field 2 straight away (no array of its own). */
+        private val features = Pb()
+        internal var featureCount = 0
+            private set
         private val keys = LinkedHashMap<String, Int>()
         private val values = LinkedHashMap<Any, Int>()
+
+        // Made again for each feature: a tile has thousands (docs/PERFORMANCE_PLAN.md).
+        private val geometry = Geometry()
+        private val tags = Pb()
+        private val feature = Pb()
 
         /** A point; [props] values may be String, Int, Long, Double, Float or Boolean. Left out beyond [reach]. */
         fun point(lat: Double, lon: Double, props: Map<String, Any>) {
             val x = px(lon)
             val y = py(lat)
             if (!inReach(x, y)) return
-            val g = Geometry()
+            val g = geometry.start()
             g.moveTo(x, y)
             add(TYPE_POINT, g, props)
         }
@@ -43,7 +51,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
         fun line(coords: DoubleArray, props: Map<String, Any>) {
             val parts = cutLine(quantize(coords))
             if (parts.isEmpty()) return
-            val g = Geometry()
+            val g = geometry.start()
             for (p in parts) g.path(p, closed = false)
             add(TYPE_LINE, g, props)
         }
@@ -53,7 +61,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
          * requires (outer rings positive area in tile coordinates, holes negative).
          */
         fun polygon(rings: List<DoubleArray>, props: Map<String, Any>) {
-            val g = Geometry()
+            val g = geometry.start()
             var any = false
             rings.forEachIndexed { i, ring ->
                 var pts = quantize(ring)
@@ -72,25 +80,26 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
         }
 
         private fun add(type: Int, g: Geometry, props: Map<String, Any>) {
-            val f = Pb()
-            val tags = Pb()
+            val f = feature.apply { reset() }
+            tags.reset()
             for ((k, v) in props) {
                 val key = keys.getOrPut(k) { keys.size }
                 val value = values.getOrPut(normalize(v)) { values.size }
                 tags.rawVarint(key.toLong())
                 tags.rawVarint(value.toLong())
             }
-            if (props.isNotEmpty()) f.bytes(2, tags.toByteArray()) // tags (packed)
+            if (props.isNotEmpty()) f.bytes(2, tags) // tags (packed)
             f.varint(3, type.toLong())
-            f.bytes(4, g.out.toByteArray()) // geometry (packed)
-            features += f.toByteArray()
+            f.bytes(4, g.out) // geometry (packed)
+            features.bytes(2, f)
+            featureCount++
         }
 
         internal fun encode(): ByteArray {
             val l = Pb()
             l.varint(15, 2) // version
             l.string(1, name)
-            for (f in features) l.bytes(2, f)
+            l.raw(features)
             for (k in keys.keys) l.string(3, k)
             for (v in values.keys) l.bytes(4, valueMessage(v))
             l.varint(5, extent.toLong())
@@ -100,7 +109,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
 
     fun encode(): ByteArray {
         val t = Pb()
-        for (l in layers.values) if (l.features.isNotEmpty()) t.bytes(3, l.encode())
+        for (l in layers.values) if (l.featureCount > 0) t.bytes(3, l.encode())
         return t.toByteArray()
     }
 
@@ -137,10 +146,10 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
         if (n < 2) return emptyList()
         if ((0 until n).all { inReach(p[2 * it], p[2 * it + 1]) }) return listOf(p)
         val parts = ArrayList<LongArray>()
-        var part = ArrayList<Long>()
+        val part = Longs()
         fun end() {
             if (part.size >= 4) parts += part.toLongArray()
-            part = ArrayList()
+            part.clear()
         }
         fun add(x: Long, y: Long) {
             if (part.size < 2 || part[part.size - 2] != x || part[part.size - 1] != y) {
@@ -206,7 +215,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
             if (pts.isEmpty()) return pts
         }
         // Without repeated points (the cut can round two to one).
-        val out = ArrayList<Long>(pts.size)
+        val out = Longs(pts.size)
         for (i in 0 until pts.size / 2) {
             val x = pts[2 * i]
             val y = pts[2 * i + 1]
@@ -215,8 +224,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
             out += y
         }
         if (out.size >= 4 && out[0] == out[out.size - 2] && out[1] == out[out.size - 1]) {
-            out.removeAt(out.size - 1)
-            out.removeAt(out.size - 1)
+            out.drop(2)
         }
         return out.toLongArray()
     }
@@ -230,7 +238,7 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
             val v = if (side < 2) x else y
             return if (side % 2 == 0) v >= limit else v <= limit
         }
-        val out = ArrayList<Long>(p.size + 8)
+        val out = Longs(p.size + 8)
         fun crossing(ax: Long, ay: Long, bx: Long, by: Long) {
             if (side < 2) {
                 val t = (limit - ax).toDouble() / (bx - ax)
@@ -279,10 +287,18 @@ class MvtTile(val z: Int, val x: Int, val y: Int, val extent: Int = 4096) {
         return LongArray(p.size) { k -> val i = n - 1 - k / 2; p[2 * i + k % 2] }
     }
 
+    /** A feature's geometry; one per layer, [start]ed again for each feature. */
     private class Geometry {
         val out = Pb()
         private var cx = 0L
         private var cy = 0L
+
+        fun start(): Geometry {
+            out.reset()
+            cx = 0L
+            cy = 0L
+            return this
+        }
 
         fun moveTo(x: Long, y: Long) {
             out.rawVarint(command(1, 1))
@@ -374,8 +390,54 @@ internal class Pb {
         n += b.size
     }
 
+    /** [b]'s bytes as field [field], copied from its buffer. */
+    fun bytes(field: Int, b: Pb) {
+        rawVarint(((field shl 3) or 2).toLong())
+        rawVarint(b.n.toLong())
+        raw(b)
+    }
+
+    /** [b]'s bytes as they are (fields it already holds). */
+    fun raw(b: Pb) {
+        ensure(b.n)
+        b.buf.copyInto(buf, n, 0, b.n)
+        n += b.n
+    }
+
+    /** Empty again, its buffer kept. */
+    fun reset() {
+        n = 0
+    }
+
     fun string(field: Int, s: String) = bytes(field, s.encodeToByteArray())
 
     fun toByteArray(): ByteArray = buf.copyOf(n)
 }
 
+
+/** A growing list of coordinates, in a LongArray (an ArrayList<Long> boxes each one). */
+private class Longs(capacity: Int = 16) {
+    private var a = LongArray(maxOf(capacity, 4))
+    var size = 0
+        private set
+
+    operator fun get(i: Int): Long = a[i]
+
+    operator fun plusAssign(v: Long) {
+        if (size == a.size) a = a.copyOf(size * 2)
+        a[size++] = v
+    }
+
+    fun isNotEmpty() = size > 0
+
+    /** The last [n] taken off. */
+    fun drop(n: Int) {
+        size -= n
+    }
+
+    fun clear() {
+        size = 0
+    }
+
+    fun toLongArray(): LongArray = a.copyOf(size)
+}

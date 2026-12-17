@@ -26,6 +26,8 @@ class AndroidMapSurface private constructor(
     override suspend fun setBaseMap(base: BaseMap) {
         if (base is BaseMap.Offline) {
             // The style's own symbols.
+            // An import changes the list: a theme imported again under its id draws its new symbols.
+            native.symbolsOf = "${base.theme}#${System.identityHashCode(AppGraph.themes.themes.value)}"
             native.symbols = { path -> AppGraph.themes.openSymbol(base.theme, path) }
         }
         surface.setBaseMap(base)

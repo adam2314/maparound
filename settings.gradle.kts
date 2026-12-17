@@ -34,4 +34,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MapAround"
-include(":app", ":brouter", ":shared", ":webApp", ":webTiles", ":wear")
+include(":app", ":baselineprofile", ":brouter", ":shared", ":webApp", ":webTiles", ":wear")

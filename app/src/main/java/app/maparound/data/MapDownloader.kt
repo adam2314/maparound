@@ -148,9 +148,17 @@ class DownloadCompleteReceiver : BroadcastReceiver() {
         if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
         val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
         if (id == -1L) return
-        // Both downloaders share the broadcast; each ignores ids that aren't its own.
-        AppGraph.downloader.onDownloadComplete(id)
-        AppGraph.routing.onDownloadComplete(id)
+        // Both downloaders share the broadcast; each ignores ids that aren't its own. Checking a
+        // map's header, moving it and listing the folder again: off the main thread.
+        val pending = goAsync()
+        Thread {
+            try {
+                AppGraph.downloader.onDownloadComplete(id)
+                AppGraph.routing.onDownloadComplete(id)
+            } finally {
+                pending.finish()
+            }
+        }.start()
     }
 }
 

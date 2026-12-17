@@ -58,6 +58,30 @@
   thread, twice. That's now done in the background, with the map's files. And with marked trails
   on and maps that have them built in, the online trails overlay no longer goes on at the start
   (a whole new style, online tiles asked for) only to come off a moment later.
+- **The map screen no longer redraws itself at every location fix**: the whole screen (its
+  buttons, cards and panels) was laid out again each second, more in a car, and 25 times a
+  second while a party member's history was replayed. Now only what shows the location, the
+  speed, the recording or the replay is redrawn. On an emulator: 40 fixes redrew the screen 61
+  times before, none now, also while recording or navigating.
+- **The first starts after an install or update are about 10% faster** (Android): the app now
+  comes with a baseline profile, the code a start and the main screens run, which Google Play
+  compiles ahead of time on install (1.36 s → 1.22 s to the first frame on an emulator).
+- **Faster map styles and offline tiles**: a style's symbols are drawn once and kept, not made
+  again from their SVGs at every style change (Android); offline map tiles are made with about a
+  third less memory churn, and the map's tile workers share one sea mask instead of working it
+  out up to four times.
+- **Less background work:**
+  - **The watch:** the phone sends the watch its state only while a watch with MapAround is
+    connected, not every second to no one. A watch with an older MapAround gets nothing until its
+    app updates.
+  - **A Meshtastic radio out of reach:** after 3 tries the phone waits for it with Android's
+    low-power connect, instead of scanning hard every minute for as long as the party is on; with
+    Bluetooth off, it waits for Bluetooth to come on.
+  - A party asks for network location every 10 s at most; a finished map download and the 3D
+    view's map pictures are handled off the main thread; a long recording no longer copies all
+    its points at each fix.
+- **Search results keep their place** while typing: rows are kept, not drawn again, when the
+  results are re-ranked.
 - **A report after the app closed unexpectedly** (Android): at the next start the app says what
   happened and offers to send the developer a report, by the user's own email app (shown before it
   goes; nothing is sent otherwise). It has the app's and Android's versions, the phone model, how

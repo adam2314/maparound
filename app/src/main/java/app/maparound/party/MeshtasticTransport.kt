@@ -1,6 +1,7 @@
 package app.maparound.party
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -15,6 +16,7 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import app.maparound.i18n.T
 import java.util.UUID
@@ -48,8 +50,12 @@ class MeshtasticTransport(
     private var configured = false
     private var stopped = true
     private var retries = 0
+    /** Connecting in the background, as Android does when the radio is in reach (see [retryLater]). */
+    private var autoConnect = false
+    private var connectStarted = 0L
     private val outbox = ArrayDeque<ByteArray>()
     private var bondReceiver: BroadcastReceiver? = null
+    private var bluetoothReceiver: BroadcastReceiver? = null
 
     val isReady: Boolean get() = configured
 
@@ -64,6 +70,8 @@ class MeshtasticTransport(
         main.removeCallbacksAndMessages(null)
         bondReceiver?.let { runCatching { context.unregisterReceiver(it) } }
         bondReceiver = null
+        bluetoothReceiver?.let { runCatching { context.unregisterReceiver(it) } }
+        bluetoothReceiver = null
         closeGatt()
         listener.onStatus(TransportStatus(TransportStatus.State.OFF))
     }
@@ -87,12 +95,34 @@ class MeshtasticTransport(
         val a = adapter
         if (a == null || !a.isEnabled) {
             status(TransportStatus.State.ERROR, T.party.bluetoothOff)
-            retryLater()
+            // Until Bluetooth is turned on: Android says when (no phone without it gets there).
+            if (a != null) whenBluetoothOn()
             return
         }
         val device = a.getRemoteDevice(address)
         status(TransportStatus.State.CONNECTING, T.party.connectingToRadio(device.name ?: address))
-        gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        connectStarted = SystemClock.elapsedRealtime()
+        gatt = device.connectGatt(context, autoConnect, callback, BluetoothDevice.TRANSPORT_LE)
+    }
+
+    /** Connects again once Bluetooth is on, from the start (direct tries first). */
+    private fun whenBluetoothOn() {
+        if (bluetoothReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) != BluetoothAdapter.STATE_ON) return
+                runCatching { context.unregisterReceiver(this) }
+                bluetoothReceiver = null
+                if (stopped) return
+                retries = 0
+                autoConnect = false
+                connect()
+            }
+        }
+        bluetoothReceiver = receiver
+        ContextCompat.registerReceiver(
+            context, receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED,
+        )
     }
 
     private fun closeGatt() {
@@ -105,11 +135,23 @@ class MeshtasticTransport(
         gatt = null
     }
 
+    /**
+     * After a connection that failed or ended: a few direct tries, 5, 10 and 15 s apart (each makes
+     * Android scan hard for up to about 30 s), then Android's low-power background connect, which
+     * connects whenever the radio is in reach again, with no timer of ours: a radio off or far away
+     * no longer costs a hard scan a minute for as long as the party is on (docs/PERFORMANCE_PLAN.md,
+     * 4). A background connect that fails at once (a phone that refuses it) waits a minute.
+     */
     private fun retryLater() {
         if (stopped) return
         retries++
-        val delay = (5_000L * retries).coerceAtMost(60_000L)
-        main.postDelayed({ if (!stopped) connect() }, delay)
+        if (retries <= DIRECT_TRIES) {
+            main.postDelayed({ if (!stopped) connect() }, 5_000L * retries)
+            return
+        }
+        val failedAtOnce = autoConnect && SystemClock.elapsedRealtime() - connectStarted < AUTO_FAILED_MS
+        autoConnect = true
+        if (failedAtOnce) main.postDelayed({ if (!stopped) connect() }, 60_000L) else connect()
     }
 
     /** Meshtastic radios require pairing (PIN on the radio's screen, or 123456 on boards without one). */
@@ -217,6 +259,8 @@ class MeshtasticTransport(
             is Mesh.FromRadio.ConfigComplete -> if (!configured) {
                 configured = true
                 retries = 0
+                // Dropped later (out of range): direct tries first again, to be back quickly.
+                autoConnect = false
                 fromNum?.let { c -> enqueue { enableNotify(c) } }
                 status(TransportStatus.State.CONNECTED, gatt?.device?.name ?: address)
                 while (outbox.isNotEmpty()) {
@@ -326,6 +370,12 @@ class MeshtasticTransport(
     private fun status(state: TransportStatus.State, detail: String) = listener.onStatus(TransportStatus(state, detail))
 
     companion object {
+        /** Direct connection tries after a failure or a drop, before the background connect. */
+        private const val DIRECT_TRIES = 3
+
+        /** A background connect that ends sooner than this failed at once: it waits a minute. */
+        private const val AUTO_FAILED_MS = 5_000L
+
         val SERVICE: UUID = UUID.fromString("6ba1b218-15a8-461f-9fa8-5dcae273eafd")
         val TO_RADIO: UUID = UUID.fromString("f75c76d2-129e-4dad-a1dd-7866124401e7")
         val FROM_RADIO: UUID = UUID.fromString("2c55e69e-4993-11ed-b878-0242ac120002")

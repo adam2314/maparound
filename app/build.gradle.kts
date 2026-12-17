@@ -54,7 +54,17 @@ android {
             applicationIdSuffix = ".bench"
             matchingFallbacks += listOf("release")
         }
+        // For making the baseline profile (baselineprofile/, docs/PERFORMANCE_PLAN.md 6): the
+        // benchmark build not shrunk, so the profile names classes as the source does (R8 renames
+        // them in the release, the profile with them). Not for installing anywhere else.
+        create("profiling") {
+            initWith(getByName("benchmark"))
+            isMinifyEnabled = false
+            matchingFallbacks += listOf("release")
+        }
     }
+    // Profileable from adb, as the benchmark build is.
+    sourceSets.getByName("profiling").manifest.srcFile("src/benchmark/AndroidManifest.xml")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -91,6 +101,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    // Installs the baseline profile (src/main/baseline-prof.txt) where the app didn't come from
+    // Google Play, which does that itself.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     // MapLibre: draws the map on the GPU, from vector tiles the app makes of the mapsforge maps
     // (shared TileService) and online raster tiles. BSD-2-Clause.

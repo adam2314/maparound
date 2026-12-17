@@ -117,7 +117,10 @@ class PartyService : Service() {
         lm.removeUpdates(l)
         if (everyMs == null) return
         for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            if (p in lm.allProviders) runCatching { lm.requestLocationUpdates(p, everyMs, 0f, l, Looper.getMainLooper()) }
+            // Network fixes count only while GPS is silent: no more often than every 10 s (each can
+            // mean a Wi-Fi and cell scan), as LocationSource asks.
+            val every = if (p == LocationManager.NETWORK_PROVIDER) maxOf(everyMs, 10_000L) else everyMs
+            if (p in lm.allProviders) runCatching { lm.requestLocationUpdates(p, every, 0f, l, Looper.getMainLooper()) }
         }
     }
 

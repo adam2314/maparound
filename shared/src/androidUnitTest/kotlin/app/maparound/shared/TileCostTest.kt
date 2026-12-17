@@ -32,10 +32,16 @@ class TileCostTest {
             // Warm up, then time.
             for ((x, y) in tiles.take(50)) MapsforgeToMvt.tile(listOf(m), z, x, y)
             var bytes = 0L
+            // The tiles' bytes, summed up: the same before and after a change that keeps the output.
+            val crc = java.util.zip.CRC32()
+            // And what's allocated for them (the garbage the tile workers leave).
+            val threads = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+            val a0 = threads.getThreadAllocatedBytes(Thread.currentThread().id)
             val t0 = System.nanoTime()
-            for ((x, y) in tiles) bytes += MapsforgeToMvt.tile(listOf(m), z, x, y).size
+            for ((x, y) in tiles) MapsforgeToMvt.tile(listOf(m), z, x, y).let { bytes += it.size; crc.update(it) }
             val ms = (System.nanoTime() - t0) / 1e6
-            println("z$z tiles=${tiles.size} total=${"%.1f".format(ms)} ms per tile=${"%.3f".format(ms / tiles.size)} ms bytes=${bytes / 1024} KB")
+            val allocated = (threads.getThreadAllocatedBytes(Thread.currentThread().id) - a0) / tiles.size / 1024
+            println("z$z tiles=${tiles.size} total=${"%.1f".format(ms)} ms per tile=${"%.3f".format(ms / tiles.size)} ms bytes=${bytes / 1024} KB allocated per tile=$allocated KB crc=${crc.value.toString(16)}")
             // MapAround's public transport (my-pipeline: pt lines and pt_stop points), as read.
             var lines = 0
             var stops = 0
