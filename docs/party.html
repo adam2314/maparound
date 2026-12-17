@@ -71,12 +71,12 @@
 
         <div class="actions">
           <a class="btn btn-primary" id="open" href="#">Open in MapAround</a>
-          <a class="btn btn-ghost" id="get" href="beta">Get MapAround: join the Android beta</a>
+          <a class="btn btn-ghost" id="get" href="beta">Get MapAround for Android</a>
           <a class="btn btn-ghost" id="watch" href="app/">Join in your browser</a>
         </div>
 
         <ol class="steps" id="steps">
-          <li>No MapAround yet? <a href="beta">Join the Android beta</a> and install it from Google Play.</li>
+          <li>No MapAround yet? <a href="beta">Get it for Android</a> from Google Play.</li>
           <li>Come back to this page and tap <strong>Open in MapAround</strong>.</li>
           <li>Tap <strong>Join</strong> in the app.</li>
         </ol>
@@ -96,7 +96,7 @@
         <h1>This invite link is incomplete</h1>
         <p class="lede">Some apps cut links short. Ask for the invite again, or scan the invite QR code in MapAround's Party tab.</p>
         <div class="actions">
-          <a class="btn btn-ghost" href="beta">Get MapAround: join the Android beta</a>
+          <a class="btn btn-ghost" href="beta">Get MapAround for Android</a>
         </div>
       </div>
     </div>
@@ -120,7 +120,8 @@
 
 <script>
 (function () {
-  // Without the app: how to get it (a closed beta on Google Play for now: the store page alone shows nothing).
+  // Without the app: how to get it (as a tester on Google Play until its store page is public: the
+  // store page alone shows nothing yet).
   var GET = "https://maparound.app/beta";
   // #<code>?n=<name>: code = 48 bytes in URL-safe Base64 without padding (party/Protocol.kt).
   var hash = location.hash.replace(/^#/, "");
