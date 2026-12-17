@@ -9,7 +9,8 @@ import java.io.File
 
 /**
  * A tile inside one stored block, read once with the next zoom's data (as MapsforgeToMvt.fill
- * does), holds exactly what its four sub-tiles hold, each way once. Runs with MAP_FILE=<a map>.
+ * does), holds exactly what its four sub-tiles hold, each way once (as often as the map holds
+ * it). Runs with MAP_FILE=<a map>.
  */
 class OneReadPerTileTest {
     @Test
@@ -31,7 +32,11 @@ class OneReadPerTileTest {
                 val once = m.read(z, x, y, dataZoom = z + 1)
                 val partWays = parts.flatMap { wayKeys(it) }
                 assertEquals("ways of $z/$x/$y", partWays.toSet(), wayKeys(once).toSet())
-                assertEquals("each way once in $z/$x/$y", wayKeys(once).size, wayKeys(once).toSet().size)
+                // Each way as often as a sub-tile has it: once, unless the map holds two ways alike
+                // (Liechtenstein's has a forest twice, same tags and outline), then each read has both.
+                val most = HashMap<String, Int>()
+                for (p in parts) for ((k, n) in wayKeys(p).groupingBy { it }.eachCount()) most[k] = maxOf(most[k] ?: 0, n)
+                assertEquals("each way once in $z/$x/$y", most, wayKeys(once).groupingBy { it }.eachCount())
                 assertEquals("points of $z/$x/$y", parts.flatMap { poiKeys(it) }.toSet(), poiKeys(once).toSet())
                 assertEquals("water of $z/$x/$y", parts.all { it.isWater }, once.isWater)
                 tiles++
