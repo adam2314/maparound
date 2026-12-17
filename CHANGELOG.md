@@ -34,6 +34,15 @@
     one, with what's left of the trip.
   - In the car, a **Turns** action while navigating (in the satellite button's place) shows them
     on the car's screen.
+- **Lanes and exit signs while driving** (Android, the web, Android Auto), from MapAround's maps
+  of the next monthly update (older maps have none, and nothing changes):
+  - **Lanes:** under the next turn, once it's 2 km away, the lanes before it, left to right as on
+    the road, those for the turn bright. On motorways and trunk roads the voice says them too:
+    "In 1 km, take exit 21 towards Netanya, use the right two lanes".
+  - **Exits:** "Take exit 21 towards Netanya" where the exit has a number and a sign, on the
+    screen, in the voice, in the turn list and in the car; "Keep right towards Route 4" where
+    it has only the sign's numbers.
+  - **In the car:** the lanes on the car's turn card.
 - **The web app no longer freezes while a route is calculated**: the route is fetched without
   holding the page up.
 

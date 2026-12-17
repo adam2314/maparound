@@ -219,37 +219,50 @@ object Guidance {
     // In the app's language ([T]): the screen's and the voice's.
 
     // [road]: the road the turn leads onto ([RoadNames.label] for the screen, [RoadNames.spoken] for
-    // the voice), or null.
+    // the voice), or null. [sign]: the exit's number and where it leads ([RoadNames.sign]), or null.
+
+    /** What a sign at a turn says: an exit's [exit] number ("21"), where the road leads ([toward]). */
+    data class Sign(val exit: String?, val toward: String?)
 
     /** What to do, for the screen: "Turn left onto Herzl", "At the roundabout, take the 2nd exit". */
-    fun instruction(m: Maneuver, road: String? = null): String = when (m.turn) {
+    fun instruction(m: Maneuver, road: String? = null, sign: Sign? = null): String = when (m.turn) {
         Turn.ARRIVE -> T.nav.arriveAtDestination
         Turn.STOP -> T.nav.reachStop(m.stop)
-        else -> m.stop?.let { T.nav.actionAtStop(action(m, road), it) } ?: action(m, road)
+        else -> m.stop?.let { T.nav.actionAtStop(action(m, road, sign), it) } ?: action(m, road, sign)
     }
 
     /** What is said a while before the maneuver: "In 300 metres, turn left onto Herzl". */
-    fun ahead(m: Maneuver, distanceM: Double, road: String? = null): String =
-        T.nav.inDistance(spokenDistance(distanceM), inSentence(m, road))
+    fun ahead(m: Maneuver, distanceM: Double, road: String? = null, sign: Sign? = null): String =
+        T.nav.inDistance(spokenDistance(distanceM), inSentence(m, road, sign))
 
     /** What is said at the maneuver: "Turn left onto Herzl". */
-    fun now(m: Maneuver, road: String? = null): String = when (m.turn) {
+    fun now(m: Maneuver, road: String? = null, sign: Sign? = null): String = when (m.turn) {
         Turn.ARRIVE -> T.nav.arrivedAtDestination
         Turn.STOP -> T.nav.reachedStop(m.stop)
-        else -> instruction(m, road)
+        else -> instruction(m, road, sign)
     }
 
     /** Joined to an announcement when the next maneuver follows closely: "then turn right". */
-    fun then(m: Maneuver, road: String? = null): String = T.nav.then(inSentence(m, road))
+    fun then(m: Maneuver, road: String? = null, sign: Sign? = null): String = T.nav.then(inSentence(m, road, sign))
 
     /** The maneuver inside a longer sentence: "turn left", "you arrive at your destination". */
-    private fun inSentence(m: Maneuver, road: String?): String = when (m.turn) {
+    private fun inSentence(m: Maneuver, road: String?, sign: Sign?): String = when (m.turn) {
         Turn.ARRIVE -> T.nav.youArrive
         Turn.STOP -> T.nav.youReachStop(m.stop)
-        else -> lowerFirst(instruction(m, road))
+        else -> lowerFirst(instruction(m, road, sign))
     }
 
-    private fun action(m: Maneuver, road: String?): String = road?.let { T.nav.onto(action(m), it) } ?: action(m)
+    /**
+     * The turn with where it leads: "Take exit 21 towards Netanya" where the sign has them,
+     * else "Turn left onto Herzl".
+     */
+    private fun action(m: Maneuver, road: String?, sign: Sign?): String {
+        val roundabout = m.turn == Turn.ROUNDABOUT || m.turn == Turn.ROUNDABOUT_CW
+        val uTurn = m.turn == Turn.U_TURN_LEFT || m.turn == Turn.U_TURN_RIGHT
+        if (sign == null || roundabout || uTurn) return road?.let { T.nav.onto(action(m), it) } ?: action(m)
+        val what = sign.exit?.let { T.nav.takeExit(it) } ?: action(m)
+        return sign.toward?.let { T.nav.towards(what, it) } ?: road?.let { T.nav.onto(what, it) } ?: what
+    }
 
     private fun action(m: Maneuver): String = when (m.turn) {
         Turn.STRAIGHT -> T.nav.continueStraight

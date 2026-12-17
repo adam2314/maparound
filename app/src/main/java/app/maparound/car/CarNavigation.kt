@@ -12,6 +12,8 @@ import androidx.car.app.model.Distance
 import androidx.car.app.navigation.NavigationManager
 import androidx.car.app.navigation.NavigationManagerCallback
 import androidx.car.app.navigation.model.Destination
+import androidx.car.app.navigation.model.Lane
+import androidx.car.app.navigation.model.LaneDirection
 import androidx.car.app.navigation.model.Maneuver
 import androidx.car.app.navigation.model.MessageInfo
 import androidx.car.app.navigation.model.NavigationTemplate
@@ -25,6 +27,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import app.maparound.i18n.T
 import app.maparound.routing.Guidance
+import app.maparound.routing.LaneGuide
+import app.maparound.routing.Lanes
 import app.maparound.ui.Fmt
 import app.maparound.i18n.DistanceUnit
 import app.maparound.i18n.HeightUnit
@@ -53,6 +57,7 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
     private var navigating = false
     private var tripSentAt = 0L
     private val icons = HashMap<Pair<Turn, Int>, CarIcon>()
+    private val laneIcons = HashMap<Lanes, CarIcon>()
 
     init {
         lifecycle.addObserver(this)
@@ -120,7 +125,7 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
                 .setText(state.error ?: T.nav.offRouteBy(Fmt.distance(Guidance.rounded(p.offsetM).toFloat())))
                 .build()
             else -> RoutingInfo.Builder()
-                .setCurrentStep(step(next, state), distance(p?.distanceToNextM ?: 0.0))
+                .setCurrentStep(step(next, state, lanes = (p?.distanceToNextM ?: 0.0) <= LANES_SHOWN_M), distance(p?.distanceToNextM ?: 0.0))
                 .apply { p?.then?.let { setNextStep(step(it, state)) } }
                 .build()
         }
@@ -163,11 +168,48 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
     private fun timeTo(distanceM: Double, remainingM: Double, remainingS: Long?): Long =
         if (remainingS == null || remainingM <= 0) 0 else (remainingS * (distanceM / remainingM)).toLong()
 
-    /** A maneuver for the car, with the road it leads onto (also on its own, for the car's displays). */
-    private fun step(m: RouteManeuver, state: NavigationSession.State): Step =
+    /**
+     * A maneuver for the car, with the road it leads onto (also on its own, for the car's
+     * displays) and, with [lanes], the lanes before it where the maps have them.
+     */
+    private fun step(m: RouteManeuver, state: NavigationSession.State, lanes: Boolean = false): Step =
         Step.Builder(state.instruction(m)).setManeuver(maneuver(m))
             .apply { RoadNames.label(state.roads[m.index])?.let { setRoad(it) } }
+            .apply {
+                val l = state.lanes(m)?.takeIf { lanes } ?: return@apply
+                for (lane in l.lanes) {
+                    val b = Lane.Builder()
+                    for (d in lane.directions) b.addDirection(LaneDirection.create(laneShape(d), lane.take))
+                    addLane(b.build())
+                }
+                setLanesImage(lanesIcon(l))
+            }
             .build()
+
+    private fun laneShape(direction: String): Int = when (LaneGuide.turnOf(direction)) {
+        Turn.SLIGHT_LEFT -> LaneDirection.SHAPE_SLIGHT_LEFT
+        Turn.LEFT -> LaneDirection.SHAPE_NORMAL_LEFT
+        Turn.SHARP_LEFT -> LaneDirection.SHAPE_SHARP_LEFT
+        Turn.SLIGHT_RIGHT -> LaneDirection.SHAPE_SLIGHT_RIGHT
+        Turn.RIGHT -> LaneDirection.SHAPE_NORMAL_RIGHT
+        Turn.SHARP_RIGHT -> LaneDirection.SHAPE_SHARP_RIGHT
+        Turn.U_TURN_LEFT -> LaneDirection.SHAPE_U_TURN_LEFT
+        else -> LaneDirection.SHAPE_STRAIGHT
+    }
+
+    /** The lanes drawn side by side, left to right, those for the turn white and the others faint. */
+    private fun lanesIcon(l: Lanes): CarIcon = laneIcons[l] ?: run {
+        val size = 96
+        val bmp = Bitmap.createBitmap(size * l.lanes.size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        for ((i, lane) in l.lanes.withIndex()) {
+            for (d in lane.directions) {
+                drawGlyph(canvas, TurnGlyph.of(LaneGuide.turnOf(d), 0), i * size + size * 0.1f, size * 0.1f, size * 0.8f, if (lane.take) 255 else 90)
+            }
+        }
+        if (laneIcons.size > 32) laneIcons.clear()
+        CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build().also { laneIcons[l] = it }
+    }
 
     private fun maneuver(m: RouteManeuver): Maneuver {
         val type = when (m.turn) {
@@ -200,10 +242,15 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
     fun icon(turn: Turn, exit: Int): CarIcon = icons.getOrPut(turn to exit) {
         val size = 128
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        val glyph = TurnGlyph.of(turn, exit)
+        drawGlyph(Canvas(bmp), TurnGlyph.of(turn, exit), 0f, 0f, size.toFloat(), 255)
+        CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
+    }
+
+    /** [glyph] in white ([alpha] 0–255), in the square at [x], [y] of side [size]. */
+    private fun drawGlyph(canvas: Canvas, glyph: TurnGlyph, x: Float, y: Float, size: Float, alpha: Int) {
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.WHITE
+            this.alpha = alpha
             style = Paint.Style.STROKE
             strokeWidth = TurnGlyph.STROKE * size
             strokeCap = Paint.Cap.ROUND
@@ -211,16 +258,16 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
         }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.WHITE
+            this.alpha = alpha
             style = Paint.Style.FILL
         }
         fun path(points: List<TurnGlyph.Pt>, close: Boolean) = Path().apply {
-            points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x * size, p.y * size) else lineTo(p.x * size, p.y * size) }
+            points.forEachIndexed { i, p -> if (i == 0) moveTo(x + p.x * size, y + p.y * size) else lineTo(x + p.x * size, y + p.y * size) }
             if (close) close()
         }
         glyph.lines.forEach { canvas.drawPath(path(it, false), stroke) }
         glyph.heads.forEach { canvas.drawPath(path(it, true), fill) }
-        glyph.rings.forEach { canvas.drawCircle(it.center.x * size, it.center.y * size, it.radius * size, if (it.filled) fill else stroke) }
-        CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
+        glyph.rings.forEach { canvas.drawCircle(x + it.center.x * size, y + it.center.y * size, it.radius * size, if (it.filled) fill else stroke) }
     }
 
     /** For the car screen, in the units chosen ([Units]). */
@@ -246,5 +293,8 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
     private companion object {
         const val TAG = "CarNavigation"
         const val RETRY_MS = 10_000L
+
+        /** How near the next turn its lanes are shown, metres (as on the phone). */
+        const val LANES_SHOWN_M = 2000.0
     }
 }

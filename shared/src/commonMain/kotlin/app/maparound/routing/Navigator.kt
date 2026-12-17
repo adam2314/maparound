@@ -77,6 +77,12 @@ class Navigator(
     /** The name to say with a maneuver ("…onto Herzl"), once read from the maps; null for none. */
     var road: (Maneuver) -> String? = { null }
 
+    /** The sign at a maneuver, as the voice can say it ([RoadNames.sign]), or null. */
+    var sign: (Maneuver) -> Guidance.Sign? = { null }
+
+    /** Which lanes to be in for a maneuver, said with its warnings ("use the right two lanes"), or null. */
+    var lanes: (Maneuver) -> String? = { null }
+
     private var along = 0.0
     private var joined = fromHere
     private var next = 0
@@ -138,14 +144,14 @@ class Navigator(
         val now = max(tuning.nowM, speed * tuning.nowS)
         val near = max(tuning.nearM, speed * tuning.nearS)
         val far = max(tuning.farM, speed * tuning.farS)
-        val then = following?.let { ", " + Guidance.then(it, road(it)) } ?: ""
+        val then = following?.let { ", " + Guidance.then(it, road(it), sign(it)) } ?: ""
         if (!greeted) {
             greeted = true
             // First words of a route: how far to go, or the first maneuver if it is close.
             return when {
-                distance <= now && m.turn != Turn.ARRIVE -> { said[i] = ALL; muteAhead(i, following); Guidance.now(m, road(m)) + then }
-                distance <= near -> { said[i] = FAR or NEAR; Guidance.ahead(m, distance, road(m)) + then }
-                distance <= far * 1.5 -> { said[i] = FAR; Guidance.ahead(m, distance, road(m)) }
+                distance <= now && m.turn != Turn.ARRIVE -> { said[i] = ALL; muteAhead(i, following); Guidance.now(m, road(m), sign(m)) + then }
+                distance <= near -> { said[i] = FAR or NEAR; ahead(m, distance) + then }
+                distance <= far * 1.5 -> { said[i] = FAR; ahead(m, distance) }
                 else -> T.nav.continueFor(Guidance.spokenDistance(distance))
             }
         }
@@ -154,20 +160,24 @@ class Navigator(
             distance <= now && (s and NOW) == 0 -> {
                 said[i] = ALL
                 muteAhead(i, following)
-                if (m.turn == Turn.ARRIVE) null else Guidance.now(m, road(m)) + then
+                if (m.turn == Turn.ARRIVE) null else Guidance.now(m, road(m), sign(m)) + then
             }
             distance <= near && (s and NEAR) == 0 -> {
                 said[i] = s or NEAR or FAR
                 // Too close to the "now" call to be worth saying separately.
-                if (distance <= now * 1.6) null else Guidance.ahead(m, distance, road(m)) + then
+                if (distance <= now * 1.6) null else ahead(m, distance) + then
             }
             distance <= far && (s and FAR) == 0 -> {
                 said[i] = s or FAR
-                if (distance <= near * 1.6) null else Guidance.ahead(m, distance, road(m))
+                if (distance <= near * 1.6) null else ahead(m, distance)
             }
             else -> null
         }
     }
+
+    /** The warning before [m]: "In 500 metres, take exit 21 towards Netanya, use the right two lanes". */
+    private fun ahead(m: Maneuver, distance: Double): String =
+        Guidance.ahead(m, distance, road(m), sign(m)) + (lanes(m)?.let { ", $it" } ?: "")
 
     /** The maneuver after [i] was just announced with it: only its own "now" call is left. */
     private fun muteAhead(i: Int, following: Maneuver?) {

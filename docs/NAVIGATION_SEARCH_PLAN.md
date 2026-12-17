@@ -3,8 +3,9 @@
 Status (2026-12-17):
 - Step 1 (road names at turns) is done and pushed (5fb01c2).
 - Step 2 (online search: language, as you type, one ranked list) is done and pushed (8ba1a82).
-- Step 4 (the pipeline's lanes, signposts and search index) is built and tested in my-pipeline.
-  The maps are rebuilt with them at the next monthly run after it's pushed.
+- Step 4 (the pipeline's lanes, signposts and search index) is done and pushed (my-pipeline
+  c85a27e). The maps get them at the next monthly run.
+- Step 5 (lanes and signposts in the app) is built and tested, not yet committed.
 - Steps 3, 5 and 6 are planned and not started.
 
 ## Goal
@@ -180,7 +181,7 @@ Both go into the same monthly build, so the maps are rebuilt once.
     gershayim and hyphens dropped.
   - **Measure its size on Israel** before deciding on the format.
 
-### 5. Lanes and signposts in the app
+### 5. Lanes and signposts in the app (built)
 
 - The `/roads` answer gets the approaching road's lanes and destination. The probe is also laid
   backwards from the turn (50 to 150 m before it).
@@ -195,6 +196,43 @@ Both go into the same monthly build, so the maps are rebuilt once.
   `destination`/`destination:ref` of the link).
 - **Older maps** have no lanes and nothing changes. The maps' Update card already handles maps
   without MapAround's trails, and the same works here.
+
+**As built (2026-12-17):**
+- **The answer** (`RoadNames`): each road gets four more fields, `lanes`, `destination`,
+  `destinationRef` and `junctionRef`, for the way the route goes along it.
+  - `turn:lanes:forward`/`:backward` by the route's direction against the way's drawing. Plain
+    `turn:lanes` counts only on one-way roads (`oneway`, motorways, roundabouts).
+  - `destination` the same way, plain `destination` also on a two-way road the route goes along
+    as drawn.
+  - The ";" the pipeline puts after numbers is dropped. An answer with only the first three
+    fields (an older service) still reads.
+- **Probes:** a driven route (car, jeep) gets a second probe per turn, 30 m to 2 m before it
+  (`b`), matched with the legs nearest the turn counting most: where a road is cut in two
+  before a junction, its last piece is the one with the turn lanes.
+  - Turns that may leave a motorway are marked (`x`). When their road is a `*_link` without its
+    own `junction:ref`, the exit's number comes from the map's `motorway_junction` point within
+    60 m (read with `MfSelector.POIS`, only there).
+  - The turn list reads the signs too, not the lanes.
+- **Lanes** (`LaneGuide`): the lanes for a turn are those with its arrows, else the nearest
+  arrows (a left turn from a `slight_left` lane, a keep-right from `right`). Shown when there
+  are two lanes or more, some for the turn and some not.
+  - The strip sits under the banner within 2 km of the turn, drawn left to right in Hebrew too.
+  - The voice says them on motorways and trunk roads only, and only when the lanes are at one
+    side ("use the right two lanes"; lanes in the middle aren't said).
+  - Android Auto: `Step.addLane` with `LaneDirection` shapes and a lanes image.
+- **Signs** (`RoadNames.sign`, `Guidance.Sign`): "Take exit 21 towards Netanya, Hadera" (two
+  places at most), "Keep right towards Route 4" from `destination:ref`. The road's name is left
+  out when the sign says where it goes. A sign the voice can't read (Hebrew places for an
+  English voice) is shown but not said.
+- **Checked on Israel's map** built with step 4, with car routes from brouter.de:
+  - Lanes in Israel are sparse: 67 of the 19,136 road ways around Tel Aviv have `turn:lanes`,
+    133 have `destination`. Of the 874 `motorway_junction` points, nearly all have a name
+    only; exit numbers come mostly from `junction:ref` on the links ("Take exit 17").
+  - Ten routes through lane-tagged junctions: the lanes found and marked as expected. A left turn
+    onto Shai Agnon gave `left* | left;through* | through`; a slight right towards Namir gave
+    `left | left | right* | right*`. No strip where every lane fits, or for a U-turn.
+  - Reading is fast: 28 probes, half of them before-turn ones, in 45 ms.
+  - On the emulator, the strip shows under the banner, left to right in Hebrew.
 
 ### 6. Offline search from the index
 

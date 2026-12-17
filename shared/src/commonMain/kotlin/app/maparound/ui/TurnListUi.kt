@@ -50,8 +50,8 @@ private const val ROADS_BATCH = 24
 /**
  * The turns of [route] ([maneuvers] along it), each with the distance to it, in a sheet. [roads]:
  * the roads they lead onto, when navigation has read them; else they're read here, from the maps
- * ([NavigationSession.roadSource]). [alongM]: how far along the route we are while navigating,
- * the turns behind left out.
+ * ([NavigationSession.roadSource]), with the exits' signs when the route [drives]. [alongM]: how
+ * far along the route we are while navigating, the turns behind left out.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,16 +61,18 @@ fun TurnListSheet(
     roads: Map<Int, RoadName>?,
     alongM: Double?,
     onDismiss: () -> Unit,
+    drives: Boolean = false,
     /** Under the title: the route's length and time, or while navigating what's left of them. */
     summary: String = listOfNotNull(Fmt.distance(route.stats.distanceM.toFloat()), route.durationS?.let(Fmt::duration)).joinToString(" · "),
 ) {
     val all = remember(route, maneuvers) { TurnList.steps(route.points, maneuvers) }
     val steps = if (alongM == null) all else TurnList.ahead(all, alongM)
-    val read by produceState(emptyMap<Int, RoadName>(), route, maneuvers, roads == null) {
+    val read by produceState(emptyMap<Int, RoadName>(), route, maneuvers, roads == null, drives) {
         if (roads != null) return@produceState
         val source = NavigationSession.roadSource ?: return@produceState
         val found = HashMap<Int, RoadName>()
-        for (batch in RoadNames.probes(route.points, maneuvers).chunked(ROADS_BATCH)) {
+        // The lanes before the turns aren't shown here: only the roads they lead onto are read.
+        for (batch in RoadNames.probes(route.points, maneuvers, drives).filter { !it.second.before }.chunked(ROADS_BATCH)) {
             val bytes = try {
                 source(RoadNames.path(batch.map { it.second }))
             } catch (e: CancellationException) {
@@ -118,7 +120,7 @@ fun TurnsButton(state: PlannerSession.State) {
     }
     if (open && route != null) {
         val maneuvers = remember(route, state.waypoints) { Guidance.maneuvers(route.points, route.maneuvers, state.waypoints) }
-        TurnListSheet(route, maneuvers, roads = null, alongM = null, onDismiss = { open = false })
+        TurnListSheet(route, maneuvers, roads = null, alongM = null, onDismiss = { open = false }, drives = state.profile.drives)
     }
 }
 
@@ -157,7 +159,7 @@ private fun TurnRow(s: TurnList.Step, road: RoadName?, next: Boolean) {
             color = if (next) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            Guidance.instruction(s.maneuver, RoadNames.label(road)),
+            Guidance.instruction(s.maneuver, RoadNames.label(road), RoadNames.sign(road)),
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (next) FontWeight.Bold else null,

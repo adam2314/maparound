@@ -21,8 +21,21 @@ import kotlin.math.sqrt
  * A road or path as an offline map names it: [name] with its other languages (mapsforge's
  * "local\rlang\bname…"), [ref] its number ("6", "A1;E15"), [highway] its kind ("motorway").
  * All null but [highway]: the route goes along a road without a name.
+ *
+ * What MapAround's maps also have (older maps and other maps don't), for the way the route goes
+ * along the road: [lanes] its turn:lanes ("left|through|through;right"), [destination] where it
+ * leads as signposted ("Tel Aviv;Netanya") and [destinationRef] the numbers on the sign ("2;4"),
+ * [junctionRef] the number of the exit it leaves by ("21").
  */
-data class RoadName(val name: String?, val ref: String?, val highway: String?)
+data class RoadName(
+    val name: String?,
+    val ref: String?,
+    val highway: String?,
+    val lanes: String? = null,
+    val destination: String? = null,
+    val destinationRef: String? = null,
+    val junctionRef: String? = null,
+)
 
 /**
  * The names of the roads a route turns onto, read from the offline maps: BRouter's routes have
@@ -33,8 +46,17 @@ data class RoadName(val name: String?, val ref: String?, val highway: String?)
  * asks it for [path]; [app.maparound.map.maplibre.TileService] answers with [read]): plain logic here.
  */
 object RoadNames {
-    /** Points along a route after a turn; [roundabout]: around a roundabout first, which isn't the road turned onto. */
-    class Probe(val points: List<GeoPoint>, val roundabout: Boolean = false)
+    /**
+     * Points along a route after a turn; [roundabout]: around a roundabout first, which isn't the
+     * road turned onto. [before]: the points lead up to the turn instead, for the lanes of the road
+     * it's made from. [exit]: the turn may leave a motorway, whose exit number is looked for.
+     */
+    class Probe(
+        val points: List<GeoPoint>,
+        val roundabout: Boolean = false,
+        val before: Boolean = false,
+        val exit: Boolean = false,
+    )
 
     /** How far along the route a turn's probe looks, metres, and how far apart its points are. */
     private const val PROBE_M = 64.0
@@ -44,6 +66,14 @@ object RoadNames {
 
     /** A probe shorter than this (the next turn follows at once) says nothing. */
     private const val SHORTEST_M = 10.0
+
+    /** How far before a turn its [Probe.before] starts and ends, metres, and how far apart its points are. */
+    private const val BEFORE_M = 30.0
+    private const val BEFORE_END_M = 2.0
+    private const val BEFORE_STEP_M = 6.0
+
+    /** How near the turn a motorway exit's point (its number) is looked for, metres. */
+    private const val EXIT_NEAR_M = 60.0
 
     /** A road runs along the route where it's this close and this near its direction. */
     private const val NEAR_M = 15.0
@@ -55,19 +85,30 @@ object RoadNames {
     /**
      * The probes for the turns among [maneuvers] along [points], each with its maneuver's route
      * point index ([Maneuver.index]): none at stops without a turn or at the arrival, nor where the
-     * next turn follows within a few metres.
+     * next turn follows within a few metres. When the route [drives], also each turn's
+     * [Probe.before] (for its lanes) and the exits looked for.
      */
-    fun probes(points: List<GeoPoint>, maneuvers: List<Maneuver>): List<Pair<Int, Probe>> {
+    fun probes(points: List<GeoPoint>, maneuvers: List<Maneuver>, drives: Boolean = false): List<Pair<Int, Probe>> {
         if (points.size < 2) return emptyList()
         val cum = Guidance.cumulative(points)
         val end = cum.last()
         val turns = maneuvers.filter { it.turn != Turn.ARRIVE && it.turn != Turn.STOP && it.index in 0 until points.lastIndex }
             .sortedBy { it.index }
         val out = ArrayList<Pair<Int, Probe>>()
+        var last = -1
         for ((k, m) in turns.withIndex()) {
-            if (out.lastOrNull()?.first == m.index) continue
+            if (last == m.index) continue
             val from = cum[m.index]
             val roundabout = m.turn == Turn.ROUNDABOUT || m.turn == Turn.ROUNDABOUT_CW
+            if (drives && !roundabout) {
+                val prevAt = turns.getOrNull(k - 1)?.let { cum[it.index] } ?: 0.0
+                val a = max(prevAt + 2.0, from - BEFORE_M)
+                val b = from - BEFORE_END_M
+                if (b - a >= SHORTEST_M) {
+                    val n = max(2, floor((b - a) / BEFORE_STEP_M).toInt() + 1)
+                    out += m.index to Probe(List(n) { i -> pointAt(points, cum, a + (b - a) * i / (n - 1)) }, before = true)
+                }
+            }
             val nextAt = turns.getOrNull(k + 1)?.let { cum[it.index] } ?: end
             val length = min(if (roundabout) ROUNDABOUT_PROBE_M else PROBE_M, min(nextAt - 2.0, end) - from)
             if (length < SHORTEST_M) continue
@@ -75,10 +116,17 @@ object RoadNames {
             val n = max(2, floor(length / step).toInt() + 1)
             val start = min(3.0, length / 4)
             val samples = List(n) { i -> pointAt(points, cum, from + start + (length - start) * i / (n - 1)) }
-            out += m.index to Probe(samples, roundabout)
+            out += m.index to Probe(samples, roundabout, exit = drives && m.turn in EXITS)
+            last = m.index
         }
         return out
     }
+
+    /** Turns that may leave a motorway by a numbered exit. */
+    private val EXITS = setOf(
+        Turn.EXIT_LEFT, Turn.EXIT_RIGHT, Turn.KEEP_LEFT, Turn.KEEP_RIGHT,
+        Turn.SLIGHT_LEFT, Turn.SLIGHT_RIGHT, Turn.LEFT, Turn.RIGHT, Turn.STRAIGHT,
+    )
 
     /** The point [along] metres along the line ([cum]: its cumulative lengths). */
     private fun pointAt(points: List<GeoPoint>, cum: DoubleArray, along: Double): GeoPoint {
@@ -99,32 +147,41 @@ object RoadNames {
 
     // ---- asking the tile service ---------------------------------------------------------------------
 
-    /** The tile service's request for [probes]' roads: `/roads/<probe>;<probe>…`, a probe `[o]lat,lon,lat,lon…`. */
+    /**
+     * The tile service's request for [probes]' roads: `/roads/<probe>;<probe>…`, a probe
+     * `[o][b][x]lat,lon,lat,lon…` (o: [Probe.roundabout], b: [Probe.before], x: [Probe.exit]).
+     */
     fun path(probes: List<Probe>): String = "/roads/" + probes.joinToString(";") { p ->
-        (if (p.roundabout) "o" else "") + p.points.joinToString(",") { "${fixed(it.lat, 5)},${fixed(it.lon, 5)}" }
+        (if (p.roundabout) "o" else "") + (if (p.before) "b" else "") + (if (p.exit) "x" else "") +
+            p.points.joinToString(",") { "${fixed(it.lat, 5)},${fixed(it.lon, 5)}" }
     }
 
     /** The probes in a request's last part ([path]); null when it isn't one. */
     fun parse(part: String): List<Probe>? {
         if (part.isEmpty()) return null
         return part.split(';').map { s ->
-            val roundabout = s.startsWith('o')
-            val numbers = s.removePrefix("o").split(',').map { it.toDoubleOrNull() ?: return null }
+            val flags = s.takeWhile { it.isLetter() }
+            val numbers = s.drop(flags.length).split(',').map { it.toDoubleOrNull() ?: return null }
             if (numbers.size < 4 || numbers.size % 2 != 0) return null
             val points = numbers.chunked(2) { (lat, lon) -> GeoPoint(lat, lon) }
             if (points.any { it.lat !in -90.0..90.0 || it.lon !in -180.0..180.0 }) return null
-            Probe(points, roundabout)
+            Probe(points, roundabout = 'o' in flags, before = 'b' in flags, exit = 'x' in flags)
         }
     }
 
-    /** The answer: a line a probe, its road's "name␟ref␟highway", empty where none was found. */
+    /**
+     * The answer: a line a probe, its road's "name␟ref␟highway␟lanes␟destination␟destination
+     * ref␟junction ref", empty where none was found.
+     */
     fun encode(roads: List<RoadName?>): ByteArray = roads.joinToString("\n") { r ->
-        if (r == null) "" else listOf(r.name, r.ref, r.highway).joinToString(SEP) { it.orEmpty().replace("\n", " ").replace(SEP, " ") }
+        if (r == null) "" else listOf(r.name, r.ref, r.highway, r.lanes, r.destination, r.destinationRef, r.junctionRef)
+            .joinToString(SEP) { it.orEmpty().replace("\n", " ").replace(SEP, " ") }
     }.encodeToByteArray()
 
+    /** [encode]'s answer read back; one with only the first three (an older service) too. */
     fun decode(bytes: ByteArray): List<RoadName?> = bytes.decodeToString().split('\n').map { line ->
-        val f = line.split(SEP)
-        if (f.size != 3) null else RoadName(f[0].ifEmpty { null }, f[1].ifEmpty { null }, f[2].ifEmpty { null })
+        val f = line.split(SEP).map { it.ifEmpty { null } }
+        if (f.size < 3) null else RoadName(f[0], f[1], f[2], f.getOrNull(3), f.getOrNull(4), f.getOrNull(5), f.getOrNull(6))
     }
 
     private const val SEP = "\u001F"
@@ -157,8 +214,41 @@ object RoadNames {
                 }
             }
         }
-        return probes.mapIndexed { i, p -> match(p, near[i]) }
+        val found = probes.mapIndexed { i, p -> match(p, near[i]) }
+        return found.mapIndexed { i, r ->
+            val p = probes[i]
+            if (r == null || !p.exit || r.junctionRef != null || r.highway?.endsWith("_link") != true) r
+            else r.copy(junctionRef = exitNumber(maps, p.points[0]))
+        }
     }
+
+    /**
+     * The number of the motorway exit at [at] (the turn): the map's exit point nearest it, within
+     * [EXIT_NEAR_M], has it (MapAround's maps keep it as junction:ref). Null where none is found.
+     */
+    private fun exitNumber(maps: List<MapsforgeFile>, at: GeoPoint): String? {
+        val dLat = EXIT_NEAR_M / 110_540.0
+        val dLon = EXIT_NEAR_M / (111_320.0 * cos(toRadians(at.lat)).coerceAtLeast(0.01))
+        var best: String? = null
+        var bestD = Double.MAX_VALUE
+        for (m in maps) {
+            val h = m.header
+            if (h.minLat > at.lat || h.maxLat < at.lat || h.minLon > at.lon || h.maxLon < at.lon) continue
+            val pois = m.readArea(READ_ZOOM, at.lat - dLat, at.lon - dLon, at.lat + dLat, at.lon + dLon, MfSelector.POIS).pois
+            for (p in pois) {
+                if (p.tags.none { it.key == "highway" && it.value == "motorway_junction" }) continue
+                val ref = p.tags.firstOrNull { it.key == "junction:ref" }?.value?.let(::clean) ?: continue
+                val dx = (p.lon - at.lon) * 111_320.0 * cos(toRadians(at.lat))
+                val dy = (p.lat - at.lat) * 110_540.0
+                val d = dx * dx + dy * dy
+                if (d < bestD && d <= EXIT_NEAR_M * EXIT_NEAR_M) { bestD = d; best = ref }
+            }
+        }
+        return best
+    }
+
+    /** A value as the maps keep it, without the ";" MapAround's maps put after a number. */
+    private fun clean(v: String): String? = v.trim().trimEnd(';').trim().takeIf { it.isNotEmpty() }
 
     /** South, west, north, east around a probe's points, [NEAR_M] wider. */
     private fun box(p: Probe): DoubleArray? {
@@ -200,30 +290,59 @@ object RoadNames {
         val need = if (probe.roundabout) min(3, legs) else max(1, (legs + 1) / 2)
         var best: MfWay? = null
         var bestCost = Double.MAX_VALUE
+        var bestAlong = 0.0
+        val along = DoubleArray(1)
         for (w in ways) {
             if (probe.roundabout && w.rings.any { closed(it) }) continue
             if (!touches(w, box)) continue
             var hits = 0
             var cost = 0.0
+            var with = 0.0
             for (k in 0 until legs) {
-                val d = nearest(w, mx[k], my[k], dir[k], o, kx, ky)
+                // Leading up to a turn, the road nearest it counts most: the one the turn is made
+                // from, where a road is cut in two before a junction (for its turn lanes).
+                val weight = if (probe.before) k + 1.0 else 1.0
+                val d = nearest(w, mx[k], my[k], dir[k], o, kx, ky, along)
                 if (d <= NEAR_M) {
                     hits++
-                    cost += d
+                    cost += d * weight
+                    with += along[0] * weight
                 } else {
-                    cost += NEAR_M
+                    cost += NEAR_M * weight
                 }
             }
             if (hits >= need && cost < bestCost) {
                 bestCost = cost
                 best = w
+                bestAlong = with
             }
         }
         val w = best ?: return null
+        return roadOf(w, forward = bestAlong >= 0)
+    }
+
+    /**
+     * [w] as a [RoadName], for a route along it the way it's drawn ([forward]) or against it: the
+     * lanes and signs of that way (turn:lanes:forward or :backward; turn:lanes on a one-way road).
+     */
+    private fun roadOf(w: MfWay, forward: Boolean): RoadName {
+        fun tag(key: String) = w.tags.firstOrNull { it.key == key }?.value?.let(::clean)
+        val highway = tag("highway")
+        val oneway = when (tag("oneway")) {
+            "yes", "1", "true", "-1" -> true
+            "no", "0", "false" -> false
+            else -> highway == "motorway" || highway == "motorway_link" || tag("junction") == "roundabout"
+        }
+        val way = if (forward) "forward" else "backward"
+        fun directed(key: String) = tag("$key:$way") ?: tag(key)?.takeIf { oneway || (forward && tag("$key:backward") == null) }
         return RoadName(
             w.tags.firstOrNull { it.key == "name" }?.value?.takeIf { it.isNotBlank() },
             w.tags.firstOrNull { it.key == "ref" }?.value?.takeIf { it.isNotBlank() },
-            w.tags.firstOrNull { it.key == "highway" }?.value,
+            highway,
+            lanes = tag("turn:lanes:$way") ?: tag("turn:lanes")?.takeIf { oneway },
+            destination = directed("destination"),
+            destinationRef = directed("destination:ref"),
+            junctionRef = tag("junction:ref"),
         )
     }
 
@@ -238,8 +357,11 @@ object RoadNames {
         s <= box[2] && n >= box[0] && west <= box[3] && e >= box[1]
     }
 
-    /** How far the point ([x], [y] metres from [o]) is from [w]'s legs that go its way ([dir]); infinite when none. */
-    private fun nearest(w: MfWay, x: Double, y: Double, dir: Double, o: GeoPoint, kx: Double, ky: Double): Double {
+    /**
+     * How far the point ([x], [y] metres from [o]) is from [w]'s legs that go its way ([dir]);
+     * infinite when none. [along] gets 1 when the nearest goes the way it's drawn, else -1.
+     */
+    private fun nearest(w: MfWay, x: Double, y: Double, dir: Double, o: GeoPoint, kx: Double, ky: Double, along: DoubleArray): Double {
         var best = Double.POSITIVE_INFINITY
         for (r in w.rings) {
             var i = 0
@@ -254,13 +376,18 @@ object RoadNames {
                 val len2 = dx * dx + dy * dy
                 if (len2 < 0.01) continue
                 // Either way along the road: the route may go against the way's drawing.
-                var a = abs(atan2(dx, dy) - dir) * 180.0 / kotlin.math.PI % 180.0
+                val turn = abs(atan2(dx, dy) - dir) * 180.0 / kotlin.math.PI % 360.0
+                var a = turn % 180.0
                 if (a > 90) a = 180 - a
                 if (a > ANGLE_DEG) continue
                 val t = (((x - ax) * dx + (y - ay) * dy) / len2).coerceIn(0.0, 1.0)
                 val cx = ax + t * dx - x
                 val cy = ay + t * dy - y
-                best = min(best, sqrt(cx * cx + cy * cy))
+                val d = sqrt(cx * cx + cy * cy)
+                if (d < best) {
+                    best = d
+                    along[0] = if (turn < 90 || turn > 270) 1.0 else -1.0
+                }
             }
         }
         return best
@@ -288,13 +415,30 @@ object RoadNames {
      * The name to say: [label], when the voice ([voice], the app's language) can read it: a Hebrew
      * voice Hebrew, the others Latin letters. Null otherwise ("Turn left" alone).
      */
-    fun spoken(r: RoadName?, lang: String = I18n.contentLanguage, voice: Language = I18n.language): String? {
-        val text = label(r, lang) ?: return null
+    fun spoken(r: RoadName?, lang: String = I18n.contentLanguage, voice: Language = I18n.language): String? =
+        label(r, lang)?.takeIf { readable(it, voice) }
+
+    /** Whether [voice] can read [text]: a Hebrew voice Hebrew, the others Latin letters. */
+    private fun readable(text: String, voice: Language): Boolean {
         val letters = text.filter { it.isLetter() }
-        val readable = when (voice) {
+        return when (voice) {
             Language.HE -> letters.isEmpty() || letters.any { it in 'א'..'ת' }
             else -> letters.all { it.code < 0x250 }
         }
-        return text.takeIf { readable }
+    }
+
+    /**
+     * The sign where the route leaves by [r]: the exit's number, when [r] is a motorway's link
+     * with one, and where it leads ("Netanya, Hadera", else its road numbers: "Route 2"). Null
+     * without either. [voice]: only what that voice can read, for saying it.
+     */
+    fun sign(r: RoadName?, voice: Language? = null): Guidance.Sign? {
+        r ?: return null
+        val exit = r.junctionRef?.split(';')?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() && r.highway?.endsWith("_link") == true }
+        val places = r.destination?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct()?.take(2)
+        val numbers = r.destinationRef?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct()?.take(2)?.map(::number)
+        val toward = (places?.takeIf { it.isNotEmpty() } ?: numbers?.takeIf { it.isNotEmpty() })?.joinToString(", ")
+            ?.takeIf { voice == null || readable(it, voice) }
+        return if (exit == null && toward == null) null else Guidance.Sign(exit, toward)
     }
 }

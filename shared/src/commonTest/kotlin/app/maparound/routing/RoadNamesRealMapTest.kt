@@ -53,7 +53,8 @@ class RoadNamesRealMapTest {
 
     /**
      * With ROUTE_FILE=<a BRouter GeoJSON route asked for with timode=2> as well: prints each turn
-     * of the route with the road found for it, to look over (no checks).
+     * of the route with the road found for it, to look over (no checks). With DRIVES=1, as a car's
+     * route: with the exits' signs, and the lanes before each turn.
      */
     @Test
     fun turnsOfARouteFile() {
@@ -65,16 +66,26 @@ class RoadNamesRealMapTest {
             GeoPoint(c.jsonArray[1].jsonPrimitive.double, c.jsonArray[0].jsonPrimitive.double)
         }
         val turns = Guidance.maneuvers(points, Guidance.brouterHints(geojson), listOf(points.first(), points.last()))
-        val probes = RoadNames.probes(points, turns)
+        val drives = testEnv("DRIVES") == "1"
+        val probes = RoadNames.probes(points, turns, drives)
         val handle = openFile(path)
         try {
+            val started = nowMillis()
             val roads = RoadNames.read(listOf(MapsforgeFile(handle)), probes.map { it.second })
-            val byIndex = probes.map { it.first }.zip(roads).toMap()
+            println("RoadNamesRealMapTest: ${probes.size} probes read in ${nowMillis() - started} ms")
+            val found = probes.zip(roads)
+            val byIndex = found.filter { !it.first.second.before }.associate { it.first.first to it.second }
+            val before = found.filter { it.first.second.before }.associate { it.first.first to it.second }
             val cum = Guidance.cumulative(points)
             for (m in turns) {
                 val r = byIndex[m.index]
+                val lanes = LaneGuide.forTurn(before[m.index]?.lanes, m.turn)?.takeIf { it.useful }
+                val strip = lanes?.lanes?.joinToString(" | ") { l -> l.directions.joinToString(";") + if (l.take) "*" else "" }
                 println("RoadNamesRealMapTest: ${(cum[m.index] / 100).toInt() / 10.0} km  " +
-                    Guidance.instruction(m, RoadNames.label(r, "en")) + "   [$r]")
+                    Guidance.instruction(m, RoadNames.label(r, "en"), RoadNames.sign(r)) +
+                    (strip?.let { "   lanes: $it (${LaneGuide.said(lanes) ?: "-"}, on ${before[m.index]?.highway})" } ?: "") +
+                    (before[m.index]?.let { "   before: ${it.highway} ${it.lanes}" } ?: "") +
+                    "   [$r]")
             }
         } finally {
             handle.close()

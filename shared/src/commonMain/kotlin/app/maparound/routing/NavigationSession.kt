@@ -1,5 +1,6 @@
 package app.maparound.routing
 
+import app.maparound.i18n.I18n
 import app.maparound.i18n.T
 import app.maparound.sensors.GeoFix
 import app.maparound.shared.util.nowMillis
@@ -37,9 +38,14 @@ object NavigationSession {
         val error: String? = null,
         /** The roads the maneuvers lead onto, by [Maneuver.index], as they are read from the maps ([roadSource]). */
         val roads: Map<Int, RoadName> = emptyMap(),
+        /** The roads the maneuvers are made from (driving: for their lanes), by [Maneuver.index]. */
+        val approaches: Map<Int, RoadName> = emptyMap(),
     ) {
         /** What to do at [m] for the screens, with the road it leads onto when that is known. */
-        fun instruction(m: Maneuver): String = Guidance.instruction(m, RoadNames.label(roads[m.index]))
+        fun instruction(m: Maneuver): String = roads[m.index].let { Guidance.instruction(m, RoadNames.label(it), RoadNames.sign(it)) }
+
+        /** The lanes before [m], those for it marked, when the maps have them and they help. */
+        fun lanes(m: Maneuver): Lanes? = LaneGuide.forTurn(approaches[m.index]?.lanes, m.turn)?.takeIf { it.useful }
     }
 
     /** Says instructions aloud (Android: TextToSpeech). */
@@ -282,6 +288,12 @@ object NavigationSession {
         )
         navigator = nav
         nav.road = { m -> RoadNames.spoken(_state.value.roads[m.index]) }
+        nav.sign = { m -> RoadNames.sign(_state.value.roads[m.index], voice = I18n.language) }
+        // Lanes are said on motorways and the like, where they're kept to for a long way.
+        nav.lanes = { m ->
+            val s = _state.value
+            s.approaches[m.index]?.takeIf { it.highway?.removeSuffix("_link") in SAID_LANES }?.let { LaneGuide.said(s.lanes(m)) }
+        }
         _state.value = State(
             active = true, profile = profile, route = route, maneuvers = nav.maneuvers,
             progress = _state.value.progress.takeIf { fromHere },
@@ -299,11 +311,14 @@ object NavigationSession {
         roadsJob?.cancel()
         roadsJob = null
         val source = roadSource ?: return
-        val probes = RoadNames.probes(nav.route.points, nav.maneuvers)
+        val drives = nav.profile.drives
+        val probes = RoadNames.probes(nav.route.points, nav.maneuvers, drives)
         if (probes.isEmpty()) return
-        val batches = listOf(probes.take(FIRST_ROADS)) + probes.drop(FIRST_ROADS).chunked(ROADS_BATCH)
+        val first = if (drives) 2 * FIRST_ROADS else FIRST_ROADS
+        val batches = listOf(probes.take(first)) + probes.drop(first).chunked(ROADS_BATCH)
         roadsJob = scope.launch {
             val found = HashMap<Int, RoadName>()
+            val before = HashMap<Int, RoadName>()
             for (batch in batches) {
                 if (batch.isEmpty()) continue
                 val bytes = try {
@@ -315,8 +330,8 @@ object NavigationSession {
                 } ?: return@launch
                 if (navigator !== nav) return@launch
                 val roads = RoadNames.decode(bytes)
-                batch.forEachIndexed { k, (index, _) -> roads.getOrNull(k)?.let { found[index] = it } }
-                _state.value = _state.value.copy(roads = found.toMap())
+                batch.forEachIndexed { k, (index, probe) -> roads.getOrNull(k)?.let { (if (probe.before) before else found)[index] = it } }
+                _state.value = _state.value.copy(roads = found.toMap(), approaches = before.toMap())
             }
         }
     }
@@ -341,6 +356,9 @@ object NavigationSession {
 
     /** Further than this from a followed line, with no route to it: no straight line there. */
     private const val STRAIGHT_APPROACH_MAX_M = 2_000.0
+
+    /** The roads whose lanes are said ([Navigator.lanes]): elsewhere they're only shown. */
+    private val SAID_LANES = setOf("motorway", "trunk")
 
     /** Roads read at once for a new route, then in batches of [ROADS_BATCH]. */
     private const val FIRST_ROADS = 4

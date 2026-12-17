@@ -59,6 +59,26 @@ open class NavTexts {
     /** A road's number when it is only digits: "Route 6". */
     open fun routeNumber(ref: String) = "Route $ref"
 
+    /** A motorway exit by its number: "Take exit 21". */
+    open fun takeExit(number: String) = "Take exit $number"
+
+    /** A turn with where the sign says it leads: "Take exit 21 towards Netanya"; [action] is one of the turns above. */
+    open fun towards(action: String, where: String) = "$action towards $where"
+
+    /**
+     * Which lanes to be in for a turn, said after it: "use the left lane", "use the right two
+     * lanes" ([count] lanes at the [left] side of the road, or the right).
+     */
+    open fun useLanes(left: Boolean, count: Int): String {
+        val side = if (left) "left" else "right"
+        return when (count) {
+            1 -> "use the $side lane"
+            2 -> "use the $side two lanes"
+            3 -> "use the $side three lanes"
+            else -> "use the $side $count lanes"
+        }
+    }
+
     /** At a stop with no turn there (not shown on its own). */
     open val continueOn = "Continue"
 
@@ -256,6 +276,18 @@ object NavTextsHe : NavTexts() {
     override fun roundaboutExit(exit: Int) = "בכיכר, יציאה ${ordinal(exit)}"
     override fun onto(action: String, road: String) = "$action אל $road"
     override fun routeNumber(ref: String) = "כביש $ref"
+    override fun takeExit(number: String) = "יציאה $number"
+    override fun towards(action: String, where: String) = "$action לכיוון $where"
+    override fun useLanes(left: Boolean, count: Int): String {
+        val side = if (left) "השמאלי" else "הימני"
+        val sides = if (left) "השמאליים" else "הימניים"
+        return when (count) {
+            1 -> "להשתמש בנתיב $side"
+            2 -> "להשתמש בשני הנתיבים $sides"
+            3 -> "להשתמש בשלושת הנתיבים $sides"
+            else -> "להשתמש ב־$count הנתיבים $sides"
+        }
+    }
     override val continueOn = "להמשיך"
     override val arrive = "הגעה"
 
