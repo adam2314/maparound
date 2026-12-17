@@ -24,11 +24,14 @@ data class CatalogEntry(
      */
     val basic: Boolean = false,
     /**
-     * Where its public transport's details are (the side file next to MapAround's map, for the
-     * lines it has built in), or null: a map without them.
+     * Its public transport's details (the side file next to MapAround's map, for the lines it has
+     * built in), or null: a map without them.
      */
-    val transit: String? = null,
+    val transit: SideFile? = null,
 ) {
+    /** A file that goes with a map: where it is, and its size and sha256 (lower-case hex) when known. */
+    data class SideFile(val url: String, val size: Long? = null, val sha256: String? = null)
+
     val name: String get() = path.removeSuffix("/").substringAfterLast('/')
     val title: String get() = MapNames.pretty(name)
 

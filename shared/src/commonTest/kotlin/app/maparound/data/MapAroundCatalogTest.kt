@@ -38,7 +38,10 @@ class MapAroundCatalogTest {
         assertEquals(1794518585000, austria.modified)
         assertNull(austria.unavailable)
         // Its public transport's details; a map without lines (an older one) has none.
-        assertEquals("https://github.com/o/r/releases/download/maps-2026-11/europe__austria.transit.json", austria.transit)
+        assertEquals(
+            CatalogEntry.SideFile("https://github.com/o/r/releases/download/maps-2026-11/europe__austria.transit.json", 4100, "aa"),
+            austria.transit,
+        )
         assertNull(all[2].transit)
         assertEquals(CatalogEntry.Unavailable.NEEDS_FUNDING, all[1].unavailable)
         assertNull(all[1].url)

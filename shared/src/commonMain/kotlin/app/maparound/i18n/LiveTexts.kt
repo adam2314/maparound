@@ -31,6 +31,13 @@ open class LiveTexts {
     open val transitModes = listOf("Train", "Metro", "Light rail", "Tram", "Ferry", "Bus")
     open val transitNote = "Lines and stops from MapAround's maps (OpenStreetMap). An older map has none until it's updated."
     open val transitZoomIn = "Zoom in for the bus lines."
+    open val transitStop = "Stop"
+    open val transitLinesHere = "Lines here"
+    open val transitTapLine = "Tap a line to see its route."
+    open val transitNoDetails = "Its lines' details come with MapAround's map of the area: they're fetched when there's a signal."
+    open val transitNoDetailsWeb = "Line details are in the app (not yet in the web app)."
+    open val transitLine = "Line"
+    open fun transitOperator(op: String) = "Operator: $op"
 
     open val windAnimation = "Wind, moving"
     open val weatherMaps = "Weather maps"
@@ -204,6 +211,13 @@ object LiveTextsHe : LiveTexts() {
     override val transitModes = listOf("רכבת", "מטרו", "רכבת קלה", "חשמלית", "מעבורת", "אוטובוס")
     override val transitNote = "קווים ותחנות מהמפות של MapAround (OpenStreetMap). במפה ישנה אין אותם עד שמעדכנים אותה."
     override val transitZoomIn = "יש להתקרב כדי לראות את קווי האוטובוס."
+    override val transitStop = "תחנה"
+    override val transitLinesHere = "קווים כאן"
+    override val transitTapLine = "הקשה על קו מראה את המסלול שלו."
+    override val transitNoDetails = "פרטי הקווים מגיעים עם המפה של MapAround לאזור: הם מורדים כשיש קליטה."
+    override val transitNoDetailsWeb = "פרטי הקווים יש באפליקציה (עדיין לא באתר)."
+    override val transitLine = "קו"
+    override fun transitOperator(op: String) = "מפעיל: $op"
 
     override fun radarAt(time: String) = "מכ״ם הגשם ב־${ltr(time)}, תמונה חדשה כל 10 דקות."
     override val radarScale = "תכלת: גשם קל · כחול כהה: חזק · צהוב עד אדום: חזק מאוד. חד עד זום 8, מוגדל מקרוב יותר."

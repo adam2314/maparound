@@ -1199,11 +1199,13 @@ fun MapScreen(
             ?.let { ride -> live.buses.firstOrNull { it.rideId == ride } }
         val camera = key?.takeIf { it.startsWith(app.maparound.stats.Cameras.TAP) }?.removePrefix(app.maparound.stats.Cameras.TAP)
             ?.let { id -> live.cameras.firstOrNull { it.id == id } }
+        val transitKey = key?.takeIf { it.startsWith(app.maparound.stats.Transit.TAP) }
         // Israel's localities' legend zoomed in, when they're on; else the countries'.
         val showLocalities = dataZoom >= LOCALITIES_ZOOM && dataLayers.locality != null
         when {
             basin != null -> BasinCard(basin, onPin = { p, label -> pin = p; pinLabel = label; dataSelected = null }, onClose = { dataSelected = null })
             camera != null -> CameraCard(camera, onClose = { dataSelected = null })
+            transitKey != null -> TransitCard(transitKey, controller, onSelect = { dataSelected = it }, onClose = { dataSelected = null })
             weatherAt != null -> WeatherCard(weatherAt.first, weatherAt.second, stats, onClose = { dataSelected = null })
             photo != null -> PhotoCard(photo, stats, onClose = { dataSelected = null })
             bus != null -> BusCard(bus, live.routes[bus.lineRef], stats, onClose = { dataSelected = null })
@@ -1277,6 +1279,7 @@ fun MapScreen(
         key?.takeIf { it.startsWith(app.maparound.stats.Weather.TAP) }?.let(app.maparound.stats.Weather::placeOf)
             ?.let { return l.weatherHere to app.maparound.i18n.ltr(Fmt.point(it.first, it.second)) }
         if (after(app.maparound.stats.StreetPhotos.TAP) != null) return l.streetPhotos to null
+        if (key != null && key.startsWith(app.maparound.stats.Transit.TAP)) return transitSummary(key)
         after(app.maparound.stats.Buses.TAP)?.toLongOrNull()?.let { ride -> live.buses.firstOrNull { it.rideId == ride } }?.let { bus ->
             val route = live.routes[bus.lineRef]
             return (if (route != null && route.number.isNotBlank()) l.line(route.number) else l.buses) to route?.operator

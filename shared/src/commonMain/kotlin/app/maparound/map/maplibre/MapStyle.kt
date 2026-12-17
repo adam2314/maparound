@@ -69,8 +69,8 @@ class MapStyle(
         night: Boolean = false,
         /** The offline maps' buildings standing up, for a tilted map (the car's 3D). */
         buildings3d: Boolean = false,
-        /** Public transport ([TransitStyle]) without these modes; null: none. */
-        transit: Set<String>? = null,
+        /** Public transport ([TransitStyle]) as shown; null: none. */
+        transit: app.maparound.stats.TransitShown? = null,
     ): String = buildJsonObject {
         val tilesBaseUrl = tiles.baseUrl
         put("version", 8)
@@ -266,7 +266,7 @@ class MapStyle(
         ))
     }
 
-    private fun overlayLayers(dataRasters: List<OnlineSource>, transit: Set<String>?): List<JsonObject> = listOf(
+    private fun overlayLayers(dataRasters: List<OnlineSource>, transit: app.maparound.stats.TransitShown?): List<JsonObject> = listOf(
         // The data view (the web app): the time zones, or the countries coloured by a figure until
         // zoom 7; rasters over them (GPS traces, rain radar); street photos; Israel's localities
         // from 6; buses; the weather's points; the zones' offsets.

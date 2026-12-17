@@ -52,7 +52,8 @@ class MapLibreSurface(
     private var trailOverlay = false
     private var dataRasters: List<OnlineSource> = emptyList()
     private var photoTiles: String? = null
-    private var transit: Set<String>? = null
+    private var transit: app.maparound.stats.TransitShown? = null
+    private var transitVersion: String? = null
 
     init {
         native.setCallbacks(object : NativeMapCallbacks {
@@ -71,6 +72,8 @@ class MapLibreSurface(
                     tapped.startsWith(TAP_PLACE) -> l.onPlaceTap(tapped.removePrefix(TAP_PLACE))
                     // A shown route or track: the planner or a tool takes the tap first (a point on it), else its card.
                     tapped.startsWith(TAP_TRACK) -> if (!l.onTap(GeoPoint(lat, lon))) l.onTrackTap(tapped.removePrefix(TAP_TRACK))
+                    // Public transport: the place, whose lines and stops its card looks up.
+                    tapped.startsWith(app.maparound.stats.Transit.TAP) -> l.onDataTap(app.maparound.stats.Transit.placeKey(lat, lon))
                     tapped.startsWith("data:") -> l.onDataTap(tapped)
                     else -> tapMap(l, GeoPoint(lat, lon))
                 }
@@ -380,10 +383,14 @@ class MapLibreSurface(
         rebuild()
     }
 
-    override suspend fun setTransit(hidden: Set<String>?, maps: List<String>, streamed: List<app.maparound.map.RemoteMap>) {
+    override suspend fun setTransit(shown: app.maparound.stats.TransitShown?, maps: List<String>, streamed: List<app.maparound.map.RemoteMap>) {
         // Over an online map the tile service has no maps but these (the offline one gives it its own).
-        if (hidden != null && base !is BaseMap.Offline) withContext(Dispatchers.Default) { tiles.setMaps(maps, streamed) }
-        transit = hidden
+        if (shown != null && base !is BaseMap.Offline) withContext(Dispatchers.Default) { tiles.setMaps(maps, streamed) }
+        // Rebuilt for a change of what's shown, or of the maps (their tiles' addresses).
+        val version = tiles.transitVersion
+        if (shown == transit && version == transitVersion) return
+        transit = shown
+        transitVersion = version
         rebuild()
     }
 

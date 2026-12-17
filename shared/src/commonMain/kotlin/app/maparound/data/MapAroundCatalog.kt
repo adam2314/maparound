@@ -156,7 +156,9 @@ class MapAroundCatalog(
                     sizeBytes = size,
                     modified = m.string("date")?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() },
                     url = url,
-                    transit = (m["transit"] as? JsonObject)?.string("url"),
+                    transit = (m["transit"] as? JsonObject)?.let { t ->
+                        t.string("url")?.let { CatalogEntry.SideFile(it, t["size"]?.jsonPrimitive?.longOrNull, t.string("sha256")) }
+                    },
                     unavailable = when {
                         url != null -> null
                         m.string("status") == "needs-funding" -> CatalogEntry.Unavailable.NEEDS_FUNDING

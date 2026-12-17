@@ -9,6 +9,11 @@
   - **Stops and stations:** with their names. A station whose two tracks each have a stop shows
     its name once.
   - **Legend:** by mode. A tap hides a mode or puts it back.
+  - **Tapping:** a stop shows its name, code and lines; a street shows the lines along it. A
+    line's number opens its card (name, directions, operator and network, a link to
+    OpenStreetMap), and the map picks the line out with its stops, fades the others and fits its
+    route. Closing it goes back to the stop. The details come with each map in a small file of
+    its own, fetched when there's a signal (not yet on the web).
   - **Where it comes from:** OpenStreetMap's routes, built into MapAround's maps by the map
     pipeline. The maps get them at the next monthly build.
   - **Older maps:** a map from before then has none. With the layer on, it offers the map's

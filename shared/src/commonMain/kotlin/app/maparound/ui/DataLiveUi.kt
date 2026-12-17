@@ -132,6 +132,9 @@ private const val CAMERAS_RETRY_MAX_MS = 120_000L
 private const val PHOTOS_ZOOM = StreetPhotos.PHOTOS_ZOOM + 1.0
 
 private const val RADAR_REFRESH_MS = 5 * 60_000L
+
+/** How long after the maps change their public transport's details are looked for (not at the start's busiest). */
+private const val SIDE_FILES_AFTER_MS = 4_000L
 private const val WEATHER_REFRESH_MS = 15 * 60_000L
 private const val BUSES_REFRESH_MS = 60_000L
 
@@ -333,11 +336,17 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
     WatershedsEffect(map, stats != null && dataView && layers.watersheds, live)
     // Public transport: the tile service's tiles from the maps, without the modes taken off; over
     // an online map too, from the installed and streamed maps.
-    val transit = DataView.hiddenTransit.takeIf { dataView && layers.transit }
+    val transit = if (dataView && layers.transit) app.maparound.stats.TransitShown(DataView.hiddenTransit, DataView.transitPick, DataView.transitPickColour) else null
     val offline = app.maparound.data.LocalOfflineData.current
     val installed by offline.maps.files.collectAsState()
     val streamed by (offline.streamed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<app.maparound.map.RemoteMap>()) }).collectAsState()
     LaunchedEffect(transit, installed, streamed) { map.setTransit(transit, installed.map { it.path }, streamed) }
+    // Public transport's details come with MapAround's maps: fetched a moment after a map is.
+    LaunchedEffect(installed) {
+        if (!offline.sideFiles) return@LaunchedEffect
+        delay(SIDE_FILES_AFTER_MS)
+        app.maparound.stats.TransitFiles.sync(installed, offline.catalog)
+    }
     return live
 }
 

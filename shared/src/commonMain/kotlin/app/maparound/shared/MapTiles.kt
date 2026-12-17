@@ -36,6 +36,9 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
     /** The maps but a world overview map (land and sea only): those with what's in the country. */
     private val detailed: List<MapsforgeFile> = opened.filterIndexed { i, _ -> !MapNames.isWorld(names[i]) }.map { it.second }
 
+    /** [detailed]'s names, without ".map" ("asia__israel-and-palestine"): public transport's [MapsforgeToMvt.TRANSIT_MAP]. */
+    private val detailedNames: List<String> = names.filterNot(MapNames::isWorld).map { it.removeSuffix(".map") }
+
     private val areas = maps.map { m ->
         val h = m.header
         GeoBox((h.minLat * 1e6).toInt(), (h.minLon * 1e6).toInt(), (h.maxLat * 1e6).toInt(), (h.maxLon * 1e6).toInt())
@@ -102,18 +105,16 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
         )
         complete = true
         val local = detailed
-        val far = if (remote.isNotEmpty() && z + 1 >= WorldTile.COUNTRY_MAPS_FROM_ZOOM) {
-            opened(remote.filter { it.reaches(box) }).map { it.second }
-        } else {
-            emptyList()
-        }
+        val reaching = if (remote.isNotEmpty() && z + 1 >= WorldTile.COUNTRY_MAPS_FROM_ZOOM) remote.filter { it.reaches(box) } else emptyList()
+        val far = opened(reaching)
+        val names = detailedNames + far.map { (r, _) -> r.fileName.removeSuffix(".map") }
         var t = MvtTile(z, x, y)
         try {
-            MapsforgeToMvt.fill(t, local + far, z, x, y, transit = true)
+            MapsforgeToMvt.fill(t, local + far.map { it.second }, z, x, y, transit = true, names = names)
         } catch (e: StreamUnavailable) {
             complete = false
             t = MvtTile(z, x, y)
-            MapsforgeToMvt.fill(t, local, z, x, y, transit = true)
+            MapsforgeToMvt.fill(t, local, z, x, y, transit = true, names = detailedNames)
         }
         if (!complete) MapStream.missed()
         return t.encode()

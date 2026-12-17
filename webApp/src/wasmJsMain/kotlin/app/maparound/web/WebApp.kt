@@ -134,6 +134,7 @@ class WebApp(
         addOns = false,
         terrainAddOn = true,
         webTerrain = true,
+        sideFiles = false,
     )
 
     init {

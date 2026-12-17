@@ -318,6 +318,10 @@ object DataView {
     /** Public transport's modes taken off the map from its legend ("bus", "train"…). */
     var hiddenTransit by mutableStateOf(emptySet<String>())
 
+    /** Public transport's line whose card is open, drawn picked out (in its colour, when known); null: none. */
+    var transitPick by mutableStateOf<app.maparound.stats.TransitPick?>(null)
+    var transitPickColour by mutableStateOf<String?>(null)
+
     /** Kept while the Layers sheet is closed: what was being looked for, which branches are open. */
     val query = mutableStateOf("")
     val expanded = mutableStateMapOf<String, Boolean>()

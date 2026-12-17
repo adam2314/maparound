@@ -9,6 +9,7 @@ import app.maparound.shared.mapsforge.MfTag
 import app.maparound.shared.mapsforge.MfWay
 import app.maparound.shared.mvt.MapsforgeToMvt
 import app.maparound.shared.mvt.MvtTile
+import okio.Path.Companion.toPath
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,6 +46,50 @@ class TransitTilesTest {
         // The numbers as shown.
         assertTrue("5 · 18 · 61" in tile && "5 · 18" in tile)
         assertFalse("Herzl" in tile || "Kafe" in tile)
+    }
+
+    @Test
+    fun eachKnowsItsMapAndCanBeTapped() {
+        val t = MvtTile(z, x, y).also { MapsforgeToMvt.addTransit(it, data, map = "asia__israel-and-palestine") }.encode().decodeToString()
+        assertTrue("asia__israel-and-palestine" in t && MapsforgeToMvt.TRANSIT_TAP in t)
+        // The lines' places in the side file, for the picked line's filter and the tap's card.
+        assertTrue("a;b;c" in t && "a;b" in t)
+    }
+
+    /**
+     * A line's colour as the map writer (mapsforge 0.25, my-pipeline's tag-mapping.xml) stores it:
+     * a "colour" key's "#rrggbb" or colour name only as a number, its ARGB. [WRITTEN]: three ways,
+     * pt_colour "#ff0000", "#008000" and "red".
+     */
+    @Test
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    fun theLinesColoursAsTheWriterStoresThem() {
+        val path = "${tempDir.trimEnd('/', '\\')}/maparound-pt-colour-${kotlin.random.Random.nextInt(1_000_000)}.map"
+        fileSystem.write(path.toPath()) { write(kotlin.io.encoding.Base64.decode(WRITTEN)) }
+        try {
+            val handle = openTestFile(path)
+            val map = MapsforgeFile(handle)
+            assertTrue(map.header.wayTags.any { it.key == "pt_colour" && it.value == "%i" })
+            val zoom = 14
+            val data = map.read(zoom, MapsforgeFile.lonToTileX(34.785, zoom), MapsforgeFile.latToTileY(32.075, zoom), MfSelector.TRANSIT)
+            val colours = data.ways.associate { w -> w.tags.first { it.key == "pt_ref" }.value to w.tags.firstOrNull { it.key == "pt_colour" }?.value }
+            assertEquals(mapOf("R" to "#ff0000", "R2" to "#008000", "R3" to "#ff0000"), colours)
+            handle.close()
+        } finally {
+            fileSystem.delete(path.toPath())
+        }
+    }
+
+    @Test
+    fun whatTheWriterWouldTakeForANumberLosesItsSemicolon() {
+        val stop = MfPoi(
+            north - 0.002, west + 0.002, 5,
+            listOf(MfTag("pt_stop", "bus"), MfTag("pt_name", "Central"), MfTag("pt_code", "21512;"), MfTag("pt_ref", "174;"), MfTag("pt_ids", "3;")),
+        )
+        val way = MfWay(5, listOf(MfTag("pt", "train"), MfTag("pt_ref", "S1"), MfTag("pt_ids", "0;")), listOf(line), null, null)
+        val tile = MvtTile(z, x, y).also { MapsforgeToMvt.addTransit(it, MfData(listOf(stop), listOf(way), false)) }.encode().decodeToString()
+        assertTrue("21512" in tile && "174" in tile && "Central" in tile)
+        assertFalse("21512;" in tile || "174;" in tile || "3;" in tile || "0;" in tile)
     }
 
     @Test
@@ -88,6 +133,19 @@ class TransitTilesTest {
         assertTrue(MapAroundMaps.versionIn("MapAround maps 12: …") >= MapAroundMaps.TRANSIT)
     }
 
+    private companion object {
+        /** my-pipeline's map writer's output for three lines (see [theLinesColoursAsTheWriterStoresThem]). */
+        const val WRITTEN =
+            "bWFwc2ZvcmdlIGJpbmFyeSBPU00AAADcAAAABQAAAAAAAAIcAAABon8N6KkB6TJgAhKMUAHpp5ACEwGAAQAITWVyY2F0b3IMFk1h" +
+            "cEFyb3VuZCBtYXBzIDI6IHRlc3QbbWFwc2ZvcmdlLW1hcC13cml0ZXItMC4yNS4wAAAABQ1wdD1saWdodF9yYWlsCXB0X3JlZj0l" +
+            "cwlwdF9pZHM9JXMMcHRfY29sb3VyPSVpC3B0X29mZnNldD0wAwUABwAAAAAAAAD0AAAAAAAAAAUKCAsAAAAAAAAA+QAAAAAAAABo" +
+            "DgwVAAAAAAAAAWEAAAAAAAAAuwAAAAAFAAAAAAUAAAAAAAMAAAAdABBVAQIDAAQBUgFm//8AAAABAob+Stv5E4gniCcdABBUAQID" +
+            "AAJSMgFn/wCAAAABAv7WSuOgFIgniCcdABBUAQIDAAJSMwFo//8AAAABAvavSuvHFJDOQAAAAAAAHgAAAAAeAAAAAB4AAAAAUQAA" +
+            "AAC7AAAAALsAAQAAAAAAAAAAAAAAAAAAAAAAAAAdABBVAQIDAAQBUgFm//8AAAABAp7iQLqWAe4W7hYAAwAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAcCIBVAQIDAAQBUgFm//8AAAABAtjOQNRBwhPCExvMAFQBAgMAAlIyAWf/AIAAAAEClnvuEYgniCcbREBUAQIDAAJSMwFo" +
+            "//8AAAABAo5U9jiQzkAA"
+    }
+
     /**
      * A real map of MapAround's with public transport (TRANSIT_MAP=<israel-and-palestine.map>, made
      * by my-pipeline from version 2): Tel Aviv's tiles have it in their own, not in the map's.
@@ -99,19 +157,26 @@ class TransitTilesTest {
         assertTrue(MapAroundMaps.versionIn(map.header.comment) >= MapAroundMaps.TRANSIT)
         var lines = 0
         var stops = 0
+        var coloured = 0
         for (zoom in listOf(10, 12, 14)) {
             val tx = MapsforgeFile.lonToTileX(34.78, zoom)
             val ty = MapsforgeFile.latToTileY(32.08, zoom)
             val base = MapsforgeToMvt.tile(listOf(map), zoom, tx, ty).decodeToString()
             assertFalse("pt_ids" in base, "z$zoom")
             val t = MvtTile(zoom, tx, ty)
-            MapsforgeToMvt.fill(t, listOf(map), zoom, tx, ty, transit = true)
+            MapsforgeToMvt.fill(t, listOf(map), zoom, tx, ty, transit = true, names = listOf("asia__israel-and-palestine"))
             val transit = t.encode().decodeToString()
-            if (MapsforgeToMvt.TRANSIT_LINES in transit) lines++
+            if (MapsforgeToMvt.TRANSIT_LINES in transit) {
+                lines++
+                assertTrue("asia__israel-and-palestine" in transit, "z$zoom")
+            }
+            // The trains' and the light rail's own colours (the writer keeps them as numbers).
+            if ("pt_colour" in transit && Regex("#[0-9a-f]{6}").containsMatchIn(transit)) coloured++
             if (MapsforgeToMvt.TRANSIT_STOPS in transit) stops++
             assertFalse("highway" in transit || "building" in transit, "z$zoom")
         }
         assertEquals(3, lines)
         assertTrue(stops >= 2)
+        assertEquals(3, coloured)
     }
 }

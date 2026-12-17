@@ -232,6 +232,11 @@ class OfflineData(
     val webTerrain: Boolean = false,
     /** The maps the vector map streams where no installed map reaches; null: no streaming here. */
     val streamed: StateFlow<List<app.maparound.map.RemoteMap>>? = null,
+    /**
+     * The app fetches the files that go with MapAround's maps (public transport's details) from
+     * where the maps are; the browser can't (their server doesn't allow it, CORS).
+     */
+    val sideFiles: Boolean = true,
 )
 
 val LocalOfflineData = staticCompositionLocalOf<OfflineData> { error("No OfflineData provided") }

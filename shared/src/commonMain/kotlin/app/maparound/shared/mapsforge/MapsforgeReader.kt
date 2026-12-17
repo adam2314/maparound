@@ -360,7 +360,14 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
             if (t.value.length == 2 && t.value[0] == '%') {
                 val v = when (t.value[1]) {
                     'b' -> r.byteSigned().toString()
-                    'i' -> if (t.key.contains(":colour")) "#" + r.int().toUInt().toString(16) else r.int().toString()
+                    'i' -> r.int().let { v ->
+                        when {
+                            t.key.contains(":colour") -> "#" + v.toUInt().toString(16)
+                            // MapAround's maps' public transport (pt_colour): the writer keeps its ARGB.
+                            t.key.endsWith("_colour") -> "#" + (v and 0xFFFFFF).toString(16).padStart(6, '0')
+                            else -> v.toString()
+                        }
+                    }
                     'f' -> Float.fromBits(r.int()).toString()
                     'h' -> r.shortSigned().toString()
                     's' -> r.string()

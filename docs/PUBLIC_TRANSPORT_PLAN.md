@@ -1,10 +1,12 @@
 # Public transport in the data layers (plan)
 
-Status (2026-12-16):
-- **Step 1:** committed and pushed in my-pipeline (c8f14cb). The maps get the lines at the next
-  monthly run (2027-01-16), or sooner if the Maps workflow is run by hand.
-- **Step 2:** built in the app, not committed yet.
-- **Steps 3–5:** not started.
+Status (2026-12-17):
+- **Step 1:** committed and pushed in my-pipeline (c8f14cb; the map writer's fixes, colours and
+  number-like text, in 19ccaf5). The maps get the lines at the next monthly run (2027-01-16), or
+  sooner if the Maps workflow is run by hand.
+- **Step 2:** committed in the app (5674c18), not pushed yet.
+- **Step 3:** committed in the app, not pushed yet. A line's live buses moved to step 4.
+- **Steps 4–5:** not started.
 - **Chosen:**
   - Lines and stops come from MapAround's maps: OpenStreetMap's routes, built in by the map
     pipeline, as the marked trails are.
@@ -62,7 +64,16 @@ A **Public transport** data layer (Layers → Data), on the web and the phones:
   then by number, natural order: 9 before S4), in base 36.
 - **Rail-type lines and ferries:** one copy of a way per colour (at most 4, as trails), with tags:
   - `pt` = train, subway, light_rail, tram or ferry
-  - `pt_colour` (only when the relation has one; the app picks the mode's colour otherwise)
+  - `pt_colour` (only when the relation has one; the app picks the mode's colour otherwise).
+    The map writer stores a "#rrggbb" value of a key with "colour" in it only as a number (its
+    ARGB) and drops it when the key is listed as `%s`. So tag-mapping.xml lists it as `%f`, and
+    the app's reader turns it back into "#rrggbb". The first test maps (2026-12-16) had no
+    colours for that reason; fixed before any map with lines was published.
+  - **Text that looks like a number:** the writer also takes a value for a number when, with
+    its "m"s left out and "," read as ".", it matches `-?\d+(\.\d+)?`, and drops it from a `%s`
+    key. That hit a lone line number ("174"), stop codes ("21512") and the first ten lines' ids
+    ("0" to "9": the trains, so a tap on a railway found no train). maps.py's `as_text` puts a
+    ";" after such a value ("174;"), and the app leaves it out when it makes the tiles.
   - `pt_offset`: as `trail_offset`
   - `pt_ref`: that copy's line numbers, ";"-joined
 - **Buses:** one copy of a way, not one per line (a main street has dozens), with tags:
@@ -132,18 +143,34 @@ A **Public transport** data layer (Layers → Data), on the web and the phones:
 - **What OpenStreetMap lacks:** some bus routes in Tel Aviv have their stops but no ways, so their
   stops show and their line doesn't. Step 4's GTFS fills these in.
 
-### 3. Tapping
+### 3. Tapping — built
 
 - **The side file** (moved here from step 2: only tapping needs it):
   - Downloaded with its map, and on demand for streamed maps.
   - Checked against the catalogue's sha256.
+  - Kept next to the map as `<map>.<map's size>.transit.json`. Line places change from build to
+    build, so a side file is only fetched when the catalogue's map has the installed map's size.
+    Side files of replaced or deleted maps are removed (`TransitFiles.sync`, a few seconds after
+    the maps change).
+  - Not on the web yet: GitHub's release downloads have no CORS. The card there says line details
+    are in the app. A copy on a CORS-readable branch (like the weather data's) would fix that.
+- **How a tap finds them:** the transit tiles carry each feature's map name (`map`) and a `tap`
+  key. A tap opens `data:t:@lat,lon`, and the card reads the features under that point
+  (`featuresAt`). A line's card is `data:t:l:<map>:<id>`, so a link can open it.
 
 - **A line on a street:** a card with the lines on it (colour and number chips).
 - **A chip or a line's badge:**
   - The line's card: number, name, from → to, operator and network, mode.
   - On the map: its whole route is highlighted with its stops, and the other lines are dimmed.
 - **A stop:** its name, code and the lines that stop there; a chip highlights that line.
-- **Israel:** a line's live buses, from the existing Open Bus feed (the BUSES layer).
+- **Closing a line's card** goes back to the stop or street it was opened from. A street with one
+  line opens that line's card straight away.
+- **The camera** fits the whole line, but only for a bus line under ~8 km across: further out,
+  the maps have no buses.
+- **Without a side file** (an older map, no signal yet, the web): the card shows the numbers the
+  map draws and says where the details come from.
+- **Moved to step 4:** a line's live buses (Israel). Open Bus needs the GTFS route ids, which the
+  OSM side file doesn't have.
 
 ### 4. Israel from the Ministry's GTFS (daily)
 
