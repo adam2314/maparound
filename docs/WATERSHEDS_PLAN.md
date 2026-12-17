@@ -1,7 +1,8 @@
 # Watersheds in the data view (plan)
 
 Status (2026-12-01): all four steps (the engine, the heights, the layer, the tap) are built and
-tested, on branch `watersheds`. It builds on the drainage basins ([DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md)), which are
+tested, on branch `watersheds`. Since 2026-12-17 it's a Terrain layer on every platform, not a data
+layer, and the tap is gone (see [A Terrain layer](#a-terrain-layer)). It builds on the drainage basins ([DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md)), which are
 done.
 
 ## Goal
@@ -266,4 +267,23 @@ Each step is useful on its own, on a branch of its own until it's merged.
 
 - **Names:** each basin named after its main stream, from OpenStreetMap's waterways.
 - **Ready-made basins for Israel at 30 m**, made by the pipeline. Not now: the browser was chosen.
-- **On phones:** web only for now, like the rest of the data view.
+- **A tap on a basin** opening the basin tool there, if it's missed: without catching every
+  other tap on the map.
+
+## A Terrain layer
+
+Asked for on 2026-12-17 ("watersheds in layers"; Terrain, beside contours and hill shading, was
+chosen), on every platform, phones included: a switch in **Layers → Terrain**, kept in the
+settings (`Prefs.watersheds`), over any map, offline maps or not. Its line says where they come
+from while off, and how they stand while on (`watershedsHint`: getting the terrain, zoom in,
+couldn't, the main divide). The tab's count includes it.
+
+- **Offered** where the relief tiles can be had (`watershedsOffered`: `DataKind.WATERSHEDS`, the 3D
+  view's relief source on, and the terrain): `DataKind.PHONES` now has it.
+- **The state** moved from `LiveLayers` to `DataView` (`watersheds`, `watershedsShown`), as the
+  layer no longer comes with the data layers.
+- **The tap is gone:** a Terrain layer leaves the map's taps alone; the basin tool shows a basin
+  ([DRAINAGE_BASIN_PLAN.md](DRAINAGE_BASIN_PLAN.md#a-map-tool)).
+- **The address:** `ov=watersheds` (`MapAddress.Overlay.WATERSHEDS`); `data=watersheds` in an
+  old link turns it on.
+- **Credits:** the relief tiles' credit joins the map's credits while it's on.

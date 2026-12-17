@@ -136,6 +136,10 @@ fun ToolsPanel(
     /** Folded away to one line, so the map shows ([MapDrawer]). */
     folded: Boolean = false,
     onFold: (Boolean) -> Unit = {},
+    /** The drainage basin at A (Mode.BASIN), worked out by the map screen; null: none (no tap, no elevation data). */
+    basin: BasinView? = null,
+    /** Pins a point of the basin's (its highest, where its water ends) on the map. */
+    onPin: (GeoPoint, String) -> Unit = { _, _ -> },
 ) {
     val format by LocalPrefs.current.coordFormat.collectAsState()
     val bearing = rememberCompassBearing()
@@ -144,7 +148,7 @@ fun ToolsPanel(
         summary = {
             Text(state.mode.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(10.dp))
-            Text(toolsSummary(state, format, bearing), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(toolsSummary(state, format, bearing, basin), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (state.busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
             Tip(T.tools.closeTools) { IconButton(onClick = { ToolsSession.close() }) { Icon(Icons.Filled.Close, contentDescription = T.tools.closeTools) } }
         },
@@ -171,13 +175,18 @@ fun ToolsPanel(
                 Mode.SIGHT -> SightBody(state, myLocation, onGetTerrain, bearing)
                 Mode.VIEW -> ViewshedBody(state, myLocation, onGetTerrain)
                 Mode.COORDS -> CoordsBody(state, myLocation, mapCenter, onShowPoint, onShare)
+                Mode.BASIN -> when {
+                    state.a == null -> Hint(T.tools.basinHint)
+                    basin == null -> Text(T.stats.basinNoData, style = MaterialTheme.typography.bodyMedium)
+                    else -> BasinContent(basin, onPin)
+                }
             }
         }
     }
 }
 
 /** The tool's result in a line, for its folded drawer: "1.2 km · 45°", "B is in sight from A · 3 km"… */
-private fun toolsSummary(s: ToolsSession.State, format: CoordFormat, bearing: (GeoPoint, GeoPoint) -> String): String {
+private fun toolsSummary(s: ToolsSession.State, format: CoordFormat, bearing: (GeoPoint, GeoPoint) -> String, basin: BasinView?): String {
     val a = s.a
     val b = s.b
     return when (s.mode) {
@@ -198,6 +207,11 @@ private fun toolsSummary(s: ToolsSession.State, format: CoordFormat, bearing: (G
             } ?: "…"
         }
         Mode.COORDS -> a?.let { formatPoint(it.lat, it.lon, format) } ?: T.tools.chipTapMap("A")
+        Mode.BASIN -> when {
+            a == null -> T.tools.basinTapMap
+            basin == null -> T.stats.basinNoData
+            else -> basinSummary(basin)
+        }
     }
 }
 

@@ -12,7 +12,8 @@ import app.maparound.stats.WeatherMapField
 object MapAddress {
     /** The overlays and terrain that go on and off, by their word in `ov=`. */
     enum class Overlay(val word: String) {
-        TRAILS("trails"), PLACES("places"), GRID("grid"), PARTY("party"), CONTOURS("contours"), SHADING("shade");
+        TRAILS("trails"), PLACES("places"), GRID("grid"), PARTY("party"), CONTOURS("contours"), SHADING("shade"),
+        WATERSHEDS("watersheds");
 
         companion object {
             fun of(word: String): Overlay? = entries.firstOrNull { it.word == word }
@@ -43,8 +44,6 @@ object MapAddress {
         if (l.buses) add("buses")
         if (l.cameras) add("cameras")
         if (l.transit) add("transit")
-        if (l.basins) add("basins")
-        if (l.watersheds) add("watersheds")
     }.joinToString(",").ifEmpty { "none" }
 
     /**
@@ -72,8 +71,8 @@ object MapAddress {
                 "buses" -> l.copy(buses = true)
                 "cameras" -> l.copy(cameras = true)
                 "transit" -> l.copy(transit = true)
-                "basins" -> l.copy(basins = true)
-                "watersheds" -> l.copy(watersheds = true)
+                // "basins" and "watersheds" were data layers until 2026-12-17: now a map tool and a
+                // Terrain layer, which the web app's address takes them to (Main.kt).
                 else -> null
             } ?: continue
             l = next

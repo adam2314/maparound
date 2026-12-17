@@ -174,6 +174,14 @@ class Prefs(
         sp.putBoolean(K_HILLSHADE, value)
     }
 
+    /** The view's watersheds over the map (Layers → Terrain; app.maparound.ui.WatershedsEffect). */
+    private val _watersheds = MutableStateFlow(sp.getBoolean(K_WATERSHEDS, false))
+    val watersheds: StateFlow<Boolean> = _watersheds.asStateFlow()
+    fun setWatersheds(value: Boolean) {
+        _watersheds.value = value
+        sp.putBoolean(K_WATERSHEDS, value)
+    }
+
     private val _trails = MutableStateFlow(sp.getBoolean(K_TRAILS, true))
     val trails: StateFlow<Boolean> = _trails.asStateFlow()
     fun setTrails(value: Boolean) {
@@ -261,6 +269,7 @@ class Prefs(
         private const val K_STYLE_CHOICES = "style_choices"
         private const val K_CONTOURS = "contours"
         private const val K_HILLSHADE = "hillshade"
+        private const val K_WATERSHEDS = "watersheds"
         private const val K_TERRAIN_HIGH = "terrain_high_detail"
         private const val K_TRAILS = "trails"
         private const val K_STREAM_MAPS = "stream_maps"

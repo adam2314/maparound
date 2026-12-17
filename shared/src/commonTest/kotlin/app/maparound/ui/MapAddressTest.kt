@@ -32,13 +32,12 @@ class MapAddressTest {
     @Test
     fun theSupportPagesLinkStillMeansTheMapsAlone() {
         assertEquals(DataLayers(country = null, locality = null, mapBuilds = true), MapAddress.data("maps"))
-        // Drainage basins, with a basin tapped (`sel=b:…`).
-        assertEquals("basins", MapAddress.data(DataLayers(basins = true)))
-        assertEquals(DataLayers(basins = true), MapAddress.data("basins"))
-        // Watersheds, alone and with the basins.
-        assertEquals("watersheds", MapAddress.data(DataLayers(watersheds = true)))
-        assertEquals("basins,watersheds", MapAddress.data(DataLayers(basins = true, watersheds = true)))
-        assertEquals(DataLayers(basins = true, watersheds = true), MapAddress.data("basins,watersheds"))
+        // The old drainage basins' and watersheds' words aren't data layers any more (the web app
+        // opens the basin tool and the Terrain layer for them), and a basin tapped (`sel=b:…`) is
+        // still a basin's key.
+        assertNull(MapAddress.data("basins"))
+        assertNull(MapAddress.data("basins,watersheds"))
+        assertEquals(DataLayers(country = null, locality = null, mapBuilds = true), MapAddress.data("maps,watersheds"))
         assertEquals("data:b:31.5975,35.3664", MapAddress.selectedKey("b:31.5975,35.3664"))
         // Unknown words are left out; nothing known at all is no data view.
         assertEquals(DataLayers(country = CountryIndicator.DENSITY, locality = null), MapAddress.data("c.density,x.y,c.nothing"))
@@ -51,6 +50,9 @@ class MapAddressTest {
         assertEquals("trails,party,shade", MapAddress.overlays(on))
         assertEquals(on, MapAddress.overlays("trails,party,shade"))
         assertEquals(emptySet<MapAddress.Overlay>(), MapAddress.overlays("-"))
+        // The watersheds, a Terrain layer.
+        assertEquals("shade,watersheds", MapAddress.overlays(setOf(MapAddress.Overlay.WATERSHEDS, MapAddress.Overlay.SHADING)))
+        assertEquals(setOf(MapAddress.Overlay.WATERSHEDS), MapAddress.overlays("watersheds"))
         val key = StatsLayers.TAP_COUNTRY + "RUS"
         assertEquals("c:RUS", MapAddress.selected(key))
         assertEquals(key, MapAddress.selectedKey("c:RUS"))

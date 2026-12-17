@@ -22,12 +22,13 @@ import kotlin.math.PI
 import kotlin.math.cos
 
 /**
- * The map tools (azimuth & range, line of sight, viewshed, coordinate converter). Lives outside
- * the UI so it survives tab switches; terrain work runs off the main thread.
+ * The map tools (azimuth & range, line of sight, viewshed, coordinate converter, drainage basin).
+ * Lives outside the UI so it survives tab switches; terrain work runs off the main thread. The
+ * basin at A is worked out and drawn by the map screen (app.maparound.ui.rememberBasin).
  */
 object ToolsSession {
     enum class Mode {
-        MEASURE, SIGHT, VIEW, COORDS;
+        MEASURE, SIGHT, VIEW, COORDS, BASIN;
 
         /** The mode's name on its button, in the app's language. */
         val label: String
@@ -36,6 +37,7 @@ object ToolsSession {
                 SIGHT -> T.tools.modeSight
                 VIEW -> T.tools.modeViewshed
                 COORDS -> T.tools.modeCoords
+                BASIN -> T.tools.modeBasin
             }
     }
     enum class Slot { A, B }
@@ -70,7 +72,7 @@ object ToolsSession {
         /** Ground near A that is higher than A (and may block the view), with its height. */
         val higherNearA: Pair<GeoPoint, Double>? = null,
     ) {
-        /** The points of the current mode (COORDS and VIEW use A only). */
+        /** The points of the current mode (COORDS, VIEW and BASIN use A only). */
         val usesB: Boolean get() = mode == Mode.MEASURE || mode == Mode.SIGHT
     }
 

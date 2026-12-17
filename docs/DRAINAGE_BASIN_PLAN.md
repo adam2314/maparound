@@ -3,7 +3,8 @@
 Status (2026-12-01): all six steps are built and tested (see [Steps](#steps)), on branch
 `drainage-basins`: the basin, where its water goes, the rain over it, and sharing it. First in the
 web app's data view ([data-view.md](data-view.md)); since 2026-12-10 on Android and the iPhone
-too, as the first layer of their data view (see [On phones](#on-phones)).
+too, as the first layer of their data view (see [On phones](#on-phones)). Since 2026-12-17 it's a
+map tool, not a data layer (see [A map tool](#a-map-tool)).
 
 ## Goal
 
@@ -490,3 +491,19 @@ doesn't jump to a tributary, or the other way round.
 The other way would have been the 3D view's Terrarium image tiles at zoom 12, about 33 m a pixel
 in Israel (`three/Relief.kt` decodes them): small downloads for just the window, but online only,
 and a second source of heights to keep consistent.
+
+## A map tool
+
+Asked for on 2026-12-17 ("drainage basins to tools section"), on every platform: the basin is a
+mode of the map tools, **Basin**, after Azimuth, Sight, Viewshed and Coords (`ToolsSession.Mode.BASIN`),
+no longer a data layer. With it open, a tap on the map is the tool's first point, as for the
+others, and the basin of the stream there is worked out and drawn as before (`rememberBasin`, keyed
+by the point). The tool's panel holds what the card held (`BasinContent`: the progress, the
+figures, where the water goes, the rain over it, Share); folded, its line is the basin's gist.
+
+- **Gone:** `DataLayers.basins`, the Land branch of the Data tab (the watersheds went to Layers →
+  Terrain the same day: [WATERSHEDS_PLAN.md](WATERSHEDS_PLAN.md)), `BasinCard`, the basin's tap in
+  the map's listener and its legend line.
+- **Old links:** `data=basins&sel=b:<lat>,<lon>` opens the tool on that point (web, `Main.kt`).
+- **Offered** where it was (`DataOffers.basins`: `DataKind.BASINS` and the terrain); elsewhere the
+  tool says there's no elevation data.

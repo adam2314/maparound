@@ -114,11 +114,14 @@ object IosApp {
         routing = PendingRouting,
     )
 
-    /** The data layers the phones have so far (drainage basins from the terrain above, the rain, the weather); the rest are the web app's for now. */
+    /** The data layers the phones have so far (DataKind.PHONES); the rest are the web app's for now. */
     val stats = StatsData(
         "$documents/stats",
         kinds = DataKind.PHONES,
         zoneOffset = ::systemZoneOffset,
+        // How MapAround's maps stand: its list of maps on the download regions' outlines (regions.bin in the bundle).
+        mapList = { MapAroundCatalog().fetchText() },
+        regionOutlines = { MapRegions.source?.invoke() },
         basinTerrain = StoreBasinTerrain(terrain),
     )
 

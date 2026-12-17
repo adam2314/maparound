@@ -103,16 +103,6 @@ class LiveLayers {
     /** The phones' weather map: its hour's pictures couldn't be had. */
     var weatherPicturesFailed by mutableStateOf(false)
 
-    /** The watersheds of the view ([WatershedsEffect]); null while off. */
-    var watersheds by mutableStateOf<app.maparound.stats.WatershedState?>(null)
-
-    /** The watersheds on the map now, for a tap; null while none. */
-    var watershedsShown: app.maparound.tools.Watersheds? = null
-
-    /** What a tap at [p] on the watersheds opens: its basin's card key, or null (none there). */
-    fun watershedTap(p: app.maparound.routing.GeoPoint): String? =
-        watershedsShown?.let { app.maparound.stats.WatershedLayer.tapKey(it, p) }
-
     enum class LoadState { LOADING, ZOOM_IN, FAILED, SHOWN }
 }
 
@@ -337,7 +327,9 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
     LaunchedEffect(camerasOn, live.cameras, live.hiddenCameras) {
         map.setDataPoints(MapStyle.DATA_CAMERAS, if (camerasOn) Cameras.geoJson(live.cameras, live.hiddenCameras) else null)
     }
-    WatershedsEffect(map, stats != null && dataView && layers.watersheds, live)
+    // The watersheds: a Terrain layer (Layers → Terrain), over any map.
+    val watershedsOn by app.maparound.data.LocalPrefs.current.watersheds.collectAsState()
+    WatershedsEffect(map, stats != null && watershedsOn && watershedsOffered(stats))
     // Public transport: the tile service's tiles from the maps, without the modes taken off; over
     // an online map too, from the installed and streamed maps.
     val transit = if (dataView && layers.transit) app.maparound.stats.TransitShown(DataView.hiddenTransit, DataView.transitPick, DataView.transitPickColour) else null
@@ -436,17 +428,6 @@ fun liveNotes(live: LiveLayers, layers: DataLayers, zoom: Double, stats: StatsDa
                 app.maparound.stats.TransitFeeds.Status.None -> Unit
             }
         }
-        if (layers.basins) add(T.stats.basinsTap)
-        if (layers.watersheds) add(
-            when (val w = live.watersheds) {
-                null, is app.maparound.stats.WatershedState.Working ->
-                    if (w is app.maparound.stats.WatershedState.Working && w.total != null) T.stats.watershedsTerrain(w.done ?: 0, w.total)
-                    else T.stats.watershedsWorking
-                app.maparound.stats.WatershedState.ZoomIn -> T.stats.watershedsZoomIn
-                app.maparound.stats.WatershedState.Failed -> l.couldntGet
-                is app.maparound.stats.WatershedState.Shown -> T.stats.watershedsNote(w.mainDivide)
-            },
-        )
     }
 }
 
@@ -462,7 +443,6 @@ fun liveCredits(layers: DataLayers): List<String> {
         l.transitCredits.takeIf { layers.transit },
         l.transitFeedCredits.takeIf { layers.transit && DataView.transitFeed is app.maparound.stats.TransitFeeds.Status.Shown },
         l.weatherMapsCredits.takeIf { layers.weatherMaps },
-        T.map.terrainAttribution.takeIf { layers.basins || layers.watersheds },
     )
 }
 

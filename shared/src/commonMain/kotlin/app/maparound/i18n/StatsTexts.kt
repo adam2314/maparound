@@ -119,11 +119,6 @@ open class StatsTexts {
     }
 
     // ---- the land: drainage basins (docs/DRAINAGE_BASIN_PLAN.md) ----
-    open val land = "Land"
-    open val drainageBasins = "Drainage basins"
-    open val basinsSource = "Worked out from the elevation data (Terrain Tiles)"
-    open val basinsKeywords = "drainage basin watershed catchment divide stream wadi valley river flood flash terrain"
-    open val basinsTap = "Tap a stream bed to see the land that drains to it."
     open val basinTitle = "Drainage basin"
     open val basinTerrainLabel = "the basin"
     open fun basinGettingTerrain(done: Int, total: Int) = "Getting the terrain ($done of $total)…"
@@ -150,8 +145,7 @@ open class StatsTexts {
 
     // ---- watersheds (docs/WATERSHEDS_PLAN.md) ----
     open val watersheds = "Watersheds"
-    open val watershedsSource = "Worked out in the browser from the terrain tiles (Terrain Tiles)"
-    open val watershedsKeywords = "watershed watersheds divide divides basin basins catchment drainage ridge stream valley wadi terrain"
+    open val watershedsSource = "The divides between streams, worked out from the relief tiles (Terrain Tiles) for the view"
     open fun watershedsTerrain(done: Int, total: Int) = "Getting the terrain for the watersheds ($done of $total)…"
     open val watershedsWorking = "Working out the watersheds…"
     open val watershedsZoomIn = "Zoom in to see the watersheds."
@@ -386,11 +380,6 @@ object StatsTextsHe : StatsTexts() {
     }
     override fun area(v: String) = "שטח: $v"
 
-    override val land = "שטח"
-    override val drainageBasins = "אגני ניקוז"
-    override val basinsSource = "מחושב מנתוני הגובה (Terrain Tiles)"
-    override val basinsKeywords = "אגן ניקוז היקוות פרשת מים נחל ערוץ ואדי עמק נהר שיטפון שטפון תבליט drainage basin watershed catchment"
-    override val basinsTap = "יש להקיש על ערוץ של נחל כדי לראות את השטח שמתנקז אליו."
     override val basinTitle = "אגן ניקוז"
     override val basinTerrainLabel = "האגן"
     override fun basinGettingTerrain(done: Int, total: Int) = "מוריד נתוני גובה ($done מתוך $total)…"
@@ -416,8 +405,7 @@ object StatsTextsHe : StatsTexts() {
     override fun basinOfLake(height: String) = "האגן של האגם כולו, בגובה ‎$height."
 
     override val watersheds = "קווי פרשת מים"
-    override val watershedsSource = "מחושב בדפדפן מאריחי הגובה (Terrain Tiles)"
-    override val watershedsKeywords = "פרשת מים פרשות מים קו פרשת המים אגן ניקוז אגני ניקוז היקוות רכס נחל ערוץ ואדי תבליט watershed divide basin catchment"
+    override val watershedsSource = "הקווים שבין הנחלים, מחושבים לאזור שעל המסך מאריחי הגובה (Terrain Tiles)"
     override fun watershedsTerrain(done: Int, total: Int) = "מוריד נתוני גובה לקווי פרשת המים ($done מתוך $total)…"
     override val watershedsWorking = "מחשב את קווי פרשת המים…"
     override val watershedsZoomIn = "יש להתקרב כדי לראות את קווי פרשת המים."

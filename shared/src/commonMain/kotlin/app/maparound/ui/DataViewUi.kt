@@ -128,10 +128,6 @@ data class DataLayers(
     val transit: Boolean = false,
     /** How MapAround's maps stand, region by region, colour the world (instead of a figure or the time zones). */
     val mapBuilds: Boolean = false,
-    /** A tap on the map shows the drainage basin there. */
-    val basins: Boolean = false,
-    /** The view's basins between stream junctions and the divides between them. */
-    val watersheds: Boolean = false,
 ) {
     /**
      * One of the layers over the map (the weather, photos, buses) turned on: the colours under it
@@ -180,7 +176,9 @@ data class DataOffers(
     val cameras: Boolean = false,
     val transit: Boolean = false,
     val mapBuilds: Boolean = false,
+    /** The drainage basin tool can work basins out (ToolsSession.Mode.BASIN). */
     val basins: Boolean = false,
+    /** The watersheds can be drawn (Layers → Terrain). */
     val watersheds: Boolean = false,
     /** Live webcams, shown as coming soon. */
     val webcams: Boolean = false,
@@ -225,16 +223,7 @@ private fun branches(layers: DataLayers, offers: DataOffers, onPick: (DataLayers
                 onPick(if (layers.timeZones) layers.copy(timeZones = false) else layers.copy(timeZones = true, country = null, mapBuilds = false))
             },
         )))
-        // The land itself: drainage basins, watersheds (slope and aspect later), each a layer of its own.
-        val land = buildList {
-            if (offers.basins) add(Leaf(s.drainageBasins, s.basinsSource, layers.basins, false, s.basinsKeywords) {
-                onPick(if (layers.basins) layers.copy(basins = false) else layers.withOverlay { copy(basins = true) })
-            })
-            if (offers.watersheds) add(Leaf(s.watersheds, s.watershedsSource, layers.watersheds, false, s.watershedsKeywords) {
-                onPick(if (layers.watersheds) layers.copy(watersheds = false) else layers.withOverlay { copy(watersheds = true) })
-            })
-        }
-        if (land.isNotEmpty()) add(Branch("land", s.land, Icons.Filled.Terrain, land))
+        // The land itself is elsewhere: a drainage basin is a map tool, the watersheds a Terrain layer.
         if (offers.mapBuilds) add(Branch("maparound", s.mapAround, Icons.Filled.Map, listOf(
             Leaf(s.mapBuilds, s.mapBuildsSource, layers.mapBuilds, true, s.mapBuildsKeywords) {
                 onPick(
@@ -330,6 +319,12 @@ object DataView {
     var transitFeedHere by mutableStateOf(false)
     var transitFeedKey by mutableStateOf("")
 
+    /** The view's watersheds (Layers → Terrain, [WatershedsEffect]): how they stand; null while off. */
+    var watersheds by mutableStateOf<app.maparound.stats.WatershedState?>(null)
+
+    /** The watersheds on the map now; null while none. */
+    var watershedsShown: app.maparound.tools.Watersheds? = null
+
     /** Kept while the Layers sheet is closed: what was being looked for, which branches are open. */
     val query = mutableStateOf("")
     val expanded = mutableStateMapOf<String, Boolean>()
@@ -354,11 +349,14 @@ fun dataOffers(stats: app.maparound.stats.StatsData): DataOffers {
         weatherMaps = on(DataKind.WEATHER_MAPS, app.maparound.sources.SourceKind.WEATHER_MAPS),
         mapBuilds = stats.hasMapBuilds,
         basins = on(DataKind.BASINS) && stats.basinTerrain != null,
-        // Worked out on the device, like the basins, from the 3D view's relief tiles.
-        watersheds = on(DataKind.WATERSHEDS, app.maparound.sources.SourceKind.RELIEF_3D) && stats.basinTerrain != null,
+        watersheds = watershedsOffered(stats),
         webcams = on(DataKind.CAMERAS),
     )
 }
+
+/** Whether the watersheds can be drawn: worked out on the device, like the basins, from the 3D view's relief tiles. */
+fun watershedsOffered(stats: app.maparound.stats.StatsData): Boolean =
+    DataKind.WATERSHEDS in stats.kinds && !app.maparound.sources.Sources.isOff(app.maparound.sources.SourceKind.RELIEF_3D) && stats.basinTerrain != null
 
 /** How many data layers there are here (none: the Layers sheet has no Data tab), and how many are on. */
 fun dataLayerCount(layers: DataLayers, offers: DataOffers): Pair<Int, Int> {
@@ -608,8 +606,6 @@ fun dataLegendTitle(layers: DataLayers, showLocalities: Boolean): Pair<String?, 
         layers.cameras -> l.cameras to l.camerasLayer
         layers.photos -> l.lookAround to l.streetPhotos
         layers.gpsTraces -> s.movement to s.gpsTraces
-        layers.basins -> s.land to s.drainageBasins
-        layers.watersheds -> s.land to s.watersheds
         // Israel's localities, zoomed out (and nothing else colouring the world).
         locality != null -> s.localities to locality.title
         else -> null to s.layers

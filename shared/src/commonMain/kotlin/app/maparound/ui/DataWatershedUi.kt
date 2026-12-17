@@ -24,16 +24,17 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-// The data view's watersheds (docs/WATERSHEDS_PLAN.md): the view's basins between stream junctions
-// and the divides between them, worked out in the browser from the 3D view's relief tiles once the
-// view has stopped, and again when it moves out of what was worked out.
+// The watersheds (docs/WATERSHEDS_PLAN.md), a Terrain layer: the view's basins between stream
+// junctions and the divides between them, worked out on the device from the 3D view's relief tiles
+// once the view has stopped, and again when it moves out of what was worked out.
 
 /**
- * Keeps the watersheds of [map]'s view drawn while [on], their state in [live]. Off: nothing runs,
- * nothing's drawn.
+ * Keeps the watersheds of [map]'s view drawn while [on], their state in [DataView.watersheds]. Off:
+ * nothing runs, nothing's drawn.
  */
 @Composable
-internal fun WatershedsEffect(map: MapSurface, on: Boolean, live: LiveLayers) {
+internal fun WatershedsEffect(map: MapSurface, on: Boolean) {
+    val live = DataView
     // The 3D view's relief tiles (Settings → Sources), Terrarium on AWS unless changed.
     val source by LocalPrefs.current.terrain3dSource.collectAsState()
     val template = source?.template ?: ElevationSources.DEFAULT_3D
@@ -77,10 +78,10 @@ internal fun WatershedsEffect(map: MapSurface, on: Boolean, live: LiveLayers) {
 }
 
 /**
- * [area]'s watersheds, or null: no terrain came ([LiveLayers.watersheds] says so), or the view
+ * [area]'s watersheds, or null: no terrain came ([DataView.watersheds] says so), or the view
  * moved out of the area while it was being worked out (left to the next round).
  */
-private suspend fun workOut(map: MapSurface, layer: WatershedLayer, area: WatershedArea, live: LiveLayers): Watersheds? = coroutineScope {
+private suspend fun workOut(map: MapSurface, layer: WatershedLayer, area: WatershedArea, live: DataView): Watersheds? = coroutineScope {
     val job = async(Dispatchers.Default) { layer.work(area) { live.watersheds = it } }
     while (job.isActive) {
         delay(300)
@@ -94,6 +95,19 @@ private suspend fun workOut(map: MapSurface, layer: WatershedLayer, area: Waters
     val w = job.await()
     if (w == null) live.watersheds = WatershedState.Failed
     w
+}
+
+/** The watersheds' switch's line (Layers → Terrain): where they're from while off, how they stand while on. */
+internal fun watershedsHint(on: Boolean): String {
+    val s = app.maparound.i18n.T.stats
+    if (!on) return s.watershedsSource
+    return when (val w = DataView.watersheds) {
+        null, is WatershedState.Working ->
+            if (w is WatershedState.Working && w.total != null) s.watershedsTerrain(w.done ?: 0, w.total) else s.watershedsWorking
+        WatershedState.ZoomIn -> s.watershedsZoomIn
+        WatershedState.Failed -> app.maparound.i18n.T.live.couldntGet
+        is WatershedState.Shown -> s.watershedsNote(w.mainDivide)
+    }
 }
 
 /** The map's zoom as MapLibre counts it (512-pixel tiles); the app's is one more. */

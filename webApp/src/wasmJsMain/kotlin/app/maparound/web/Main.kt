@@ -33,7 +33,9 @@ import app.maparound.map.maplibre.MapLibreSurface
 import app.maparound.party.LocalParty
 import app.maparound.party.PartyKey
 import app.maparound.party.LocalPartyPlatform
+import app.maparound.stats.Basins
 import app.maparound.stats.LocalStats
+import app.maparound.tools.ToolsSession
 import app.maparound.places.LocalPlaces
 import app.maparound.raster.LocalRasters
 import app.maparound.sensors.LocalDeviceSensors
@@ -133,6 +135,7 @@ private fun layersFromAddress(app: WebApp) {
         app.prefs.setPartyOnMap(MapAddress.Overlay.PARTY in on)
         app.prefs.setContours(MapAddress.Overlay.CONTOURS in on)
         app.prefs.setHillshade(MapAddress.Overlay.SHADING in on)
+        app.prefs.setWatersheds(MapAddress.Overlay.WATERSHEDS in on)
     }
 }
 
@@ -165,7 +168,7 @@ private fun setAddressParams(names: JsArray<JsString>, values: JsArray<JsString>
  */
 private fun CoroutineScope.keepStateInAddress(app: WebApp) {
     val p = app.prefs
-    val overlays = combine(p.trails, p.placesOnMap, p.showGrid, p.partyOnMap, combine(p.contours, p.hillshade, ::Pair)) { trails, places, grid, party, terrain ->
+    val overlays = combine(p.trails, p.placesOnMap, p.showGrid, p.partyOnMap, combine(p.contours, p.hillshade, p.watersheds, ::Triple)) { trails, places, grid, party, terrain ->
         buildSet {
             if (trails) add(MapAddress.Overlay.TRAILS)
             if (places) add(MapAddress.Overlay.PLACES)
@@ -173,6 +176,7 @@ private fun CoroutineScope.keepStateInAddress(app: WebApp) {
             if (party) add(MapAddress.Overlay.PARTY)
             if (terrain.first) add(MapAddress.Overlay.CONTOURS)
             if (terrain.second) add(MapAddress.Overlay.SHADING)
+            if (terrain.third) add(MapAddress.Overlay.WATERSHEDS)
         }
     }
     launch {
@@ -195,9 +199,16 @@ private fun CoroutineScope.keepStateInAddress(app: WebApp) {
  * MapAround's maps stand, as the support page embeds it) and `sel=<what's tapped>`. The map opens
  * with it; the address then follows the data view as it changes ([keepStateInAddress]).
  */
-private fun dataViewFromAddress() {
+private fun dataViewFromAddress(app: WebApp) {
     val name = addressParam("data")?.takeIf { it.isNotEmpty() } ?: return
-    DataViewLink.pendingSelected = addressParam("sel")?.takeIf { it.isNotEmpty() }?.let(MapAddress::selectedKey)
+    val selected = addressParam("sel")?.takeIf { it.isNotEmpty() }?.let(MapAddress::selectedKey)
+    // Until 2026-12-17 the watersheds and drainage basins were data layers (`data=watersheds`,
+    // `data=basins` with a tapped basin): now a Terrain layer and a map tool, opened the same.
+    val words = name.split(',').map { it.trim() }
+    if ("watersheds" in words) app.prefs.setWatersheds(true)
+    val basinAt = selected?.let(Basins::placeOf)
+    if (basinAt != null) ToolsSession.open(ToolsSession.Mode.BASIN, basinAt)
+    DataViewLink.pendingSelected = selected.takeIf { basinAt == null }
     DataViewLink.pending.value = name
 }
 
@@ -361,7 +372,7 @@ fun main() {
         }
         pinFromAddress()
         layersFromAddress(app)
-        dataViewFromAddress()
+        dataViewFromAddress(app)
         keepStateInAddress(app)
         if (!embedded) inviteFromAddress(app)
         linkFromAddress(app)

@@ -7,6 +7,10 @@ open class ToolsTexts {
     open val modeSight = "Sight"
     open val modeViewshed = "Viewshed"
     open val modeCoords = "Coords"
+    open val modeBasin = "Basin"
+    /** The drainage basin tool before a tap. */
+    open val basinHint = "Tap a stream bed to see its drainage basin: all the land whose rain runs to it."
+    open val basinTapMap = "Tap a stream bed"
     open val closeTools = "Close map tools"
 
     // ---- points A and B ----
@@ -266,6 +270,9 @@ object ToolsTextsHe : ToolsTexts() {
     override val modeSight = "קו ראייה"
     override val modeViewshed = "שדה ראייה"
     override val modeCoords = "נ״צ"
+    override val modeBasin = "אגן ניקוז"
+    override val basinHint = "יש להקיש על ערוץ של נחל כדי לראות את אגן הניקוז שלו: כל השטח שמי הגשם שלו זורמים אליו."
+    override val basinTapMap = "יש להקיש על ערוץ נחל"
     override val closeTools = "סגירת כלי המפה"
 
     override fun chipTapMap(name: String) = "$RLM$name: הקשה במפה"

@@ -89,13 +89,15 @@ enum class DataKind {
 
     companion object {
         /**
-         * What the phones (Android, iPhone) offer so far, one layer at a time: drainage basins, the
-         * rain radar, the weather at points over the view (and a tapped point's forecast), the
-         * weather maps, drawn by the shared code ([WeatherDrawing], the wind's particles), and the
-         * GPS traces' heat map (OpenStreetMap's tiles over the map, like the radar), and public
-         * transport (from MapAround's maps, by the tile service, as on the web).
+         * What the phones (Android, iPhone) offer so far, one layer at a time: the rain radar, the
+         * weather at points over the view (and a tapped point's forecast), the weather maps, drawn
+         * by the shared code ([WeatherDrawing], the wind's particles), the GPS traces' heat map
+         * (OpenStreetMap's tiles over the map, like the radar), public transport (from MapAround's
+         * maps, by the tile service, as on the web) and how MapAround's maps stand. Drainage basins
+         * (the map tools' basin) and the watersheds (Layers → Terrain) aren't data layers, but are
+         * offered here too.
          */
-        val PHONES: Set<DataKind> = setOf(BASINS, RAIN_RADAR, WEATHER, WEATHER_MAPS, GPS_TRACES, TRANSIT)
+        val PHONES: Set<DataKind> = setOf(BASINS, WATERSHEDS, RAIN_RADAR, WEATHER, WEATHER_MAPS, GPS_TRACES, TRANSIT, MAP_BUILDS)
     }
 }
 

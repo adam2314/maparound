@@ -1,6 +1,5 @@
 package app.maparound.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,13 +7,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.maparound.i18n.T
@@ -54,9 +48,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -205,40 +196,26 @@ fun basinSummary(view: BasinView): String {
     }
 }
 
-/** A tapped drainage basin: how it's being worked out, or its figures and where its water goes. */
+/**
+ * A drainage basin in the map tools' panel (ToolsSession.Mode.BASIN): how it's being worked out,
+ * or what it's worked out from, its figures and where its water goes. The panel scrolls it.
+ */
 @Composable
-fun BasinCard(view: BasinView, onPin: (GeoPoint, String) -> Unit, onClose: () -> Unit) {
+fun BasinContent(view: BasinView, onPin: (GeoPoint, String) -> Unit) {
     val s = T.stats
-    val state = view.state
-    DataCardFrame {
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(top = 8.dp)) {
-                    Text(s.basinTitle, style = MaterialTheme.typography.titleMedium)
-                    if (state is BasinState.Done) {
-                        Text(
-                            if (state.basin.cellM > 50) s.basinFrom90 else s.basinFrom30,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                Tip(T.common.close) { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = T.common.close) } }
-            }
-            // Scrolls past its room (with the rain, taller than a phone's map), as the forecast's card.
-            Column(
-                Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()).padding(end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                when (state) {
-                    is BasinState.Working -> Progress(
-                        if (state.total != null) s.basinGettingTerrain(state.done ?: 0, state.total) else s.basinWorking,
-                    )
-                    is BasinState.NoData -> Text(state.why?.let(s::basinNoDataWhy) ?: s.basinNoData, style = MaterialTheme.typography.bodyMedium)
-                    is BasinState.Sea -> Text(s.seaTap, style = MaterialTheme.typography.bodyMedium)
-                    is BasinState.Done -> BasinFigures(state, view, onPin)
-                }
-            }
+    when (val state = view.state) {
+        is BasinState.Working -> Progress(
+            if (state.total != null) s.basinGettingTerrain(state.done ?: 0, state.total) else s.basinWorking,
+        )
+        is BasinState.NoData -> Text(state.why?.let(s::basinNoDataWhy) ?: s.basinNoData, style = MaterialTheme.typography.bodyMedium)
+        is BasinState.Sea -> Text(s.seaTap, style = MaterialTheme.typography.bodyMedium)
+        is BasinState.Done -> {
+            Text(
+                if (state.basin.cellM > 50) s.basinFrom90 else s.basinFrom30,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            BasinFigures(state, view, onPin)
         }
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Landscape
@@ -639,8 +640,8 @@ fun MapScreen(
     val dataOverlay = gpsTraces?.takeIf { dataView && dataLayers.gpsTraces }
     // The live layers: the rain radar, the weather at points, street photos, buses.
     val live = rememberLiveLayers(controller, stats, dataView, dataLayers)
-    // The tapped drainage basin, worked out and drawn while it's selected (DataBasinUi.kt).
-    val basin = rememberBasin(controller, stats, dataSelected?.takeIf { dataView && (dataLayers.basins || dataLayers.watersheds) })
+    // The drainage basin tool's basin at its point, worked out and drawn while it's open (DataBasinUi.kt).
+    val basin = rememberBasin(controller, stats, tools.a?.takeIf { tools.active && tools.mode == ToolsSession.Mode.BASIN }?.let(app.maparound.stats.Basins::key))
     val radarSource = live.radar?.takeIf { dataView && dataLayers.rainRadar }?.let(app.maparound.stats.RainRadar::source)
     val dataRasters = listOfNotNull(dataOverlay, radarSource)
     val photoTiles = stats?.photoTiles?.takeIf { dataView && dataLayers.photos }
@@ -860,13 +861,6 @@ fun MapScreen(
                     PlannerSession.add(point)
                     true
                 }
-                // Drainage basins on: the basin of the stream tapped.
-                dataView && stats != null && dataLayers.basins -> {
-                    dataSelected = app.maparound.stats.Basins.key(point)
-                    true
-                }
-                // Watersheds on: the basin card of the one tapped, from its own stream.
-                dataView && stats != null && dataLayers.watersheds && live.watershedTap(point)?.also { dataSelected = it } != null -> true
                 // The weather on (its map or its points): the forecast where it was tapped.
                 dataView && stats != null && (dataLayers.weatherMaps || dataLayers.weather != null) -> {
                     val r = { v: Double -> kotlin.math.round(v * 1e4) / 1e4 }
@@ -1203,7 +1197,6 @@ fun MapScreen(
         // Israel's localities' legend zoomed in, when they're on; else the countries'.
         val showLocalities = dataZoom >= LOCALITIES_ZOOM && dataLayers.locality != null
         when {
-            basin != null -> BasinCard(basin, onPin = { p, label -> pin = p; pinLabel = label; dataSelected = null }, onClose = { dataSelected = null })
             camera != null -> CameraCard(camera, onClose = { dataSelected = null })
             transitKey != null -> TransitCard(transitKey, controller, onSelect = { dataSelected = it }, onClose = { dataSelected = null })
             weatherAt != null -> WeatherCard(weatherAt.first, weatherAt.second, stats, onClose = { dataSelected = null })
@@ -1273,7 +1266,6 @@ fun MapScreen(
         val l = T.live
         val he = I18n.language == app.maparound.i18n.Language.HE
         fun after(prefix: String) = key?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)
-        basin?.let { return s.basinTitle to basinSummary(it) }
         after(app.maparound.stats.Cameras.TAP)?.let { id -> live.cameras.firstOrNull { it.id == id } }
             ?.let { return l.cameraKinds[it.kind.ordinal] to it.name }
         key?.takeIf { it.startsWith(app.maparound.stats.Weather.TAP) }?.let(app.maparound.stats.Weather::placeOf)
@@ -1557,6 +1549,7 @@ fun MapScreen(
     /** The cards and buttons along the bottom, and the panels. */
     @Composable
     fun BoxScope.MapPanels() {
+        val watershedsOn by prefs.watersheds.collectAsState()
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         // The cards: as wide as the screen on a phone, no wider than CARD_MAX_WIDTH on a big one.
@@ -1576,6 +1569,8 @@ fun MapScreen(
                     if (dataView && stats != null && dataLayers.timeZones) T.stats.zonesCredit else null,
                     if (dataView && stats != null && dataLayers.mapBuilds) T.stats.buildsCredit else null,
                     dataOverlay?.attribution,
+                    // The watersheds (Layers → Terrain) and the drainage basin tool: from the elevation data.
+                    T.map.terrainAttribution.takeIf { basin != null || (watershedsOn && stats != null) },
                 ).plus(if (dataView && stats != null) liveCredits(dataLayers) else emptyList()).distinct().joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = if (dataView && stats != null) 4 else 3,
@@ -1666,6 +1661,8 @@ fun MapScreen(
                 onGetTerrain = onOpenOffline,
                 folded = toolsFolded,
                 onFold = { toolsFolded = it },
+                basin = basin,
+                onPin = { p, label -> pin = p; pinLabel = label },
             )
         }
         // A phone: the data's legend or card in a drawer, as the tools are.
@@ -2203,12 +2200,16 @@ private fun LayersSheet(
     val tab = layersTab.takeIf { it != LAYERS_TAB_DATA || dataCount > 0 } ?: LAYERS_TAB_MAP
     val partyOn by prefs.partyOnMap.collectAsState()
     val grid by prefs.showGrid.collectAsState()
+    val watersheds by prefs.watersheds.collectAsState()
     val terrainShown = selectedId == TileSources.OFFLINE_ID
     ModalBottomSheet(onDismissRequest = onDismiss) {
         // The map under everything, its terrain, and what goes over it; each tab with how many of its layers are on.
         PrimaryTabRow(selectedTabIndex = tab) {
             LayersTab(tab == LAYERS_TAB_MAP, T.map.baseMap, 0) { layersTab = LAYERS_TAB_MAP }
-            LayersTab(tab == LAYERS_TAB_TERRAIN, T.map.terrain, if (terrainShown) listOf(contours, hillshade).count { it } else 0) { layersTab = LAYERS_TAB_TERRAIN }
+            LayersTab(
+                tab == LAYERS_TAB_TERRAIN, T.map.terrain,
+                (if (terrainShown) listOf(contours, hillshade).count { it } else 0) + (if (watersheds && dataOffers?.watersheds == true) 1 else 0),
+            ) { layersTab = LAYERS_TAB_TERRAIN }
             LayersTab(
                 tab == LAYERS_TAB_OVERLAYS, T.map.overlays,
                 listOf(partyOn && inParty, trails, places, grid).count { it },
@@ -2234,6 +2235,13 @@ private fun LayersSheet(
                     checked = hillshade,
                     enabled = terrainShown,
                 ) { prefs.setHillshade(it) }
+                // The watersheds, over any map: worked out on the device from the relief tiles.
+                if (dataOffers?.watersheds == true) {
+                    LayerSwitch(
+                        Icons.Filled.WaterDrop, Color(0xFF8E24AA), T.stats.watersheds, watershedsHint(watersheds),
+                        checked = watersheds,
+                    ) { prefs.setWatersheds(it) }
+                }
                 if (terrainTiles == 0 && onOpenOffline != null) {
                     TextButton(onClick = onOpenOffline, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(T.map.terrainComesByItself)

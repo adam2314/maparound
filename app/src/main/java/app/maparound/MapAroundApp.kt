@@ -121,6 +121,9 @@ object AppGraph {
             java.io.File(app.filesDir, "stats").path,
             kinds = DataKind.PHONES,
             zoneOffset = ::systemZoneOffset,
+            // How MapAround's maps stand: its list of maps on the download regions' outlines (assets/regions.bin).
+            mapList = { MapAroundCatalog().fetchText() },
+            regionOutlines = { kotlinx.coroutines.withContext(Dispatchers.IO) { app.assets.open("regions.bin").use { it.readBytes() } } },
             basinTerrain = terrain.basins,
         )
         routing = RoutingDataRepository(app)

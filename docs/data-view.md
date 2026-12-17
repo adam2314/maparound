@@ -4,9 +4,13 @@ The **data layers** (once the "data view") turn the map into a way to explore pl
 numbers: how many people live there, how old they are, how rich, how high, how long they live, what
 time it is there, what the weather is doing, what the streets look like, and where people and buses
 go. They're in the Layers sheet's **Data** tab, picked like the other layers, with no mode of their
-own. The web app has all of them; the Android and iPhone apps some so far: **Land → Drainage
-basins**, the **Weather** branch (the rain radar, the weather maps and the weather now) and
-**Movement → GPS traces** (see [On the phones](#on-the-phones)).
+own. The web app has all of them; the Android and iPhone apps some so far: the **Weather** branch
+(the rain radar, the weather maps and the weather now), **Movement → GPS traces**, public
+transport and **MapAround → MapAround's maps** (see [On the phones](#on-the-phones)).
+
+Two things that started here are elsewhere since 2026-12-17, on every platform: **drainage
+basins** are a map tool (Tools → Basin), and the **watersheds** a Terrain layer (Layers →
+Terrain). They're described below with the rest.
 
 **The goal:** more data to explore the world. The first version covers every country and one
 country in depth (Israel, down to each of its localities). This page describes what's there, where
@@ -48,7 +52,6 @@ The tree's branches:
 | World | the five country figures (one at a time) |
 | Israel | the eleven ways to colour its localities |
 | Time | Time zones (instead of a country figure) |
-| Land | Drainage basins (over the map: a tap shows the basin there), Watersheds (the view's basins and the divides between them) |
 | MapAround | MapAround's maps (instead of a country figure) |
 | Weather | Rain radar, Wind (moving), Temperature map, Clouds, Rain and snow (forecast), Temperature now, Wind now |
 | Look around | Street photos |
@@ -341,7 +344,7 @@ servers get busy: when they turn the request away, the panel says so and the app
 
 ### Drainage basins
 
-With **Land → Drainage basins** on, a tap on the map shows the drainage basin of the stream there:
+A map tool: with **Tools → Basin** open, a tap on the map shows the drainage basin of the stream there:
 all the ground whose rain runs to that point. It's worked out on the device (in the browser, on
 the phone) from the elevation data, wherever in the world there is some. In the desert this is the land a flash flood comes from,
 often from rain far upstream.
@@ -391,18 +394,20 @@ often from rain far upstream.
     out at 90 m.
   - A basin too big for 30 m (about 3,300 km² in Israel) goes on at 90 m from the same outlet,
     up to about 29,000 km².
-- **In the address:** `data=basins&sel=b:<lat>,<lon>` opens the same basin.
+- **In the address:** none of its own yet. An old link, `data=basins&sel=b:<lat>,<lon>`, opens the
+  tool on the same basin.
 - **On water:** a tap on the sea says so. A tap on a lake shows the basin of the whole lake: all
   that drains into it.
 
 #### On the phones
 
-Android and the iPhone have this data layer, **Layers → Data → Land → Drainage basins**, and the
-weather's [rain radar](#rain-radar), [weather maps](#weather-maps) and [weather now](#weather-now),
-and the GPS traces (`DataKind.PHONES`). Everything
-above works as on the web, from the app's own elevation tiles (Offline maps → Terrain): the card,
-where the water goes, the rain over the basin, and **Share**, through the phone's share sheet. The
-other layers stay the web app's for now: each platform says which it offers (`StatsData.kinds`).
+Android and the iPhone have the weather's [rain radar](#rain-radar), [weather maps](#weather-maps)
+and [weather now](#weather-now), the GPS traces, public transport and [MapAround's
+maps](#maparounds-maps) (from the same catalog.json and the app's own regions.bin), and the
+basin tool and the watersheds (`DataKind.PHONES`). The basin works as on the web, from the app's
+own elevation tiles (Offline maps → Terrain): where the water goes, the rain over the basin, and
+**Share**, through the phone's share sheet. The other layers stay the web app's for now: each
+platform says which it offers (`StatsData.kinds`).
 
 The phones' MapLibre has no WebGL custom layer, so they draw the weather maps in shared Kotlin, from
 the same pictures and with the same colour scales (`MapSurface.drawsWeatherMaps` is false there):
@@ -422,8 +427,9 @@ Arizona within 1.3 %, but one at +7.8 %; the Dead Sea's Darga and Teqoa within 3
 
 ### Watersheds
 
-With **Land → Watersheds** on, the view's land is divided into basins between stream junctions,
-with the divides between them. It's worked out in the browser from the 3D view's relief tiles once
+A Terrain layer: with **Layers → Terrain → Watersheds** on, over any map, the view's land is divided
+into basins between stream junctions, with the divides between them. It's worked out on the device
+(in the browser, on the phone) from the 3D view's relief tiles once
 the view has stopped, and again when it moves out of what was worked out
 ([WATERSHEDS_PLAN.md](WATERSHEDS_PLAN.md)).
 
@@ -439,13 +445,11 @@ the view has stopped, and again when it moves out of what was worked out
 - **Lakes:** the Dead Sea's surface in the tiles is a dozen levels a few metres apart, half of it
   wobbling; they're one lake, and its wobbly half is lake too where it doesn't run off the worked
   area.
-- **A tap on a basin** opens its basin card (as Drainage basins' does): the whole basin above a
-  point on its own stream, with where its water goes, the rain over it, and Share. A strip of
-  coast no stream gathers isn't one basin: a tap there opens nothing. With Drainage basins on too,
-  a tap is theirs.
-- **Notes:** the panel says what it's getting ("Getting the terrain for the watersheds (n of
-  m)…"), and below zoom 6 (the app's) to zoom in.
-- **In the address:** `data=watersheds`.
+- **Taps** go to the map as without it: a basin's own card is the basin tool's (until 2026-12-17,
+  as a data layer, a tap on a basin opened it).
+- **Notes:** the switch's line says what it's getting ("Getting the terrain for the watersheds (n
+  of m)…"), and below zoom 6 (the app's) to zoom in.
+- **In the address:** `ov=watersheds`, with the other layers (`data=watersheds` in an old link).
 - **Speed:** a view's basins come a second or two after the view stops once its tiles are in
   (about 65 KB each, kept while the page is open). A new zoom or place downloads 20 to 40.
 
