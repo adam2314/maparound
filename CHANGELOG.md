@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 1.2.0 (version code 19)
 
 - **Public transport, a new data layer** (Layers → Data → Movement), on the web and the phones:
   - **Lines:** trains, metro, light rail, trams and ferries in their own colours, side by side
@@ -14,11 +14,25 @@
     OpenStreetMap), and the map picks the line out with its stops, fades the others and fits its
     route. Closing it goes back to the stop. The details come with each map in a small file of
     its own, fetched when there's a signal (not yet on the web).
+  - **A picked line** shows at every zoom (a bus or tram line further out than the tiles draw
+    buses), in its colour with its stops, and its card fits the whole line. The card's headline
+    has the operator: "Bus 570 · Metropoline".
   - **Where it comes from:** OpenStreetMap's routes, built into MapAround's maps by the map
-    pipeline. The maps get them at the next monthly build.
+    pipeline. The maps get them at the next monthly build (mid-January).
+  - **Israel's buses** come from the Ministry of Transport's timetable, published every night:
+    OpenStreetMap has about 570 of Israel's 3,100 bus lines, the timetable all of them. With the
+    layer on over Israel, the app gets the file (3.5 MB) and looks for a newer one every 6 hours.
+    Only the routes running today are drawn, and a line's card gives its directions with their
+    towns. Trains and light rail still come from the maps. On the web too.
   - **Older maps:** a map from before then has none. With the layer on, it offers the map's
     update as soon as one with public transport is out.
   - **The map's own tiles** don't include public transport, so they don't grow.
+- **Drainage basins are a map tool, watersheds a Terrain layer** (Android, the iPhone and the
+  web): **Basin** joins Azimuth, Sight, Viewshed and Coords in the map tools. A tap on a stream bed
+  works out its basin, and the tool's panel has what the card had: its figures, where the water
+  goes, the rain over it, Share. The watersheds are a switch in Layers → Terrain, phones
+  included. The phones' Data tab gains **MapAround's maps**: the outlines of the maps there are to
+  download. Old web links (`data=basins`, `data=watersheds`) still open them.
 - **The app starts seconds sooner with many tracks** (Android): every GPX file in the library was
   read before the first frame; with 20 one-hour tracks that held the start up by 2 s on an
   emulator (1.7 s → 3.7 s), more on a phone. The library is now read in the background, and GPX

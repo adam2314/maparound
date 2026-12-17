@@ -1,14 +1,16 @@
 <en-US>
-MapAround 1.1.1
-• Maps of the Caribbean islands (the Cayman Islands, Turks and Caicos, Antigua, Barbados, Trinidad and Tobago and more), Bermuda and the Falklands.
-• Navigation names the road you turn onto, on the turn card, in the voice, on the watch and in Android Auto.
-• Navigation glides at any speed; the blue dot points the way you're heading.
-• Search shows online places as you type: best match first, towns before streets.
+MapAround 1.2.0
+• Public transport (Layers → Data): lines in their colours and stops; tap one for its card. Israel's buses from the Ministry of Transport's daily timetable.
+• Drainage basins in the map tools; watersheds in Layers → Terrain.
+• Faster starts, a smoother map on the move, lighter offline tiles.
+• After an unexpected close, the app offers to send a report by email; many crash fixes.
+• Maps of South Georgia, Kerguelen and Amsterdam Island.
 </en-US>
 <iw-IL>
-MapAround 1.1.1
-• מפות לאיי הקריביים (איי קיימן, טרקס וקייקוס, אנטיגואה, ברבדוס, טרינידד וטובגו ועוד), ברמודה ואיי פוקלנד.
-• הניווט אומר את שם הכביש שאליו פונים, בכרטיס הפנייה, בקול, בשעון וב־Android Auto.
-• הניווט זורם בכל מהירות, והנקודה הכחולה מצביעה לכיוון התנועה.
-• החיפוש מציג מקומות מהרשת תוך כדי הקלדה: ההתאמה הטובה ראשונה, ערים לפני רחובות.
+MapAround 1.2.0
+• תחבורה ציבורית (שכבות ← נתונים): קווים בצבעים שלהם ותחנות, והקשה פותחת כרטיס. האוטובוסים בישראל מלוח הזמנים היומי של משרד התחבורה.
+• אגני ניקוז בכלי המפה; קווי פרשת מים בשכבות ← תבליט.
+• פתיחה מהירה יותר, מפה חלקה יותר בתנועה ואריחי אופליין קלים יותר.
+• אחרי סגירה לא צפויה האפליקציה מציעה לשלוח דיווח במייל; תיקוני קריסות רבים.
+• מפות של ג'ורג'יה הדרומית, קרגלן ואי אמסטרדם.
 </iw-IL>
