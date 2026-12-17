@@ -63,6 +63,7 @@ internal fun travelIcon(profile: RouteProfile, mine: Int?): Int {
     val my = mine?.let(PartyIcon::of)?.takeIf { it != PartyIcon.LETTER }
     val (group, usual) = when (profile) {
         RouteProfile.CAR -> PartyIcon.Group.VEHICLE to PartyIcon.CAR
+        RouteProfile.JEEP -> PartyIcon.Group.VEHICLE to PartyIcon.OFFROAD
         RouteProfile.BIKE -> PartyIcon.Group.BIKE to PartyIcon.CYCLIST
         RouteProfile.HIKE -> PartyIcon.Group.PERSON to PartyIcon.HIKE
         RouteProfile.LINE -> return my?.code ?: 0

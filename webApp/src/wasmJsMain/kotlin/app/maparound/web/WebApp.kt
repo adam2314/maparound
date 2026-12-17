@@ -24,6 +24,7 @@ import app.maparound.places.PlaceRepository
 import app.maparound.routing.Geo
 import app.maparound.routing.GeoPoint
 import app.maparound.routing.Guidance
+import app.maparound.routing.OnlineProfiles
 import app.maparound.routing.PlannerSession
 import app.maparound.routing.RouteProfile
 import app.maparound.routing.RouteResult
@@ -241,9 +242,39 @@ private suspend fun route(points: List<GeoPoint>, profile: RouteProfile, alterna
         val stats = TrackStats.of(points)
         return RouteResult(points, stats, Geo.hikingTimeSeconds(stats.distanceM, stats.ascentM, stats.descentM), RouteResult.Source.STRAIGHT)
     }
-    val lonlats = points.joinToString("|") { "${round6(it.lon)},${round6(it.lat)}" }
     val server = Sources.address(SourceKind.ROUTING) ?: throw RoutingException(T.offline.onlineRoutingOff)
-    val url = "$server?lonlats=${urlEncode(lonlats)}&profile=${profile.brouterProfile}" +
+    return OnlineProfiles.routeWith(server, profile, upload = { uploadProfile(server, profile) }) { name ->
+        routeOnline(server, points, profile, name, alternative)
+    }
+}
+
+/** Uploads one of MapAround's own profiles (the Jeep's: [OnlineProfiles]) to [server]; the id it gets. */
+private suspend fun uploadProfile(server: String, profile: RouteProfile): String {
+    val text = try {
+        httpGetAsync("brouter/profiles2/${profile.brouterProfile}.brf", 30_000).decodeToString()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        throw RoutingException(T.offline.cantReachRoutingServer(e.message))
+    }
+    val (status, answer) = suspendCoroutine { c -> jsPost(OnlineProfiles.uploadUrl(server), text) { s, t -> c.resume(s to t) } }
+    if (status <= 0) throw RoutingException(T.offline.cantReachRoutingServer(answer))
+    return answer?.let(OnlineProfiles::idIn) ?: throw RoutingException(T.offline.noRouteHere)
+}
+
+/** A POST of [body] as plain text; [done] gets the status (-1: no answer) and the answer's text. */
+private fun jsPost(url: String, body: String, done: (Int, String?) -> Unit): Unit = js(
+    """{
+    fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+        .then(function (r) { return r.text().then(function (t) { done(r.status, t); }); })
+        .catch(function (e) { done(-1, String(e)); });
+}""",
+)
+
+/** A route from the routing server, with the profile [name] it knows (an uploaded one's id). */
+private suspend fun routeOnline(server: String, points: List<GeoPoint>, profile: RouteProfile, name: String, alternative: Int): RouteResult {
+    val lonlats = points.joinToString("|") { "${round6(it.lon)},${round6(it.lat)}" }
+    val url = "$server?lonlats=${urlEncode(lonlats)}&profile=$name" +
         "&alternativeidx=$alternative&format=geojson&timode=2"
     // The browser's fetch: the page isn't held up meanwhile.
     val body = try {

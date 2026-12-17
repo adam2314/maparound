@@ -169,6 +169,7 @@ fun NavigationPanel(nav: NavigationSession.State, voice: Boolean, onVoice: (Bool
                     )
                 }
             }
+            NavigationTurnsButton(nav)
             Tip(if (voice) T.nav.muteVoice else T.nav.unmuteVoice) { IconButton(onClick = { onVoice(!voice) }) {
                 Icon(
                     if (voice) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,

@@ -241,7 +241,8 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
         val from = GeoPoint(me.latitude, me.longitude)
         val via = mode == GeoRequest.Mode.ADD_STOP && nav.active
         val stops = if (via) listOfNotNull(from, p, nav.route?.points?.lastOrNull()) else listOf(from, p)
-        val by = profile ?: if (via) nav.profile else RouteProfile.CAR
+        // By car, or by jeep when that's what the planner was last set to.
+        val by = profile ?: if (via) nav.profile else PlannerSession.state.value.profile.takeIf { it == RouteProfile.JEEP } ?: RouteProfile.CAR
         NavigationSession.stop()
         PlannerSession.load(stops, by)
         startWhenRouted = mode != GeoRequest.Mode.DIRECTIONS

@@ -2783,18 +2783,22 @@ private fun PlannerPanel(
                 state.error != null -> Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 route != null -> {
                     StatsLine(route.stats, route.durationS)
-                    Text(
-                        when (route.source) {
-                            RouteResult.Source.OFFLINE -> T.map.routedOffline
-                            RouteResult.Source.ONLINE -> T.map.routedOnline
-                            RouteResult.Source.SAVED -> T.map.routeAsSaved
-                            RouteResult.Source.STRAIGHT ->
-                                if (route.points.any { it.ele != null }) T.map.straightWithHeights
-                                else T.map.straightNoHeights
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            when (route.source) {
+                                RouteResult.Source.OFFLINE -> T.map.routedOffline
+                                RouteResult.Source.ONLINE -> T.map.routedOnline
+                                RouteResult.Source.SAVED -> T.map.routeAsSaved
+                                RouteResult.Source.STRAIGHT ->
+                                    if (route.points.any { it.ele != null }) T.map.straightWithHeights
+                                    else T.map.straightNoHeights
+                            },
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TurnsButton(state)
+                    }
                     ElevationProfile(route.points, Modifier.fillMaxWidth().height(72.dp))
                     state.alternative?.let { RouteBRow(route, it, enabled = !state.busy) }
                 }

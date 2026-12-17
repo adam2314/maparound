@@ -14,6 +14,26 @@
     1.5 times as long; otherwise BRouter's second alternative is tried. Editing the route, or
     starting navigation, stops the search at once.
   - Saving or sharing keeps the route chosen.
+- **Jeep, a fifth route profile**: a 4×4 that prefers dirt roads (Android, the web, Android
+  Auto), offline too:
+  - It takes tracks of every grade (4×4-only ones too) and unpaved roads, as far as their access
+    tags allow: never footpaths, cycleways or ways closed to motor vehicles. Gates are passed,
+    at a small cost (one may be closed); bollards and other barriers aren't.
+  - Dirt wins where it isn't much longer than asphalt. Times are honest: 30–50 km/h on good
+    tracks, 12–20 km/h on rough ones.
+  - Measured on Israel's routing data (car → jeep): Arad → Ein Gedi 0% → 38% dirt; Katzrin →
+    Ein Gev 0% → 50%; Beit She'an → Afula 0% → 88%; Dimona → Arad 0% → 80%.
+  - Online (on the web, or where no routing data is downloaded), the app uploads its profile to
+    brouter.de's profile service once and routes with it there.
+  - Guidance, the icon and Android Auto treat it as a car. Android Auto plans by jeep when the
+    phone's planner was last set to Jeep.
+- **Turns: the route's turns as a list** (Android, the web, Android Auto):
+  - On the route card, **Turns** lists every turn with the road it leads onto and the distance
+    from the one before. The road names come from the offline maps.
+  - While navigating, the list button in the bottom panel shows the turns ahead from the next
+    one, with what's left of the trip.
+  - In the car, a **Turns** action while navigating (in the satellite button's place) shows them
+    on the car's screen.
 - **The web app no longer freezes while a route is calculated**: the route is fetched without
   holding the page up.
 

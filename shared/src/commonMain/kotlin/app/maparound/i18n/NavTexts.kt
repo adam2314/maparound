@@ -7,6 +7,9 @@ open class NavTexts {
     open val profileBike = "Bike"
     open val profileCar = "Car"
 
+    /** A 4x4 that prefers dirt roads. */
+    open val profileJeep = "Jeep"
+
     /** Straight lines between the tapped points: "draw & measure". */
     open val profileLine = "Line"
 
@@ -208,6 +211,9 @@ open class NavTexts {
 
     /** Route B is quicker, or shorter: "−6 min". */
     open fun less(amount: String) = "−$amount"
+
+    /** The route's turns as a list. */
+    open val turns = "Turns"
 }
 
 /** Hebrew. */
@@ -215,6 +221,7 @@ object NavTextsHe : NavTexts() {
     override val profileHike = "הליכה"
     override val profileBike = "אופניים"
     override val profileCar = "רכב"
+    override val profileJeep = "ג׳יפ"
     override val profileLine = "קו"
 
     override val noRouter = "אין במכשיר הזה מנוע לחישוב מסלולים"
@@ -339,4 +346,5 @@ object NavTextsHe : NavTexts() {
     // Words, not signs: a sign before a number moves to its other side in right-to-left text.
     override fun more(amount: String) = "עוד $amount"
     override fun less(amount: String) = "$amount פחות"
+    override val turns = "פניות"
 }

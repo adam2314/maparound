@@ -197,7 +197,7 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
     }
 
     /** The phone's arrow shapes, drawn white for the car's maneuver card. */
-    private fun icon(turn: Turn, exit: Int): CarIcon = icons.getOrPut(turn to exit) {
+    fun icon(turn: Turn, exit: Int): CarIcon = icons.getOrPut(turn to exit) {
         val size = 128
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)

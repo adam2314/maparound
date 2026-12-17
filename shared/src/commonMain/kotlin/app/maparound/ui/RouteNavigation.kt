@@ -50,7 +50,7 @@ fun RouteNavigation(
         showMap()
     }
 
-    // A track (no way of travelling of its own): on foot, by bike or by car.
+    // A track (no way of travelling of its own): on foot, by bike, by car or by jeep.
     how?.let { t ->
         AlertDialog(
             onDismissRequest = { how = null },
@@ -58,7 +58,7 @@ fun RouteNavigation(
             text = {
                 Column {
                     Text(T.library.navigateAlongNote, style = MaterialTheme.typography.bodySmall)
-                    for (p in listOf(RouteProfile.HIKE, RouteProfile.BIKE, RouteProfile.CAR)) {
+                    for (p in listOf(RouteProfile.HIKE, RouteProfile.BIKE, RouteProfile.CAR, RouteProfile.JEEP)) {
                         TextButton(onClick = {
                             how = null
                             follow(t, t.track.profile ?: p)

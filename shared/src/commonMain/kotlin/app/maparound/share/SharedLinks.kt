@@ -148,6 +148,7 @@ object SharedLinks {
         id.startsWith("hiking") || id == "shortest" -> RouteProfile.HIKE
         id.contains("bike") || id == "trekking" || id == "mtb" || id == "gravel" -> RouteProfile.BIKE
         id.startsWith("car") || id == "moped" -> RouteProfile.CAR
+        id == "jeep" -> RouteProfile.JEEP
         else -> null
     }
 
@@ -218,12 +219,15 @@ object SharedLinks {
         "geo:${f(lat)},${f(lon)}?q=${f(lat)},${f(lon)}" +
             (label?.takeIf { it.isNotBlank() }?.let { "(" + urlEncode(it).replace("+", "%20") + ")" } ?: "")
 
-    /** Opens the route on brouter.de's website, recalculated with the same profile. */
+    /**
+     * Opens the route on brouter.de's website, recalculated with the same profile; the Jeep's is
+     * MapAround's own, which the website hasn't got: by car there.
+     */
     fun brouterWebLink(waypoints: List<GeoPoint>, profile: RouteProfile?): String? {
         if (waypoints.size < 2) return null
         val c = waypoints.first()
         val lonlats = waypoints.joinToString(";") { "${f(it.lon)},${f(it.lat)}" }
-        val p = profile?.brouterProfile ?: "hiking-mountain"
+        val p = if (profile == RouteProfile.JEEP) RouteProfile.CAR.brouterProfile else profile?.brouterProfile ?: "hiking-mountain"
         return "https://brouter.de/brouter-web/#map=13/${f(c.lat)}/${f(c.lon)}&lonlats=$lonlats&profile=$p"
     }
 
@@ -238,7 +242,7 @@ object SharedLinks {
         val via = pts.subList(1, pts.lastIndex).joinToString("|") { ll(it) }
         val mode = when (profile) {
             RouteProfile.BIKE -> "bicycling"
-            RouteProfile.CAR -> "driving"
+            RouteProfile.CAR, RouteProfile.JEEP -> "driving"
             else -> "walking"
         }
         return "https://www.google.com/maps/dir/?api=1&origin=${ll(pts.first())}&destination=${ll(pts.last())}" +

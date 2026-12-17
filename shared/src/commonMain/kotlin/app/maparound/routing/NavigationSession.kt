@@ -138,7 +138,7 @@ object NavigationSession {
         val stats = TrackStats.of(points)
         val seconds = when (profile) {
             RouteProfile.BIKE -> (stats.distanceM / BIKE_MPS).toLong()
-            RouteProfile.CAR -> (stats.distanceM / CAR_MPS).toLong()
+            RouteProfile.CAR, RouteProfile.JEEP -> (stats.distanceM / CAR_MPS).toLong()
             else -> Geo.hikingTimeSeconds(stats.distanceM, stats.ascentM, stats.descentM)
         }
         return RouteResult(points, stats, seconds, RouteResult.Source.STRAIGHT, maneuvers)

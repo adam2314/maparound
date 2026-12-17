@@ -51,7 +51,34 @@ class RoutePlanner(
             throw RoutingException(T.nav.noInternetNoRoutingData(missing.joinToString()))
         }
         if (Sources.isOff(SourceKind.ROUTING)) throw RoutingException(T.offline.onlineRoutingOff)
-        withContext(Dispatchers.IO) { online(points, profile, alternative) }
+        val server = Sources.address(SourceKind.ROUTING) ?: throw RoutingException(T.offline.onlineRoutingOff)
+        withContext(Dispatchers.IO) {
+            OnlineProfiles.routeWith(server, profile, upload = { upload(server, profile) }) { name -> online(server, points, profile, name, alternative) }
+        }
+    }
+
+    /** Uploads one of MapAround's own profiles ([OnlineProfiles]) to [server]; the id it gets. */
+    private fun upload(server: String, profile: RouteProfile): String {
+        val text = context.assets.open("brouter/profiles2/${profile.brouterProfile}.brf").use { it.readBytes() }
+        val conn = URL(OnlineProfiles.uploadUrl(server)).openConnection() as HttpURLConnection
+        val answer = try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 30_000
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.setRequestProperty("User-Agent", USER_AGENT)
+            conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8")
+            conn.outputStream.use { it.write(text) }
+            if (conn.responseCode != 200) throw RoutingException(T.nav.routingServerError(conn.responseCode))
+            conn.inputStream.bufferedReader().use { it.readText() }
+        } catch (e: RoutingException) {
+            throw e
+        } catch (e: Exception) {
+            throw RoutingException(T.nav.couldNotReachServer(e.message))
+        } finally {
+            conn.disconnect()
+        }
+        return OnlineProfiles.idIn(answer) ?: throw RoutingException(T.nav.routingServerError(conn.responseCode))
     }
 
     /** On the device; stopped when the coroutine is cancelled (a new route wanted meanwhile). */
@@ -86,11 +113,11 @@ class RoutePlanner(
         return RouteResult(line, stats, Geo.hikingTimeSeconds(stats.distanceM, stats.ascentM, stats.descentM), RouteResult.Source.STRAIGHT)
     }
 
-    private fun online(points: List<GeoPoint>, profile: RouteProfile, alternative: Int): RouteResult {
+    /** [name]: the profile's name on [server] (an uploaded one's id, [OnlineProfiles]). */
+    private fun online(server: String, points: List<GeoPoint>, profile: RouteProfile, name: String, alternative: Int): RouteResult {
         val lonlats = points.joinToString("|") { String.format(Locale.ROOT, "%.6f,%.6f", it.lon, it.lat) }
-        val server = Sources.address(SourceKind.ROUTING) ?: throw RoutingException(T.offline.onlineRoutingOff)
         val url = "$server?lonlats=${URLEncoder.encode(lonlats, "UTF-8")}" +
-            "&profile=${profile.brouterProfile}&alternativeidx=$alternative&format=geojson&timode=${OfflineRouter.TURN_HINTS_LOCUS}"
+            "&profile=$name&alternativeidx=$alternative&format=geojson&timode=${OfflineRouter.TURN_HINTS_LOCUS}"
         val conn = URL(url).openConnection() as HttpURLConnection
         val body = try {
             conn.connectTimeout = 15_000

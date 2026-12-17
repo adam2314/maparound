@@ -61,7 +61,7 @@ class Navigator(
     )
 
     private val tuning = when (profile) {
-        RouteProfile.CAR -> Tuning(40.0, 3, 40.0, 10.0, 1000.0, 50.0, 300.0, 18.0, 50.0, 5.0, 150.0, 3.0)
+        RouteProfile.CAR, RouteProfile.JEEP -> Tuning(40.0, 3, 40.0, 10.0, 1000.0, 50.0, 300.0, 18.0, 50.0, 5.0, 150.0, 3.0)
         RouteProfile.BIKE -> Tuning(30.0, 3, 25.0, 8.0, 500.0, 40.0, 150.0, 15.0, 25.0, 4.0, 60.0, 2.0)
         RouteProfile.HIKE -> Tuning(30.0, 4, 20.0, 6.0, 250.0, 0.0, 80.0, 0.0, 20.0, 0.0, 40.0, 0.8)
         RouteProfile.LINE -> Tuning(60.0, 4, 25.0, 8.0, 250.0, 0.0, 80.0, 0.0, 25.0, 0.0, 40.0, 0.8)

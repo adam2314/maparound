@@ -30,7 +30,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The map screen on the car: speed/altitude line, or the next maneuver while navigating; start /
- * stop navigation, voice, search (not navigating), satellite toggle, re-centre, pan and zoom.
+ * stop navigation, voice, search (not navigating), the turns (navigating), route B or the
+ * satellite toggle (not navigating), re-centre, pan and zoom.
  */
 class CarMapScreen(
     carContext: CarContext,
@@ -81,8 +82,13 @@ class CarMapScreen(
                     .build(),
             )
         }
-        // Route B while planning, in the satellite switch's place (four actions at most).
-        if (!nav.active && planner.active && planner.alternative != null && !planner.busy) {
+        // The turns ahead while navigating, route B while planning: in the satellite switch's place
+        // (four actions at most).
+        if (nav.active) {
+            actions.addAction(
+                Action.Builder().setTitle(T.nav.turns).setOnClickListener { screenManager.push(CarTurnsScreen(carContext, navigation)) }.build(),
+            )
+        } else if (planner.active && planner.alternative != null && !planner.busy) {
             actions.addAction(Action.Builder().setTitle(T.nav.routeB).setOnClickListener { PlannerSession.useAlternative() }.build())
         } else {
             actions.addAction(

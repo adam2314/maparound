@@ -68,7 +68,7 @@ class NavView {
          * out than 15.
          */
         fun zoomFor(speedKmh: Double, profile: RouteProfile): Double {
-            val closest = if (profile == RouteProfile.CAR) 17.0 else 17.5
+            val closest = if (profile.drives) 17.0 else 17.5
             return (17.5 - 0.5 * log2(max(speedKmh, 5.0) / 5.0)).coerceIn(15.0, closest)
         }
 

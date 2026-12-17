@@ -19,9 +19,15 @@ enum class RouteProfile(val brouterProfile: String?) {
     HIKE("hiking-mountain"),
     BIKE("trekking"),
     CAR("car-vario"),
+    /** A 4x4 that prefers dirt roads: MapAround's own profile, jeep.brf. */
+    JEEP("jeep"),
     /** Straight lines between the tapped points: "draw & measure". */
     LINE(null),
     ;
+
+    /** A car's: driven on roads (a car's guidance, a car's icon, Android Auto). */
+    val drives: Boolean
+        get() = this == CAR || this == JEEP
 
     /** The name people see, in the app's language. */
     val label: String
@@ -29,6 +35,7 @@ enum class RouteProfile(val brouterProfile: String?) {
             HIKE -> T.nav.profileHike
             BIKE -> T.nav.profileBike
             CAR -> T.nav.profileCar
+            JEEP -> T.nav.profileJeep
             LINE -> T.nav.profileLine
         }
 }

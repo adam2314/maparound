@@ -106,7 +106,8 @@ val uiFontFiles = layout.buildDirectory.dir("uifonts").also { dir ->
 val webAssets by tasks.registering(Sync::class) {
     into(assetsDir)
     from("../app/src/main/assets") {
-        include("themes/topo.xml", "themes/topo2.xml", "fonts/**", "world.bin", "borders.bin", "regions.bin")
+        // The Jeep's routing profile, which the web app uploads to the routing server (OnlineProfiles).
+        include("themes/topo.xml", "themes/topo2.xml", "fonts/**", "world.bin", "borders.bin", "regions.bin", "brouter/profiles2/jeep.brf")
     }
     // The symbols the styles use (jar:symbols/…), at mapsforge/symbols/…, with their own (file:symbols/maparound/…, symbols/tracestrack/…, Topo v2's icons).
     from({ zipTree(mapsforgeThemes.singleFile) }) {
