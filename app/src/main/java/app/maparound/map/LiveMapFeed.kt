@@ -5,7 +5,7 @@ import app.maparound.data.MapAroundMaps
 import app.maparound.party.PartySession
 import app.maparound.routing.NavigationSession
 import app.maparound.routing.PlannerSession
-import app.maparound.routing.RouteProfile
+import app.maparound.ui.drawPlannedRoute
 import app.maparound.tracks.TrackRecorder
 import app.maparound.ui.partyMapMarkers
 import app.maparound.ui.partyMarks
@@ -53,22 +53,13 @@ class LiveMapFeed(
             ) { it.toList() }.collect { applyBaseLayer() }
         }
         scope.launch {
-            var sentLine: List<app.maparound.routing.GeoPoint>? = null
-            var sentWaypoints: List<app.maparound.routing.GeoPoint>? = null
+            var sent: List<Any?>? = null
             combine(PlannerSession.state, NavigationSession.state) { planner, nav -> planner to nav }.collect { (planner, nav) ->
-                val line = when {
-                    nav.route != null -> nav.route!!.points
-                    !planner.active -> emptyList()
-                    planner.route != null -> planner.route!!.points
-                    planner.profile == RouteProfile.LINE -> planner.waypoints
-                    else -> emptyList()
-                }
-                val waypoints = if (planner.active) planner.waypoints else emptyList()
                 // Navigation's state changes at every fix (its progress); the route seldom does.
-                if (line !== sentLine || waypoints != sentWaypoints) {
-                    map.setPlannedRoute(line, waypoints)
-                    sentLine = line
-                    sentWaypoints = waypoints
+                val now = listOf(nav.route, planner.active, planner.route, planner.waypoints, planner.preview, planner.profile, planner.alternative)
+                if (now != sent) {
+                    drawPlannedRoute(map, planner, nav.route)
+                    sent = now
                 }
                 onChange()
             }

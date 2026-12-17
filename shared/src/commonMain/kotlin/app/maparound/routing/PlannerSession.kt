@@ -33,7 +33,16 @@ object PlannerSession {
         val preview: List<GeoPoint>? = null,
         /** The saved route being edited ([editSaved]), which saving writes over; null for a new one. */
         val editing: Editing? = null,
+        /** Route B: another way there, found after [route] when it's worth offering ([Alternatives.worth]). */
+        val alternative: Alternative? = null,
     )
+
+    /**
+     * Route B: [route], the road it goes by where it leaves the route ([via]), and the road the
+     * route goes by there ([otherVia], B's via once they're swapped). Both null while read, or
+     * when the maps don't say.
+     */
+    data class Alternative(val route: RouteResult, val via: RoadName? = null, val otherVia: RoadName? = null)
 
     /** A saved route being edited: its file ([SavedTrack.id]), its name and when it was made. */
     data class Editing(val id: String, val name: String, val created: Long)
@@ -44,11 +53,18 @@ object PlannerSession {
     /** Calculates a route; set by the platform at start-up (Android: offline BRouter, else online). */
     var router: suspend (List<GeoPoint>, RouteProfile) -> RouteResult = { _, _ -> throw RoutingException(T.nav.noRouter) }
 
+    /**
+     * Calculates route B, the router's alternative [n] (1 to 3: BRouter's `alternativeidx`); set by
+     * the platform at start-up. Null: no route B. It may be stopped (cancelled) part-way.
+     */
+    var alternativeRouter: (suspend (List<GeoPoint>, RouteProfile, n: Int) -> RouteResult)? = null
+
     /** Where saved routes go; set by the platform at start-up. */
     var library: TrackRepository? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
+    private var alternativeJob: Job? = null
     private val undo = ArrayList<List<GeoPoint>>()
 
     /** The stop being dragged, if any, and what it needs (see [grab]). */
@@ -68,6 +84,7 @@ object PlannerSession {
 
     fun close() {
         job?.cancel()
+        alternativeJob?.cancel()
         undo.clear()
         drag = null
         _state.value = State(profile = _state.value.profile)
@@ -76,6 +93,7 @@ object PlannerSession {
     /** Opens the planner with a route someone shared (BRouter-Web / Google directions link). */
     fun load(points: List<GeoPoint>, profile: RouteProfile?) {
         job?.cancel()
+        alternativeJob?.cancel()
         undo.clear()
         drag = null
         _state.value = State(active = true, profile = profile ?: _state.value.profile, waypoints = points)
@@ -91,6 +109,7 @@ object PlannerSession {
         val t = saved.track
         if (t.waypoints.size < 2) return
         job?.cancel()
+        alternativeJob?.cancel()
         undo.clear()
         drag = null
         val profile = t.profile ?: if (t.kind == TrackKind.DRAWN) RouteProfile.LINE else RouteProfile.HIKE
@@ -175,6 +194,20 @@ object PlannerSession {
         )
     }
 
+    /** Route B becomes the route, and the route route B. */
+    fun useAlternative() {
+        val s = _state.value
+        val b = s.alternative ?: return
+        val a = s.route ?: return
+        if (s.busy || s.preview != null) return
+        _state.value = s.copy(route = b.route, alternative = Alternative(a, b.otherVia, b.via))
+    }
+
+    /** No more looking for route B (navigation started: the router is wanted for it). */
+    fun stopAlternative() {
+        alternativeJob?.cancel()
+    }
+
     fun undo() {
         val previous = undo.removeLastOrNull() ?: return
         drag = null
@@ -208,17 +241,21 @@ object PlannerSession {
 
     private fun recompute() {
         job?.cancel()
+        alternativeJob?.cancel()
         val s = _state.value
         if (s.waypoints.size < 2) {
-            _state.value = s.copy(route = null, busy = false, error = null)
+            _state.value = s.copy(route = null, alternative = null, busy = false, error = null)
             return
         }
-        _state.value = s.copy(busy = true, error = null)
+        _state.value = s.copy(busy = true, error = null, alternative = null)
         job = scope.launch {
             delay(200) // let quick successive taps settle
             try {
+                val started = nowMillis()
                 val route = router(s.waypoints, s.profile)
                 _state.value = _state.value.copy(route = route, busy = false, error = null)
+                val took = nowMillis() - started
+                alternativeJob = scope.launch { findAlternative(s.waypoints, s.profile, route, took) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RoutingException) {
@@ -226,6 +263,47 @@ object PlannerSession {
             } catch (e: Exception) {
                 _state.value = _state.value.copy(route = null, busy = false, error = T.nav.routingFailed(e.message))
             }
+        }
+    }
+
+    /** Route A took longer than this: alternative 2 (as long as three routes) isn't tried. */
+    private const val SLOW_ROUTE_MS = 4_000L
+
+    /**
+     * Route B for [a], after it's shown: BRouter's first alternative, or its second when the
+     * first is almost the same way or much slower; none when neither is worth offering. Then the
+     * roads they go by where they part, read from the maps.
+     */
+    private suspend fun findAlternative(waypoints: List<GeoPoint>, profile: RouteProfile, a: RouteResult, tookMs: Long) {
+        val find = alternativeRouter ?: return
+        if (profile == RouteProfile.LINE || a.source == RouteResult.Source.STRAIGHT || a.source == RouteResult.Source.SAVED) return
+        for (n in 1..2) {
+            if (n == 2 && tookMs > SLOW_ROUTE_MS) return
+            val b = try {
+                find(waypoints, profile, n)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return
+            }
+            if (!Alternatives.worth(a, b)) continue
+            _state.value = _state.value.copy(alternative = Alternative(b))
+            val source = NavigationSession.roadSource
+            val (viaB, viaA) = try {
+                Alternatives.via(a.points, b.points, source) to Alternatives.via(b.points, a.points, source)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return
+            }
+            // Swapped meanwhile, or not.
+            val now = _state.value
+            _state.value = when {
+                now.route === a && now.alternative?.route === b -> now.copy(alternative = Alternative(b, viaB, viaA))
+                now.route === b && now.alternative?.route === a -> now.copy(alternative = Alternative(a, viaA, viaB))
+                else -> now
+            }
+            return
         }
     }
 }

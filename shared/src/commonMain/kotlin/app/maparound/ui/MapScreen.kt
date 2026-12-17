@@ -457,16 +457,8 @@ fun MapScreen(
     val isRecording by remember { derivedStateOf { recorderState.value.recording } }
     val savedTracks by tracksRepo.tracks.collectAsState()
     val visibleTracks by tracksRepo.visible.collectAsState()
-    LaunchedEffect(planner.active, planner.route, planner.waypoints, planner.preview, navRoute) {
-        val line = when {
-            navRoute != null -> navRoute!!.points
-            !planner.active -> emptyList()
-            planner.preview != null -> planner.preview!!
-            planner.route != null -> planner.route!!.points
-            planner.profile == RouteProfile.LINE -> planner.waypoints
-            else -> emptyList()
-        }
-        controller.setPlannedRoute(line, if (planner.active) planner.waypoints else emptyList())
+    LaunchedEffect(planner.active, planner.route, planner.waypoints, planner.preview, planner.alternative, navRoute) {
+        drawPlannedRoute(controller, planner, navRoute)
     }
     // The saved route being edited isn't drawn as well: the planner draws it.
     val editingId = planner.editing?.id
@@ -2804,6 +2796,7 @@ private fun PlannerPanel(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     ElevationProfile(route.points, Modifier.fillMaxWidth().height(72.dp))
+                    state.alternative?.let { RouteBRow(route, it, enabled = !state.busy) }
                 }
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())

@@ -32,7 +32,8 @@ import app.maparound.routing.TrackStats
 import app.maparound.shared.WebFiles
 import app.maparound.shared.fileSystem
 import app.maparound.shared.net.HttpException
-import app.maparound.shared.net.httpGetText
+import app.maparound.shared.net.httpGetAsync
+import kotlin.coroutines.cancellation.CancellationException
 import app.maparound.shared.net.userAgent
 import app.maparound.shared.toByteArray
 import app.maparound.shared.toUint8Array
@@ -162,6 +163,7 @@ class WebApp(
         app.maparound.stats.TransitShape.source = app.maparound.routing.NavigationSession.roadSource
         PlannerSession.library = tracks
         PlannerSession.router = { points, profile -> route(points, profile) }
+        PlannerSession.alternativeRouter = { points, profile, n -> route(points, profile, n) }
     }
 
     private var map: MapLibreSurface? = null
@@ -229,8 +231,11 @@ private fun tilesTransit(bytes: JsAny): Unit = js("{ MapAroundTiles.transit(byte
 /** Another answer of the tile worker's tile service, as a Uint8Array (null: none). */
 private fun tilesAsk(path: String, done: (JsAny?) -> Unit): Unit = js("{ MapAroundTiles.ask(path, done); }")
 
-/** Routes from the public brouter.de server (as Android's online fallback); "Line" measures straight lines. */
-private fun route(points: List<GeoPoint>, profile: RouteProfile): RouteResult {
+/**
+ * Routes from the public brouter.de server (as Android's online fallback); "Line" measures straight
+ * lines. [alternative] 1 to 3: another way there (route B).
+ */
+private suspend fun route(points: List<GeoPoint>, profile: RouteProfile, alternative: Int = 0): RouteResult {
     if (points.size < 2) throw RoutingException(T.offline.addTwoPoints)
     if (profile == RouteProfile.LINE) {
         val stats = TrackStats.of(points)
@@ -239,9 +244,12 @@ private fun route(points: List<GeoPoint>, profile: RouteProfile): RouteResult {
     val lonlats = points.joinToString("|") { "${round6(it.lon)},${round6(it.lat)}" }
     val server = Sources.address(SourceKind.ROUTING) ?: throw RoutingException(T.offline.onlineRoutingOff)
     val url = "$server?lonlats=${urlEncode(lonlats)}&profile=${profile.brouterProfile}" +
-        "&alternativeidx=0&format=geojson&timode=2"
+        "&alternativeidx=$alternative&format=geojson&timode=2"
+    // The browser's fetch: the page isn't held up meanwhile.
     val body = try {
-        httpGetText(url, timeoutMs = 60_000)
+        httpGetAsync(url, timeoutMs = 60_000).decodeToString()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: HttpException) {
         throw RoutingException(T.offline.noRouteHere)
     } catch (e: Exception) {

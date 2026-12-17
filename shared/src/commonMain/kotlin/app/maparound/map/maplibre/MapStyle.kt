@@ -692,10 +692,26 @@ class MapStyle(
                 "line-opacity" to arr("match", arr("get", "role"), "done", 1.0, 0.45),
             ))
         },
+        // Route B beside the route: grey, under it; tapped, it becomes the route (MapLibreSurface.TAP_ALTERNATIVE).
+        line("route-alt-casing", ROUTE, "#FFFFFF", widerIn(7.0, 10.0), role = "alt"),
+        line("${TAP_PREFIX}route-alt", ROUTE, "#78909C", widerIn(4.0, 6.0), role = "alt"),
         // The route a little wider closer in, and which way it goes.
         line("route-casing", ROUTE, "#FFFFFF", widerIn(8.0, 11.0), role = "line"),
         line("route-line", ROUTE, "#6A1B9A", widerIn(5.0, 7.0), role = "line"),
         arrows("route-arrows", ROUTE, "#6A1B9A", role = "line"),
+        // Route B's label: how it compares and the road it goes by ("+6 min · via Route 6").
+        layer("${TAP_PREFIX}route-alt-label", "symbol") {
+            put("source", ROUTE)
+            put("filter", eq("role", "altlabel"))
+            put("layout", obj(
+                "text-field" to arr("get", "label"),
+                "text-font" to arr("Noto Sans Bold"),
+                "text-size" to 13,
+                "text-max-width" to 12,
+                "text-allow-overlap" to true,
+            ))
+            put("paint", obj("text-color" to "#37474F", "text-halo-color" to "rgba(255,255,255,0.95)", "text-halo-width" to 2.2))
+        },
         line("tools-ring", TOOLS, "rgba(33,33,33,0.78)", 2.0, role = "ring"),
         line("tools-casing", TOOLS, "#FFFFFF", 7.0, role = "line"),
         layer("tools-line", "line") {

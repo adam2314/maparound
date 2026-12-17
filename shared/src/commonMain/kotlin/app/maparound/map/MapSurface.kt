@@ -143,6 +143,11 @@ interface MapListener {
     /** A tap in query mode ([MapSurface.setQueryMode]): where. */
     fun onQueryTap(point: GeoPoint) {}
     fun onMyLocationTap()
+
+    /** Route B or its label tapped: it becomes the route. */
+    fun onAlternativeTap() {
+        app.maparound.routing.PlannerSession.useAlternative()
+    }
 }
 
 /** What + and − ([app.maparound.ui.ZoomButtons]) drive: the map, the 3D view. */
@@ -230,7 +235,18 @@ interface MapSurface : ZoomTarget {
     suspend fun setBaseMap(base: BaseMap)
     fun setTrailOverlay(enabled: Boolean)
 
-    fun setPlannedRoute(line: List<GeoPoint>, waypoints: List<GeoPoint>)
+    /**
+     * The route planned or followed ([line]) and its stops, and route B beside it ([alternative],
+     * tappable: [MapListener.onAlternativeTap]) with its [label] ("+6 min · via Route 6") at
+     * [labelAt]. Empty: none.
+     */
+    fun setPlannedRoute(
+        line: List<GeoPoint>,
+        waypoints: List<GeoPoint>,
+        alternative: List<GeoPoint> = emptyList(),
+        label: String? = null,
+        labelAt: GeoPoint? = null,
+    )
     fun setShownTracks(tracks: Map<String, List<GeoPoint>>)
     fun setRecording(points: List<GeoPoint>)
     /** The map tools' points, lines, viewshed ring and image; [selected]: the point a tap moves next (ringed). */

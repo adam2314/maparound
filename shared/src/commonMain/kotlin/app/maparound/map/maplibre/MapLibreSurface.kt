@@ -68,6 +68,7 @@ class MapLibreSurface(
                     tapped == null -> tapMap(l, GeoPoint(lat, lon))
                     tapped == TAP_ME -> l.onMyLocationTap()
                     tapped.startsWith(TAP_WAYPOINT) -> tapped.removePrefix(TAP_WAYPOINT).toIntOrNull()?.let(l::onWaypointTap)
+                    tapped == TAP_ALTERNATIVE -> l.onAlternativeTap()
                     tapped.startsWith(TAP_PARTY) -> l.onPartyMarkerTap(tapped.removePrefix(TAP_PARTY))
                     tapped.startsWith(TAP_PLACE) -> l.onPlaceTap(tapped.removePrefix(TAP_PLACE))
                     // A shown route or track: the planner or a tool takes the tap first (a point on it), else its card.
@@ -252,8 +253,12 @@ class MapLibreSurface(
 
     // ---- overlays ---------------------------------------------------------------------------------
 
-    override fun setPlannedRoute(line: List<GeoPoint>, waypoints: List<GeoPoint>) {
+    override fun setPlannedRoute(line: List<GeoPoint>, waypoints: List<GeoPoint>, alternative: List<GeoPoint>, label: String?, labelAt: GeoPoint?) {
         val features = ArrayList<JsonObject>()
+        GeoJson.line(alternative, mapOf("role" to "alt", "tap" to TAP_ALTERNATIVE))?.let(features::add)
+        if (label != null && labelAt != null && alternative.size >= 2) {
+            features += GeoJson.point(labelAt.lat, labelAt.lon, mapOf("role" to "altlabel", "label" to label, "tap" to TAP_ALTERNATIVE))
+        }
         GeoJson.line(line, mapOf("role" to "line"))?.let(features::add)
         waypoints.forEachIndexed { i, p ->
             val kind = when (i) {
@@ -479,6 +484,7 @@ class MapLibreSurface(
         const val TAP_PARTY = "party:"
         const val TAP_PLACE = "place:"
         const val TAP_TRACK = "track:"
+        const val TAP_ALTERNATIVE = "route-b"
 
         /** A mark's line style, as the style's mark layers filter on it. */
         private val MARK_LINES = listOf("solid", "dashed", "dotted")

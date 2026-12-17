@@ -141,6 +141,7 @@ object AppGraph {
         MainScope().launch(Dispatchers.IO) { tracks.refresh() }
         places = PlaceRepository((app.getExternalFilesDir(null) ?: app.filesDir).path)
         PlannerSession.router = { points, profile -> planner.plan(points, profile) }
+        PlannerSession.alternativeRouter = { points, profile, n -> planner.plan(points, profile, n) }
         PlannerSession.library = tracks
         NavigationSession.speaker = AndroidSpeaker(app)
         NavigationSession.voiceOn = { prefs.navVoice.value }

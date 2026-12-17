@@ -21,9 +21,22 @@ class OfflineRouter(private val segmentsDir: File, private val profilesDir: File
     fun missingSegments(points: List<GeoPoint>): List<String> =
         points.map { Segments.nameFor(it.lat, it.lon) }.distinct().filterNot(::hasSegment)
 
-    /** Blocking; run off the main thread. BRouter's engine is not meant to run twice at once. */
+    /**
+     * Blocking; run off the main thread. BRouter's engine is not meant to run twice at once.
+     *
+     * @param alternative 0: the route; 1 to 3: another way there, BRouter's alternative (each
+     *   one found after the ones before it, which it keeps off: as long as all of them together)
+     * @param stop stops it from another thread: it then throws [StoppedException]
+     */
     @Synchronized
-    fun route(waypoints: List<GeoPoint>, profile: RouteProfile, timeoutMs: Long = 60_000): RouteResult {
+    fun route(
+        waypoints: List<GeoPoint>,
+        profile: RouteProfile,
+        timeoutMs: Long = 60_000,
+        alternative: Int = 0,
+        stop: Stop? = null,
+    ): RouteResult {
+        stop?.throwIfStopped()
         val brf = profile.brouterProfile ?: throw IllegalArgumentException("$profile is not routed")
         require(waypoints.size >= 2) { "Need a start and an end point" }
         val profileFile = File(profilesDir, "$brf.brf")
@@ -33,6 +46,7 @@ class OfflineRouter(private val segmentsDir: File, private val profilesDir: File
         rc.localFunction = profileFile.absolutePath
         // Turn hints for navigation. The profiles say "auto" (1), which keeps this setting.
         rc.turnInstructionMode = TURN_HINTS_LOCUS
+        rc.alternativeIdx = alternative
         val nodes = waypoints.mapIndexed { i, p ->
             OsmNodeNamed().apply {
                 name = when (i) {
@@ -46,7 +60,13 @@ class OfflineRouter(private val segmentsDir: File, private val profilesDir: File
         }
         val engine = RoutingEngine(null, null, segmentsDir, nodes, rc)
         engine.quite = true
-        engine.doRun(timeoutMs)
+        stop?.attach(engine)
+        try {
+            engine.doRun(timeoutMs)
+        } finally {
+            stop?.attach(null)
+        }
+        stop?.throwIfStopped()
         engine.errorMessage?.let { throw RoutingException(friendly(it)) }
         val track = engine.foundTrack ?: throw RoutingException(T.nav.noRouteFound)
 
@@ -77,6 +97,31 @@ class OfflineRouter(private val segmentsDir: File, private val profilesDir: File
         /** BRouter's "locus" turn style: keeps exits left/right apart from keep left/right. */
         const val TURN_HINTS_LOCUS = 2
     }
+
+    /** Stops a route being worked out ([route]) from another thread: route B no longer wanted. */
+    class Stop {
+        @Volatile private var engine: RoutingEngine? = null
+
+        @Volatile var stopped = false
+            private set
+
+        fun stop() {
+            stopped = true
+            engine?.terminate()
+        }
+
+        internal fun attach(e: RoutingEngine?) {
+            engine = e
+            if (stopped) e?.terminate()
+        }
+
+        internal fun throwIfStopped() {
+            if (stopped) throw StoppedException()
+        }
+    }
+
+    /** The route was stopped ([Stop]) before it was found. */
+    class StoppedException : Exception("stopped")
 
     private fun friendly(message: String): String = when {
         "not mapped" in message || "datafile" in message -> T.nav.pointOutsideRoutingData

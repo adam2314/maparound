@@ -1,10 +1,11 @@
 # Road names, lanes and better search (plan)
 
-Status (2026-12-12):
+Status (2026-12-17):
 - Step 1 (road names at turns) is done and pushed (5fb01c2).
-- Step 2 (online search: language, as you type, one ranked list) is built and tested; it isn't
-  committed yet.
-- Steps 3 to 6 are planned and not started.
+- Step 2 (online search: language, as you type, one ranked list) is done and pushed (8ba1a82).
+- Step 4 (the pipeline's lanes, signposts and search index) is built and tested in my-pipeline.
+  The maps are rebuilt with them at the next monthly run after it's pushed.
+- Steps 3, 5 and 6 are planned and not started.
 
 ## Goal
 
@@ -133,9 +134,31 @@ Checked against komoot's server on 2026-12-12:
   far off it they are. "Water along the route" matters for hiking and jeep trips.
 - The web reads them through the tile worker, as for road names.
 
-### 4. Pipeline: lanes, signposts and a search index (my-pipeline; one map rebuild)
+### 4. Pipeline: lanes, signposts and a search index (my-pipeline; one map rebuild) (built)
 
 Both go into the same monthly build, so the maps are rebuilt once.
+
+**As built (2026-12-17)**, measured on Israel and Palestine:
+- **Lanes and signposts:** the eight keys below are kept as text on the roads.
+  - A motorway exit's number goes from the junction node's `ref` to `junction:ref` (a bus stop's
+    `ref` stays out).
+  - The map writer drops a value it reads as a number (`destination:ref=1`, exit 21), so
+    tag-transform.xml puts a `;` after such a value ("1;"). The app leaves the `;` out, as it does
+    for `pt_*`.
+  - The map grows by 225 KB (+0.22%, 101 MB). The most tags on a road with them is 9 (the format
+    allows 15).
+  - The maps' comment says `MapAround maps 3`.
+  - Read back with the app's reader: 885 roads with `turn:lanes`, 2,391 with `destination`, 1,573
+    with `destination:ref`, and the exit numbers on the junctions.
+- **The search index:** `<map>.search`, a separate release asset (map-only downloads stay as they
+  are). The catalog has `search: {url, size, sha256, format}`. The format, the words'
+  normalising and how to search it are in my-pipeline's SEARCH_INDEX.md.
+  - Israel: 148,840 entries and 164,767 house numbers on 13,530 streets.
+  - 12.2 MB (6.1 MB gzipped), next to the 101 MB map. Names are half of it; bus stops are a
+    quarter.
+  - Building it takes 25 s, in a process of its own (2.2 GB at most).
+  - "Herzl 12 Haifa" (or "הרצל 12 חיפה") finds the house; Arabic and Russian names find
+    Jerusalem.
 
 - **Tag-mapping** (ways, `renderable="false"`, `value="%s"`): `turn:lanes`, `turn:lanes:forward`,
   `turn:lanes:backward`, `destination`, `destination:ref`, `destination:forward`,
@@ -194,9 +217,8 @@ Both go into the same monthly build, so the maps are rebuilt once.
 
 ## Open questions
 
-- The size of the lane tags and of the search index, per region (measure on Israel).
-- Whether the index goes in the same release asset as the `.map` or a separate one. A separate one
-  keeps map-only downloads as they are.
+- ~~The size of the lane tags and of the search index~~: measured on Israel (step 4).
+- ~~The same release asset as the `.map` or a separate one~~: a separate one.
 - How much as-you-type searching komoot's public Photon tolerates. Our own Photon is a later
   option.
 

@@ -81,13 +81,18 @@ class CarMapScreen(
                     .build(),
             )
         }
-        actions
-            .addAction(
+        // Route B while planning, in the satellite switch's place (four actions at most).
+        if (!nav.active && planner.active && planner.alternative != null && !planner.busy) {
+            actions.addAction(Action.Builder().setTitle(T.nav.routeB).setOnClickListener { PlannerSession.useAlternative() }.build())
+        } else {
+            actions.addAction(
                 Action.Builder()
                     .setTitle(if (s.satellite) T.nav.carMap else T.nav.carSatellite)
                     .setOnClickListener { renderer.toggleSatellite() }
                     .build(),
             )
+        }
+        actions
             .addAction(
                 Action.Builder()
                     .setIcon(icon(R.drawable.ic_car_my_location))

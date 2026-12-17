@@ -1,5 +1,22 @@
 # Changelog
 
+## Not released yet
+
+- **Route B: another way there**, shown with the planned route when it's worth taking (Android,
+  the web, Android Auto), offline too, for every profile but Line:
+  - **On the map:** B is drawn grey under the route, labelled with how it compares and the road
+    it goes by where it leaves the route: "+3 min · via Route 1". Tapping it makes it the route.
+  - **On the route card:** B's length and time, the same comparison, and "Use".
+  - **In the car:** B on the car's map, its comparison in the status line, and a "Route B"
+    button (in the satellite button's place while planning).
+  - **Which:** BRouter's alternative, found after the route is shown, so the route comes as fast
+    as before. B is offered only when at most 70% of it runs along the route and it takes at most
+    1.5 times as long; otherwise BRouter's second alternative is tried. Editing the route, or
+    starting navigation, stops the search at once.
+  - Saving or sharing keeps the route chosen.
+- **The web app no longer freezes while a route is calculated**: the route is fetched without
+  holding the page up.
+
 ## 1.2.0 (version code 19)
 
 - **Public transport, a new data layer** (Layers → Data → Movement), on the web and the phones:

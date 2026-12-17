@@ -8,7 +8,12 @@ import android.net.NetworkCapabilities
 import app.maparound.USER_AGENT
 import app.maparound.i18n.T
 import app.maparound.terrain.DemIndex
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -26,14 +31,18 @@ class RoutePlanner(
     private val data: RoutingDataRepository,
     private val demDir: File,
 ) {
-    suspend fun plan(points: List<GeoPoint>, profile: RouteProfile): RouteResult = withContext(Dispatchers.Default) {
+    /**
+     * The route through [points]; [alternative] 1 to 3: another way there (route B, BRouter's
+     * alternative). Cancelled, the router on the device stops at once.
+     */
+    suspend fun plan(points: List<GeoPoint>, profile: RouteProfile, alternative: Int = 0): RouteResult = withContext(Dispatchers.Default) {
         if (points.size < 2) throw RoutingException(T.nav.addTwoPoints)
         if (profile == RouteProfile.LINE) return@withContext straight(points)
 
         val missing = data.offlineRouter.missingSegments(points)
         if (missing.isEmpty()) {
             try {
-                return@withContext data.offlineRouter.route(points, profile)
+                return@withContext offline(points, profile, alternative)
             } catch (e: RoutingException) {
                 // The route may run off the downloaded area; the server knows the whole world.
                 if (!isOnline()) throw e
@@ -42,7 +51,26 @@ class RoutePlanner(
             throw RoutingException(T.nav.noInternetNoRoutingData(missing.joinToString()))
         }
         if (Sources.isOff(SourceKind.ROUTING)) throw RoutingException(T.offline.onlineRoutingOff)
-        withContext(Dispatchers.IO) { online(points, profile) }
+        withContext(Dispatchers.IO) { online(points, profile, alternative) }
+    }
+
+    /** On the device; stopped when the coroutine is cancelled (a new route wanted meanwhile). */
+    private suspend fun offline(points: List<GeoPoint>, profile: RouteProfile, alternative: Int): RouteResult = coroutineScope {
+        val stop = OfflineRouter.Stop()
+        val watch = launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                stop.stop()
+            }
+        }
+        try {
+            data.offlineRouter.route(points, profile, alternative = alternative, stop = stop)
+        } catch (e: OfflineRouter.StoppedException) {
+            throw CancellationException("route no longer wanted")
+        } finally {
+            watch.cancel()
+        }
     }
 
     private fun straight(points: List<GeoPoint>): RouteResult {
@@ -58,11 +86,11 @@ class RoutePlanner(
         return RouteResult(line, stats, Geo.hikingTimeSeconds(stats.distanceM, stats.ascentM, stats.descentM), RouteResult.Source.STRAIGHT)
     }
 
-    private fun online(points: List<GeoPoint>, profile: RouteProfile): RouteResult {
+    private fun online(points: List<GeoPoint>, profile: RouteProfile, alternative: Int): RouteResult {
         val lonlats = points.joinToString("|") { String.format(Locale.ROOT, "%.6f,%.6f", it.lon, it.lat) }
         val server = Sources.address(SourceKind.ROUTING) ?: throw RoutingException(T.offline.onlineRoutingOff)
         val url = "$server?lonlats=${URLEncoder.encode(lonlats, "UTF-8")}" +
-            "&profile=${profile.brouterProfile}&alternativeidx=0&format=geojson&timode=${OfflineRouter.TURN_HINTS_LOCUS}"
+            "&profile=${profile.brouterProfile}&alternativeidx=$alternative&format=geojson&timode=${OfflineRouter.TURN_HINTS_LOCUS}"
         val conn = URL(url).openConnection() as HttpURLConnection
         val body = try {
             conn.connectTimeout = 15_000

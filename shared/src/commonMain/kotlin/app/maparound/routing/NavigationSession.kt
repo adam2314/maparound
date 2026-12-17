@@ -99,6 +99,8 @@ object NavigationSession {
     fun start(route: RouteResult, waypoints: List<GeoPoint>, profile: RouteProfile) {
         if (waypoints.size < 2 || route.points.size < 2) return
         cancelJobs()
+        // A route B still being looked for would keep the router from rerouting.
+        PlannerSession.stopAlternative()
         run++
         lastFix = null
         nextRerouteAtMs = 0L

@@ -193,6 +193,21 @@ open class NavTexts {
     open val carSearchHint = "Search for a place"
     open fun carNothingFound(query: String) = "Nothing found for “$query”"
     open val carNotSupported = "Not available in MapAround"
+
+    /** Route B: another way there, beside the planned route. */
+    open val routeB = "Route B"
+
+    /** The road route B goes by where it leaves the route: "via Route 6". */
+    open fun via(road: String) = "via $road"
+
+    /** Makes route B the route. */
+    open val useRouteB = "Use"
+
+    /** Route B takes longer, or is longer, than the route: "+6 min". */
+    open fun more(amount: String) = "+$amount"
+
+    /** Route B is quicker, or shorter: "−6 min". */
+    open fun less(amount: String) = "−$amount"
 }
 
 /** Hebrew. */
@@ -317,4 +332,11 @@ object NavTextsHe : NavTexts() {
     override val carSearchHint = "חיפוש מקום"
     override fun carNothingFound(query: String) = "לא נמצא דבר עבור „$query”"
     override val carNotSupported = "לא זמין ב־MapAround"
+    override val routeB = "מסלול חלופי"
+    override fun via(road: String) = "דרך $road"
+    override val useRouteB = "בחירה"
+
+    // Words, not signs: a sign before a number moves to its other side in right-to-left text.
+    override fun more(amount: String) = "עוד $amount"
+    override fun less(amount: String) = "$amount פחות"
 }

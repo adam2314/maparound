@@ -35,6 +35,7 @@ import app.maparound.sensors.hasLocationPermission
 import app.maparound.sensors.toGeoFix
 import app.maparound.tracks.TrackRecorder
 import app.maparound.ui.Fmt
+import app.maparound.ui.routeBLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -349,7 +350,12 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
         if (!carContext.hasLocationPermission()) parts += T.nav.carAllowLocation
         loc?.bestAltitude()?.let { parts += Fmt.height(it) }
         if (loc != null && loc.hasBearing() && (gpsSpeed ?: 0f) > 1f) parts += Fmt.heading(loc.bearing)
-        PlannerSession.state.value.route?.let { parts += T.nav.carRoute(Fmt.distance(it.stats.distanceM.toFloat())) }
+        val planner = PlannerSession.state.value
+        planner.route?.let { a ->
+            parts += T.nav.carRoute(Fmt.distance(a.stats.distanceM.toFloat()))
+            // Route B: how it compares, and the road it goes by.
+            planner.alternative?.let { b -> parts += "${T.nav.routeB}: ${routeBLabel(a, b)}" }
+        }
         // Every party that's on: its members on the map, and an SOS in any.
         PartySession.parties.value.filter { it.active }.takeIf { it.isNotEmpty() }?.let { on ->
             val members = on.flatMap { it.members }
