@@ -37,8 +37,19 @@ data class TransitPick(val map: String, val id: String)
 /** What the public transport layer shows: the modes taken off, and the line picked, in its colour. */
 data class TransitShown(val hidden: Set<String> = emptySet(), val line: TransitPick? = null, val colour: String? = null)
 
-/** A route of a line (one direction, or a variant), as OpenStreetMap has it. */
-data class TransitRoute(val osm: Long, val name: String?, val from: String?, val to: String?)
+/**
+ * A route of a line (one direction, or a variant): as OpenStreetMap has it ([osm]: its relation),
+ * or as a timetable has it ([TransitFeed]: its ends' towns, and its route id there, [gtfs]).
+ */
+data class TransitRoute(
+    val osm: Long?,
+    val name: String?,
+    val from: String?,
+    val to: String?,
+    val fromTown: String? = null,
+    val toTown: String? = null,
+    val gtfs: String? = null,
+)
 
 /** A line, from its map's side file. */
 data class TransitLine(
@@ -100,7 +111,7 @@ object Transit {
                 name = f.props["pt_name"],
                 code = f.props["pt_code"],
                 mode = f.props[MfSelector.TRANSIT_STOP].orEmpty(),
-                ids = ids(f.props["pt_ids"]),
+                ids = ids(f.props["pt_ids"]).ifEmpty { feedIds(f) },
                 refs = f.props[MapsforgeToMvt.TRANSIT_LABEL],
             )
         }
@@ -109,13 +120,20 @@ object Transit {
         for (f in mine) {
             if (f.sourceLayer != MapsforgeToMvt.TRANSIT_LINES) continue
             val map = f.props[MapsforgeToMvt.TRANSIT_MAP] ?: continue
-            for (id in ids(f.props["pt_ids"])) lines += TransitPick(map, id)
+            for (id in ids(f.props["pt_ids"]).ifEmpty { feedIds(f) }) lines += TransitPick(map, id)
             f.props[MapsforgeToMvt.TRANSIT_LABEL]?.let { refs += it }
         }
         return TransitPlace(stop, lines.toList(), refs.toList())
     }
 
     private fun ids(s: String?): List<String> = s?.split(';')?.filter { it.isNotEmpty() }.orEmpty()
+
+    /** A timetable's line copy's or stop's lines running today, from its set (TransitFeed). */
+    private fun feedIds(f: MapFeature): List<String> {
+        val set = f.props[MapsforgeToMvt.TRANSIT_SET]?.toIntOrNull() ?: return emptyList()
+        val feed = TransitFeeds.current?.takeIf { it.map == f.props[MapsforgeToMvt.TRANSIT_MAP] } ?: return emptyList()
+        return feed.linesOf(set, TransitFeeds.today())
+    }
 
     /** A map's side file (version 1), its lines by id; null when it isn't one. */
     fun parse(json: String): Map<String, TransitLine>? = runCatching {
@@ -142,12 +160,21 @@ object Transit {
         }.associateBy { it.id }
     }.getOrNull()
 
-    /** A route's directions, each once: "Nahariya → Be'er Sheva". */
+    /**
+     * A route's directions, each once: "Nahariya → Be'er Sheva"; a timetable's with their towns
+     * when it goes from one to another ("Ayalon Mall, Bnei Brak → Binyanei HaUma, Jerusalem").
+     */
     fun directions(line: TransitLine): List<String> =
-        line.routes.mapNotNull { r -> if (r.from != null && r.to != null) "${r.from} → ${r.to}" else r.name }.distinct()
+        line.routes.mapNotNull { r ->
+            when {
+                r.from == null || r.to == null -> r.name
+                r.fromTown != null && r.toTown != null && r.fromTown != r.toTown -> "${r.from}, ${r.fromTown} → ${r.to}, ${r.toTown}"
+                else -> "${r.from} → ${r.to}"
+            }
+        }.distinct()
 
-    /** The line's OpenStreetMap page (its first route). */
-    fun osmUrl(line: TransitLine): String? = line.routes.firstOrNull()?.let { "https://www.openstreetmap.org/relation/${it.osm}" }
+    /** The line's OpenStreetMap page (its first route there); null for a timetable's line. */
+    fun osmUrl(line: TransitLine): String? = line.routes.firstNotNullOfOrNull { it.osm }?.let { "https://www.openstreetmap.org/relation/$it" }
 
     private fun r5(v: Double): String = (kotlin.math.round(v * 1e5) / 1e5).toString()
 }
@@ -171,8 +198,10 @@ object TransitFiles {
      * The lines of the map named [map] ("asia__israel-and-palestine"): from its side file, read
      * or fetched now; null when there's none (an older map, offline, or the browser, [fetch] off).
      */
-    suspend fun lines(map: String, installed: List<LocalMap>, streamed: List<RemoteMap>, catalog: CatalogSource, fetch: Boolean): Map<String, TransitLine>? =
-        lock.withLock {
+    suspend fun lines(map: String, installed: List<LocalMap>, streamed: List<RemoteMap>, catalog: CatalogSource, fetch: Boolean): Map<String, TransitLine>? {
+        // A timetable's lines (TransitFeeds), with their routes running today.
+        if (map == TransitFeeds.ISRAEL) return TransitFeeds.current?.let { f -> withContext(Dispatchers.Default) { f.lines(TransitFeeds.today()) } }
+        return lock.withLock {
             val file = "$map.map"
             val local = installed.firstOrNull { it.fileName == file }
             // Kept by build: an updated map's lines have other places.
@@ -185,6 +214,7 @@ object TransitFiles {
             }
             got?.also { loaded[key] = it }
         }
+    }
 
     /**
      * Fetches the side files the installed maps of MapAround's (from version 2) don't have yet,

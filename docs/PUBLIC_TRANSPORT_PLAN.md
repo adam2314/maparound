@@ -6,7 +6,10 @@ Status (2026-12-17):
   sooner if the Maps workflow is run by hand.
 - **Step 2:** committed in the app (5674c18), not pushed yet.
 - **Step 3:** committed in the app, not pushed yet. A line's live buses moved to step 4.
-- **Steps 4–5:** not started.
+- **Step 4:** the daily job is committed and pushed in my-pipeline (560fa50); its first run is
+  the night of 2026-12-17/18. The app's part is built, not committed yet: it reads the job's file
+  and draws Israel's buses from it. "Changed today", closed stops and live buses per line are next.
+- **Step 5:** not started.
 - **Chosen:**
   - Lines and stops come from MapAround's maps: OpenStreetMap's routes, built in by the map
     pipeline, as the marked trails are.
@@ -174,24 +177,85 @@ A **Public transport** data layer (Layers → Data), on the web and the phones:
 
 ### 4. Israel from the Ministry's GTFS (daily)
 
-- **The daily job** (a my-pipeline workflow):
-  - It fetches the feed, from the Ministry or else Open Bus's copy.
-  - It builds a compact Israel transit file covering the next 14 days:
-    - for each line variant: number, colour, operator, from → to, its shape (simplified), its
-      stops, and the days it runs
-    - for each stop: code, name, place, lines
-  - It publishes the file where the maps are.
-- **The app:**
-  - In Israel the app prefers that file to the map's OpenStreetMap lines, since it's complete
-    and current.
-  - It's fetched on demand with progress and refreshed daily when online; offline, the last one
-    is used.
+Why (seen on a phone, 2026-12-17): OpenStreetMap has 1,203 bus routes in Israel, about 570
+lines. The Ministry's feed has about 3,100 lines running in the next 14 days. In central Tel Aviv,
+OSM has no bus on Pinkas Street, and 11 numbers on Namir Road, where the feed has 70 to 84.
+
+- **The daily job** — built in my-pipeline: transit_il.py and .github/workflows/transit.yml.
+  - **The feed:** https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip (145 MB,
+    made each evening, 30 days ahead), every night at 01:15 UTC. `--feed` takes another address
+    or a zip. Open Bus's copy wasn't confirmed as a fallback (its address isn't published where I
+    could find it).
+  - **Only buses and share taxis** (route types 3, 715, 8). Trains and light rail stay from the
+    maps: OSM has them all with numbers and colours, and the feed's trains have no numbers.
+  - **The streets:** the feed's lines on the same street share its points exactly (7.15 million
+    segments, 798,000 different). So the streets are cut into ways where the routes along them
+    change, each way once with its routes, like the maps' OSM copies: 153,718 ways, 500,000
+    points after a 1.5 m simplification.
+  - **A line** is a number on the bus. In the Ministry's own form it's the office line id plus
+    the number (its line 56002 holds both 2 and 2א, which stay two lines). Each line has its
+    routes (directions and alternatives) with from → to and their towns, the days each runs in
+    the 14 (a bit a day), its trips, and its GTFS route_id (for the live buses).
+  - **Stops:** code, name, English name (the feed's translations), place, and the routes stopping
+    there.
+  - **Output:** `israel.transit.json.gz` (3.5 MB) and `manifest.json` (feed date, first day,
+    sha256, the stops' bbox). They go on the `transit` branch (one commit, replaced nightly),
+    which raw.githubusercontent.com serves with CORS, so the web can read it too. The format is
+    at the top of transit_il.py.
+  - **The Ministry's new form** (Gtfs_10_days.zip now, to take the main name "with advance
+    notice") is read too:
+    - It has a service a day (calendar_dates), GTFS translations, a 1.7 GB stop_times (skimmed by
+      trip id), new long names ("town: stop - town: stop"), and no office line ids.
+    - Without them, an operator's routes with the same number are one line where one starts near
+      another's end (1 km), or two share a start or an end (300 m).
+    - Checked against the office ids: 13 of 3,099 lines split, 4 joined. RouteNetworksByDate.zip,
+      which the developer document says maps routes to office ids, wasn't on the server (404).
+  - About a minute a run, standard library only. Tests: test_transit_il.py, on a tiny feed in
+    both forms.
+- **The app** — built (shared code, phones and web: stats/TransitFeed.kt, TransitFeeds.kt):
+  - **Fetching:** with public transport on and the map looking at Israel (the live buses' box),
+    the app reads the kept file, else fetches manifest.json and the file it names (checked by its
+    sha256). It looks for a newer one every 6 hours; offline, the last one is used. The panel says
+    "Getting Israel's bus lines (3.5 MB)…" meanwhile. The file is kept in the app's files
+    (`transit/`), Documents/transit on iOS, and the browser's saved files on the web.
+  - **Reading:** a streaming JSON reader (shared/util/JsonBytes.kt), no tree of objects: the 14 MB
+    file reads in about a quarter of a second on a PC. The ways and stops go into a grid of 0.01°
+    cells.
+  - **The tiles:** where the file reaches a transit tile, its ways and stops go in as the maps'
+    (`pt=bus`, `pt_stop=bus`, `pt_name`, `pt_code`, `label`, `map` = `gtfs:israel`). Instead of
+    `pt_ids`, each has `pt_set`, its set of routes in the file: a street in Tel Aviv has 80 lines,
+    and listing them on every piece doubled the tiles. The tap (Transit.placeFrom) and the picked
+    line (TransitStyle: a `match` on its sets) look the lines up in the file. Numbers only from
+    zoom 14, where they're shown; a street with more than 8 shows 7 and "+N". At Namir Road the
+    tiles are 230 KB at zoom 12, 85 KB at 14, 17 KB at 15.
+  - **OSM's buses give way** where the file has buses: a map's bus way or stop is left out when
+    its middle point is in a cell the file's ways pass through or its stops are in. Trains, light
+    rail and the Palestinian areas' buses stay from the maps.
+  - **Today only:** the routes running today (Israel's day, UTC+2) are drawn, and listed on the
+    line's card. A line not running today keeps all its routes on the card. Outside the file's 14
+    days (offline for two weeks) all routes are drawn. The tiles' address has the file and the
+    day, so they're made anew at midnight.
+  - **Cards:** a line's directions with their towns when it goes from one to another ("Ayalon
+    Mall, Bnei Brak → Binyanei HaUma, Jerusalem"); a line within one town is named after it. The
+    routes keep their GTFS route_id for the live buses.
+  - **The web:** the page reads the file the same way and hands its JSON to the tile worker, as
+    it does the elevation files. The browser unpacks it (DecompressionStream).
+  - **Credit:** "buses in Israel: Ministry of Transport" in the map's credits line while shown.
 - **Construction and closures that are planned:**
   - The map shows each line as it runs today.
   - A line running unlike its usual way (its most common variant over the 14 days) is marked
     "Changed today", with the usual way faint.
   - A stop no line serves today shows as closed.
-- **Licence:** check the Ministry's terms for the feed, and show its attribution.
+- **Licence:** free to use, copy and pass on. The user confirmed this on 2026-12-17, with lawyer
+  Yehonatan Klinger's explanation:
+  - data.gov.il says "המידע פתוח לשימוש חופשי ולא נדרש כל אישור מיוחד" (the data is open for
+    free use, no special permission needed).
+  - Israel's Copyright Act, section 5, gives no copyright in a "fact or data". Courts have allowed
+    copying data collections (Maariv v. All You Need; Kavei Meida v. Bell Communications).
+  - We still credit the Ministry where the buses are shown.
+- **Open:** whether GitHub's runners (abroad) can download from gtfs.mot.gov.il. The first run of
+  the workflow will show it. Until the job has published, the app finds no file (404) and keeps
+  OSM's buses.
 
 ### 5. Live disruptions (Israel; access to be confirmed)
 

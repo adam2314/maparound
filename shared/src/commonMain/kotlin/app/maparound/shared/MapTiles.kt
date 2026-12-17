@@ -96,9 +96,12 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
     /**
      * Public transport's tile z/x/y ([MapsforgeToMvt.TRANSIT_LINES] and [MapsforgeToMvt.TRANSIT_STOPS]):
      * its lines and stops in MapAround's maps, the streamed ones too where they reach. Not from a
-     * world overview map, which has none.
+     * world overview map, which has none. Where a timetable's buses reach (app.maparound.stats.
+     * TransitFeeds), its lines running today instead of the maps' buses.
      */
     fun transit(z: Int, x: Int, y: Int): ByteArray {
+        val feed = app.maparound.stats.TransitFeeds.current?.takeIf { it.reaches(z, x, y) }
+        val elsewhere: ((Double, Double) -> Boolean)? = feed?.let { f -> f::covers }
         val box = GeoBox(
             (MapsforgeFile.tileLat(y + 1, z) * 1e6).toInt(), (MapsforgeFile.tileLon(x, z) * 1e6).toInt(),
             (MapsforgeFile.tileLat(y, z) * 1e6).toInt(), (MapsforgeFile.tileLon(x + 1, z) * 1e6).toInt(),
@@ -110,12 +113,13 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
         val names = detailedNames + far.map { (r, _) -> r.fileName.removeSuffix(".map") }
         var t = MvtTile(z, x, y)
         try {
-            MapsforgeToMvt.fill(t, local + far.map { it.second }, z, x, y, transit = true, names = names)
+            MapsforgeToMvt.fill(t, local + far.map { it.second }, z, x, y, transit = true, names = names, busesElsewhere = elsewhere)
         } catch (e: StreamUnavailable) {
             complete = false
             t = MvtTile(z, x, y)
-            MapsforgeToMvt.fill(t, local, z, x, y, transit = true, names = detailedNames)
+            MapsforgeToMvt.fill(t, local, z, x, y, transit = true, names = detailedNames, busesElsewhere = elsewhere)
         }
+        feed?.addTo(t, z, x, y, app.maparound.stats.TransitFeeds.today())
         if (!complete) MapStream.missed()
         return t.encode()
     }

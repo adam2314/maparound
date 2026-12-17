@@ -22,3 +22,6 @@ actual fun zlibInflate(data: ByteArray): ByteArray =
 actual fun gunzipFile(gz: Path, out: Path) {
     GzipSource(fileSystem.source(gz)).buffer().use { input -> fileSystem.write(out) { writeAll(input) } }
 }
+
+actual suspend fun gunzip(data: ByteArray): ByteArray =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { GzipSource(Buffer().write(data)).buffer().use { it.readByteArray() } }

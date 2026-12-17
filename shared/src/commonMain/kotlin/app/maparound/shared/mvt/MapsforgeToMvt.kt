@@ -42,6 +42,12 @@ object MapsforgeToMvt {
      */
     const val TRANSIT_MAP = "map"
 
+    /**
+     * Instead of `pt_ids`, a timetable's line copies and stops have the place of their set of routes
+     * in it (app.maparound.stats.TransitFeed): their lines come from there.
+     */
+    const val TRANSIT_SET = "pt_set"
+
     /** Public transport's tap key, on its lines and stops (app.maparound.stats.Transit.TAP). */
     const val TRANSIT_TAP = "data:t:"
 
@@ -63,13 +69,15 @@ object MapsforgeToMvt {
      * metres, NaN where unknown), buildings get how their ground varies, for the 3D view: see
      * [RELIEF_UP] and [RELIEF_DOWN]. [transit]: public transport alone, which the map's tiles
      * leave out (only its lines and stops are read, see [MfSelector.TRANSIT]); [names]: the maps'
-     * names, for its [TRANSIT_MAP].
+     * names, for its [TRANSIT_MAP]; [busesElsewhere]: where the maps' buses are left out (another
+     * source has them there: app.maparound.stats.TransitFeed).
      */
     fun fill(
         t: MvtTile, maps: List<MapsforgeFile>, z: Int, x: Int, y: Int, maxReadZoom: Int = 17,
         ground: ((Double, Double) -> Float)? = null,
         transit: Boolean = false,
         names: List<String>? = null,
+        busesElsewhere: ((lat: Double, lon: Double) -> Boolean)? = null,
     ) {
         val selector = if (transit) MfSelector.TRANSIT else MfSelector.BASE
         val readZoom = minOf(z + 1, maxReadZoom)
@@ -87,7 +95,7 @@ object MapsforgeToMvt {
                 // (Its four sub-tiles would each read that block again, and every way they share
                 // would be in the tile once per sub-tile: four times over at z16.)
                 val data = m.read(z, x, y, selector, dataZoom = readZoom)
-                if (transit) addTransit(t, data, named, name) else add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
+                if (transit) addTransit(t, data, named, name, busesElsewhere) else add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
                 if (!data.isWater) water = false
                 continue
             }
@@ -95,7 +103,7 @@ object MapsforgeToMvt {
             val n = 1 shl shift
             for (dy in 0 until n) for (dx in 0 until n) {
                 val data = m.read(readZoom, (x shl shift) + dx, (y shl shift) + dy, selector)
-                if (transit) addTransit(t, data, named, name) else add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
+                if (transit) addTransit(t, data, named, name, busesElsewhere) else add(t, data, ground.takeIf { z >= RELIEF_MIN_ZOOM })
                 if (!data.isWater) water = false
             }
         }
@@ -137,13 +145,24 @@ object MapsforgeToMvt {
     /**
      * Public transport's lines and stops in [data] into [t]'s [TRANSIT_LINES] and [TRANSIT_STOPS],
      * with their line numbers as shown ([TRANSIT_LABEL]), the [map] they're from ([TRANSIT_MAP])
-     * and the tap key. [named]: the tile's stops so far that show their names (see [TRANSIT_REPEAT]).
+     * and the tap key. [named]: the tile's stops so far that show their names (see [TRANSIT_REPEAT]);
+     * [busesElsewhere]: where buses are left out (by a line's middle point).
      */
-    fun addTransit(t: MvtTile, data: MfData, named: MutableList<MfPoi> = ArrayList(), map: String? = null) {
+    fun addTransit(
+        t: MvtTile, data: MfData, named: MutableList<MfPoi> = ArrayList(), map: String? = null,
+        busesElsewhere: ((lat: Double, lon: Double) -> Boolean)? = null,
+    ) {
         if (data.ways.isNotEmpty()) {
             val lines = t.layer(TRANSIT_LINES)
             for (w in data.ways) {
                 if (w.tags.none { it.key == MfSelector.TRANSIT_LINE }) continue
+                if (busesElsewhere != null && w.tags.any { it.key == MfSelector.TRANSIT_LINE && it.value == "bus" }) {
+                    val ring = w.rings.firstOrNull()
+                    if (ring != null && ring.size >= 2) {
+                        val mid = (ring.size / 4) * 2
+                        if (busesElsewhere(ring[mid], ring[mid + 1])) continue
+                    }
+                }
                 val props = transitProps(w.tags, map)
                 for (ring in w.rings) lines.line(ring, props)
             }
@@ -152,6 +171,7 @@ object MapsforgeToMvt {
             val stops = t.layer(TRANSIT_STOPS)
             for (p in data.pois) {
                 if (p.tags.none { it.key == MfSelector.TRANSIT_STOP }) continue
+                if (busesElsewhere != null && p.tags.any { it.key == MfSelector.TRANSIT_STOP && it.value == "bus" } && busesElsewhere(p.lat, p.lon)) continue
                 val props = transitProps(p.tags, map)
                 val name = props["pt_name"]
                 if (name != null) {

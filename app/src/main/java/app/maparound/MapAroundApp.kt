@@ -1,5 +1,6 @@
 package app.maparound
 
+import app.maparound.stats.TransitFeeds
 import app.maparound.sources.Sources
 import app.maparound.i18n.Units
 import app.maparound.shared.util.deviceClock24h
@@ -105,6 +106,8 @@ object AppGraph {
             borders
         }
         userAgent = USER_AGENT
+        // Israel's buses from the Ministry of Transport's timetable, kept for when there's no signal.
+        TransitFeeds.dir = java.io.File(app.filesDir, "transit").path
         // The phone's own 12/24-hour setting, for the time of day when the user hasn't chosen (Settings).
         deviceClock24h = { android.text.format.DateFormat.is24HourFormat(app) }
         prefs = Prefs(SharedPrefsStore(app, "maparound"), onUnits = Units::set, onSources = Sources::set)

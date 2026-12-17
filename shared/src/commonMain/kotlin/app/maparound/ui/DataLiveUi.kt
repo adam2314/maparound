@@ -58,6 +58,7 @@ import app.maparound.stats.Weather
 import app.maparound.stats.WeatherNow
 import app.maparound.tools.MapGrid
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -135,6 +136,9 @@ private const val RADAR_REFRESH_MS = 5 * 60_000L
 
 /** How long after the maps change their public transport's details are looked for (not at the start's busiest). */
 private const val SIDE_FILES_AFTER_MS = 4_000L
+
+/** How often public transport looks whether the map is at Israel's buses (and their day changed). */
+private const val FEED_LOOK_MS = 3_000L
 private const val WEATHER_REFRESH_MS = 15 * 60_000L
 private const val BUSES_REFRESH_MS = 60_000L
 
@@ -340,7 +344,29 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
     val offline = app.maparound.data.LocalOfflineData.current
     val installed by offline.maps.files.collectAsState()
     val streamed by (offline.streamed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<app.maparound.map.RemoteMap>()) }).collectAsState()
-    LaunchedEffect(transit, installed, streamed) { map.setTransit(transit, installed.map { it.path }, streamed) }
+    LaunchedEffect(transit, installed, streamed, DataView.transitFeedKey) { map.setTransit(transit, installed.map { it.path }, streamed) }
+    // Israel's buses from the Ministry of Transport's timetable: read, or fetched, while the map looks there.
+    LaunchedEffect(transit != null) {
+        val feeds = app.maparound.stats.TransitFeeds
+        if (transit == null) {
+            DataView.transitFeedHere = false
+            return@LaunchedEffect
+        }
+        launch {
+            feeds.status.collect {
+                DataView.transitFeed = it
+                DataView.transitFeedKey = feeds.tileKey()
+            }
+        }
+        while (true) {
+            val here = map.visibleBounds()?.let { app.maparound.stats.Buses.clip(it) } != null
+            DataView.transitFeedHere = here
+            if (here) feeds.ensure()
+            // A new day: its lines.
+            DataView.transitFeedKey = feeds.tileKey()
+            delay(FEED_LOOK_MS)
+        }
+    }
     // Public transport's details come with MapAround's maps: fetched a moment after a map is.
     LaunchedEffect(installed) {
         if (!offline.sideFiles) return@LaunchedEffect
@@ -401,7 +427,15 @@ fun liveNotes(live: LiveLayers, layers: DataLayers, zoom: Double, stats: StatsDa
                 LiveLayers.LoadState.SHOWN -> if (live.cameras.isEmpty()) l.noCameras else l.camerasHere(live.cameras.size)
             },
         )
-        if (layers.transit) add(if (zoom < app.maparound.map.maplibre.TransitStyle.BUSES_ZOOM) "${l.transitNote} ${l.transitZoomIn}" else l.transitNote)
+        if (layers.transit) {
+            add(if (zoom < app.maparound.map.maplibre.TransitStyle.BUSES_ZOOM) "${l.transitNote} ${l.transitZoomIn}" else l.transitNote)
+            if (DataView.transitFeedHere) when (val f = DataView.transitFeed) {
+                is app.maparound.stats.TransitFeeds.Status.Getting -> add(l.transitFeedGetting(f.sizeBytes))
+                is app.maparound.stats.TransitFeeds.Status.Shown -> add(l.transitFeedNote)
+                app.maparound.stats.TransitFeeds.Status.Failed -> add(l.transitFeedFailed)
+                app.maparound.stats.TransitFeeds.Status.None -> Unit
+            }
+        }
         if (layers.basins) add(T.stats.basinsTap)
         if (layers.watersheds) add(
             when (val w = live.watersheds) {
@@ -426,6 +460,7 @@ fun liveCredits(layers: DataLayers): List<String> {
         l.busesCredits.takeIf { layers.buses },
         l.camerasCredits.takeIf { layers.cameras },
         l.transitCredits.takeIf { layers.transit },
+        l.transitFeedCredits.takeIf { layers.transit && DataView.transitFeed is app.maparound.stats.TransitFeeds.Status.Shown },
         l.weatherMapsCredits.takeIf { layers.weatherMaps },
         T.map.terrainAttribution.takeIf { layers.basins || layers.watersheds },
     )

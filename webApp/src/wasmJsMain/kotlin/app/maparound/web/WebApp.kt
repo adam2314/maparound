@@ -140,6 +140,10 @@ class WebApp(
     init {
         fileSystem.createDirectories(demDir.toPath())
         userAgent = "MapAround (web; offline OSM map viewer)"
+        // Israel's buses from the Ministry of Transport's timetable: kept in the browser (not when
+        // embedded in another site), and handed to the tile worker, which makes the tiles.
+        if (!embedded) app.maparound.stats.TransitFeeds.dir = "${WebFiles.ROOT}/transit"
+        app.maparound.stats.TransitFeeds.onLoaded = { json -> if (maps.available) tilesTransit(json.toUint8Array()) }
         ToolsSession.terrainSource = { demDir to terrain.state.value.version }
         ToolsSession.terrainData = terrain
         // The line of sight's buildings and trees: read by the tile worker, which has the maps.
@@ -216,6 +220,9 @@ class WebApp(
 }
 
 private fun tilesTerrain(name: String, bytes: JsAny?): Unit = js("{ MapAroundTiles.dem(name, bytes); }")
+
+/** A public transport timetable's JSON (a Uint8Array, handed over) for the tile worker. */
+private fun tilesTransit(bytes: JsAny): Unit = js("{ MapAroundTiles.transit(bytes); }")
 
 /** Another answer of the tile worker's tile service, as a Uint8Array (null: none). */
 private fun tilesAsk(path: String, done: (JsAny?) -> Unit): Unit = js("{ MapAroundTiles.ask(path, done); }")

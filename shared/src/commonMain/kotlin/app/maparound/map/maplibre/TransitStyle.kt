@@ -49,6 +49,9 @@ object TransitStyle {
     const val BUSES_ZOOM = 12
     const val BUS_LABELS_ZOOM = 14
 
+    /** Bus stops from this zoom. */
+    const val BUS_STOPS_ZOOM = 14
+
     /** The source, its tiles at [tiles] (`…/transit/<version>/{z}/{x}/{y}.pbf`). */
     fun source(tiles: String): JsonObject = buildJsonObject {
         put("type", "vector")
@@ -161,7 +164,7 @@ object TransitStyle {
                 ))
             },
             layer("${MapStyle.TAP_PREFIX}data-transit-bus-stops", "circle", MapsforgeToMvt.TRANSIT_STOPS) {
-                put("minzoom", 14)
+                put("minzoom", BUS_STOPS_ZOOM)
                 put("filter", only(hidden, "pt_stop", listOf("bus")))
                 put("paint", obj(
                     "circle-color" to colour("pt_stop"),
@@ -226,12 +229,22 @@ object TransitStyle {
     private fun only(hidden: Set<String>, key: String, modes: List<String>): JsonArray =
         arr("in", arr("get", key), arr("literal", arr(*modes.filter { it !in hidden }.ifEmpty { listOf("") }.toTypedArray())))
 
-    /** The picked line's copies and stops: of its map, with its place among their `pt_ids` (";"-joined). */
-    private fun picked(p: TransitPick): JsonArray = arr(
-        "all",
-        arr("==", arr("get", MapsforgeToMvt.TRANSIT_MAP), p.map),
-        arr("in", ";${p.id};", arr("concat", ";", arr("get", "pt_ids"), ";")),
-    )
+    /**
+     * The picked line's copies and stops: of its map, with its place among their `pt_ids`
+     * (";"-joined); a timetable's, with one of the line's sets of routes running today
+     * ([MapsforgeToMvt.TRANSIT_SET], app.maparound.stats.TransitFeed.setsOf).
+     */
+    private fun picked(p: TransitPick): JsonArray {
+        val feed = app.maparound.stats.TransitFeeds.current?.takeIf { it.map == p.map }
+        val its = if (feed == null) {
+            arr("in", ";${p.id};", arr("concat", ";", arr("get", "pt_ids"), ";"))
+        } else {
+            // A line on a thousand streets: "match" looks its labels up, where "in" would go through them all.
+            val sets = feed.setsOf(p.id, app.maparound.stats.TransitFeeds.today()).map { it.toString() }.ifEmpty { listOf("-") }
+            arr("match", arr("get", MapsforgeToMvt.TRANSIT_SET), arr(*sets.toTypedArray()), true, false)
+        }
+        return arr("all", arr("==", arr("get", MapsforgeToMvt.TRANSIT_MAP), p.map), its)
+    }
 
     /** [full] as it is with no line picked ([on] null); faded but for the picked line's. */
     private fun fade(on: JsonArray?, full: Double): JsonElement =

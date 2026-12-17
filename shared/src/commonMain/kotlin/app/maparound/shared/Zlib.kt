@@ -15,3 +15,6 @@ expect fun zlibInflate(data: ByteArray): ByteArray
 
 /** Unpacks the gzip file [gz] into [out] (on [fileSystem]). */
 expect fun gunzipFile(gz: Path, out: Path)
+
+/** The gzip file [data] unpacked, in memory (the browser: its own DecompressionStream). */
+expect suspend fun gunzip(data: ByteArray): ByteArray

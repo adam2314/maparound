@@ -118,6 +118,10 @@
       if (bytes) tiles.worker.postMessage({ type: 'dem', name: name, data: bytes.buffer }, [bytes.buffer]);
       else tiles.worker.postMessage({ type: 'dem', name: name, data: null });
     },
+    /** A public transport timetable's JSON (a Uint8Array, handed over) for the worker's tiles. */
+    transit(bytes) {
+      if (tiles.worker) tiles.worker.postMessage({ type: 'transit', data: bytes.buffer }, [bytes.buffer]);
+    },
     /** The browser's file chooser for a .map file, copied into the storage by the worker. */
     pickAndImport(onStart, onProgress, onDone) {
       if (!tiles.worker) { onDone(null, 'This browser has no file storage for maps'); return; }

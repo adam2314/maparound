@@ -128,6 +128,8 @@ object IosApp {
 
     init {
         userAgent = "MapAround/$version (iOS; offline OSM map viewer)"
+        // Israel's buses from the Ministry of Transport's timetable, kept for when there's no signal.
+        app.maparound.stats.TransitFeeds.dir = "$documents/transit"
         ToolsSession.terrainSource = { terrain.demDir to terrain.state.value.version }
         ToolsSession.terrainData = terrain
         ToolsSession.surfaceSource = { a, b ->

@@ -46,3 +46,16 @@ actual fun zlibInflate(data: ByteArray): ByteArray =
 /** Terrain downloads come to the web app in a later step. */
 actual fun gunzipFile(gz: Path, out: Path): Unit =
     throw UnsupportedOperationException("Unpacking terrain comes to the web app in a later version")
+
+/** [data] (a Uint8Array) unpacked by the browser's DecompressionStream; [done] gets a Uint8Array, or null. */
+private fun jsGunzip(data: JsAny, done: (JsAny?) -> Unit): Unit = js(
+    """{
+    new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+        .then(b => done(new Uint8Array(b)), () => done(null));
+}""",
+)
+
+actual suspend fun gunzip(data: ByteArray): ByteArray {
+    val out = kotlin.coroutines.suspendCoroutine { c -> jsGunzip(data.toUint8Array()) { c.resumeWith(Result.success(it)) } }
+    return out?.toByteArray() ?: throw okio.IOException("Not a gzip file")
+}

@@ -54,9 +54,13 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
             // Streamed maps readable again after tiles were made without them: asked for anew.
             (if (remoteMaps.isNotEmpty()) "-s${app.maparound.shared.stream.MapStream.generation.value}" else "")
 
-    /** Public transport's tiles' version in their URLs: the maps' (streamed ones read again too). */
+    /**
+     * Public transport's tiles' version in their URLs: the maps' (streamed ones read again too),
+     * and a timetable's and its day (app.maparound.stats.TransitFeeds).
+     */
     val transitVersion: String
-        get() = "$version-$TRANSIT_MAKING" + (if (remoteMaps.isNotEmpty()) "-s${app.maparound.shared.stream.MapStream.generation.value}" else "")
+        get() = "$version-$TRANSIT_MAKING" + (if (remoteMaps.isNotEmpty()) "-s${app.maparound.shared.stream.MapStream.generation.value}" else "") +
+            app.maparound.stats.TransitFeeds.tileKey()
 
     /** The viewshed image the platform serves under `viewshed/<key>.png`, and where it lies. */
     @Volatile

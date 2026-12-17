@@ -38,6 +38,13 @@ open class LiveTexts {
     open val transitNoDetailsWeb = "Line details are in the app (not yet in the web app)."
     open val transitLine = "Line"
     open fun transitOperator(op: String) = "Operator: $op"
+    /** Israel's buses from the Ministry of Transport's timetable (TransitFeeds). */
+    open fun transitFeedGetting(sizeBytes: Long?) = "Getting Israel's bus lines" + sizeOf(sizeBytes) + "…"
+    open val transitFeedNote = "Israel's buses: the lines running today, from the Ministry of Transport's timetable."
+    open val transitFeedFailed = "Couldn't get Israel's bus lines: the map's are shown. Online?"
+    open val transitFeedCredits = "buses in Israel: Ministry of Transport"
+    /** " (3.5 MB)", or nothing for no size. */
+    protected fun sizeOf(bytes: Long?): String = bytes?.let { " (" + ltr("${(it / 100_000) / 10.0} MB") + ")" }.orEmpty()
 
     open val windAnimation = "Wind, moving"
     open val weatherMaps = "Weather maps"
@@ -218,6 +225,10 @@ object LiveTextsHe : LiveTexts() {
     override val transitNoDetailsWeb = "פרטי הקווים יש באפליקציה (עדיין לא באתר)."
     override val transitLine = "קו"
     override fun transitOperator(op: String) = "מפעיל: $op"
+    override fun transitFeedGetting(sizeBytes: Long?) = "מוריד את קווי האוטובוס בישראל" + sizeOf(sizeBytes) + "…"
+    override val transitFeedNote = "אוטובוסים בישראל: הקווים שפועלים היום, לפי לוח הזמנים של משרד התחבורה."
+    override val transitFeedFailed = "לא ניתן להוריד את קווי האוטובוס בישראל: מוצגים הקווים שבמפה. יש חיבור?"
+    override val transitFeedCredits = "אוטובוסים בישראל: משרד התחבורה"
 
     override fun radarAt(time: String) = "מכ״ם הגשם ב־${ltr(time)}, תמונה חדשה כל 10 דקות."
     override val radarScale = "תכלת: גשם קל · כחול כהה: חזק · צהוב עד אדום: חזק מאוד. חד עד זום 8, מוגדל מקרוב יותר."

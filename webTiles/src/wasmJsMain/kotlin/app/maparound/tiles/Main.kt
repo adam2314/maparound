@@ -39,7 +39,8 @@ private fun register(
     setMaps: (String) -> Unit,
     tile: (String) -> JsAny?,
     setDem: (String, JsAny?) -> Unit,
-): Unit = js("{ self.__mrKotlin = { init: init, setMaps: setMaps, tile: tile, setDem: setDem }; if (self.__mrReady) self.__mrReady(); }")
+    setTransit: (JsAny) -> Unit,
+): Unit = js("{ self.__mrKotlin = { init: init, setMaps: setMaps, tile: tile, setDem: setDem, setTransit: setTransit }; if (self.__mrReady) self.__mrReady(); }")
 
 /** A map file in the browser's file storage, read synchronously in pieces. */
 private class OpfsFile(private val name: String, private val length: Long) : FileHandle(false) {
@@ -94,6 +95,10 @@ fun main() {
                 if (bytes == null) fileSystem.delete(dir / name, mustExist = false) else fileSystem.write(dir / name) { write(bytes.toByteArray()) }
                 service.refreshTerrain()
             }
+        },
+        setTransit = { json ->
+            // The page's public transport timetable: its lines and stops in the tiles from now on.
+            app.maparound.stats.TransitFeeds.take(json.toByteArray())
         },
     )
 }

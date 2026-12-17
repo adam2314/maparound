@@ -322,6 +322,14 @@ object DataView {
     var transitPick by mutableStateOf<app.maparound.stats.TransitPick?>(null)
     var transitPickColour by mutableStateOf<String?>(null)
 
+    /**
+     * Israel's buses from the Ministry of Transport's timetable (TransitFeeds): how they are, whether
+     * the map looks there, and their tiles' key (a new timetable, a new day).
+     */
+    var transitFeed by mutableStateOf<app.maparound.stats.TransitFeeds.Status>(app.maparound.stats.TransitFeeds.Status.None)
+    var transitFeedHere by mutableStateOf(false)
+    var transitFeedKey by mutableStateOf("")
+
     /** Kept while the Layers sheet is closed: what was being looked for, which branches are open. */
     val query = mutableStateOf("")
     val expanded = mutableStateMapOf<String, Boolean>()
