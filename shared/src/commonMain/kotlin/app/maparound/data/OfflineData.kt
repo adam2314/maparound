@@ -129,6 +129,9 @@ object MapAroundMaps {
     /** The version whose maps have public transport's lines and stops ("MapAround maps 2: …"). */
     const val TRANSIT = 2
 
+    /** The version whose maps have lanes and signposts, and a search index beside them ("MapAround maps 3: …"). */
+    const val SEARCH = 3
+
     /** Whether the map at [path] is one of MapAround's, with marked trails (reads its header). */
     fun hasTrails(path: String): Boolean = version(path) >= 1
 
@@ -237,6 +240,8 @@ class OfflineData(
      * where the maps are; the browser can't (their server doesn't allow it, CORS).
      */
     val sideFiles: Boolean = true,
+    /** Whether the phone is on a network that may cost (mobile data): the bigger side files wait for another. */
+    val metered: () -> Boolean = { false },
 )
 
 val LocalOfflineData = staticCompositionLocalOf<OfflineData> { error("No OfflineData provided") }

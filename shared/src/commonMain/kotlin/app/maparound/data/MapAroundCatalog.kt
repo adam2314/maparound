@@ -3,6 +3,7 @@ package app.maparound.data
 import app.maparound.sources.Sources
 import app.maparound.sources.SourceKind
 import app.maparound.i18n.T
+import app.maparound.search.SearchIndex
 import app.maparound.search.SearchText
 import app.maparound.shared.net.httpGetText
 import kotlinx.coroutines.CancellationException
@@ -157,6 +158,10 @@ class MapAroundCatalog(
                     modified = m.string("date")?.let { runCatching { Instant.parse(it).toEpochMilliseconds() }.getOrNull() },
                     url = url,
                     transit = (m["transit"] as? JsonObject)?.let { t ->
+                        t.string("url")?.let { CatalogEntry.SideFile(it, t["size"]?.jsonPrimitive?.longOrNull, t.string("sha256")) }
+                    },
+                    // Only a format the app reads: a newer one is left alone.
+                    search = (m["search"] as? JsonObject)?.takeIf { it["format"]?.jsonPrimitive?.longOrNull == SearchIndex.FORMAT.toLong() }?.let { t ->
                         t.string("url")?.let { CatalogEntry.SideFile(it, t["size"]?.jsonPrimitive?.longOrNull, t.string("sha256")) }
                     },
                     unavailable = when {

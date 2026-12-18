@@ -133,7 +133,7 @@ class TransitTilesTest {
         assertTrue(MapAroundMaps.versionIn("MapAround maps 12: …") >= MapAroundMaps.TRANSIT)
     }
 
-    private companion object {
+    internal companion object {
         /** my-pipeline's map writer's output for three lines (see [theLinesColoursAsTheWriterStoresThem]). */
         const val WRITTEN =
             "bWFwc2ZvcmdlIGJpbmFyeSBPU00AAADcAAAABQAAAAAAAAIcAAABon8N6KkB6TJgAhKMUAHpp5ACEwGAAQAITWVyY2F0b3IMFk1h" +

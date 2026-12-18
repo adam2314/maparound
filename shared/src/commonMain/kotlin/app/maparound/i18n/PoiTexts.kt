@@ -90,7 +90,7 @@ open class PoiTexts {
     open val closeSearch = "Close search"
     open val searchHint = "Search places, coordinates…"
     open val clearSearch = "Clear"
-    open val nothingNearby = "Nothing in your places or the offline maps within 25 km of the map centre."
+    open val nothingNearby = "Nothing in your places or the offline maps (the whole region with MapAround's newer maps, else within 25 km of the map centre)."
     open fun searchOnlineFor(query: String) = "Search online for “$query”"
 
     /** Under "Search online for …": where it searches. */
@@ -174,7 +174,7 @@ object PoiTextsHe : PoiTexts() {
     override val closeSearch = "סגירת החיפוש"
     override val searchHint = "חיפוש מקומות, קואורדינטות…"
     override val clearSearch = "ניקוי"
-    override val nothingNearby = "לא נמצא דבר במקומות שלך או במפות האופליין ברדיוס 25 ק״מ ממרכז המפה."
+    override val nothingNearby = "לא נמצא דבר במקומות שלך או במפות האופליין (בכל האזור במפות החדשות של MapAround, ובאחרות ברדיוס 25 ק״מ ממרכז המפה)."
     override fun searchOnlineFor(query: String) = "חיפוש \"$query\" אונליין"
     override val searchOnlineWhere = "בכל העולם, ב־OpenStreetMap"
     override val onlineSearchFailed = "החיפוש אונליין נכשל (אין חיבור לאינטרנט?)"

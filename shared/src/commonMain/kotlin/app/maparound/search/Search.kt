@@ -35,6 +35,11 @@ data class SearchResult(
     }
 
     val point: GeoPoint get() = GeoPoint(lat, lon)
+
+    companion object {
+        /** The score of a result whose name doesn't hold the query as typed (a word one letter off). */
+        const val LOOSE = 4
+    }
 }
 
 object SearchText {

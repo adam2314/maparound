@@ -359,11 +359,14 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
             delay(FEED_LOOK_MS)
         }
     }
-    // Public transport's details come with MapAround's maps: fetched a moment after a map is.
+    // Public transport's details and the search index come with MapAround's maps: fetched a
+    // moment after a map is. The index (megabytes) waits for Wi‑Fi when the maps do.
+    val wifiOnly by app.maparound.data.LocalPrefs.current.wifiOnly.collectAsState()
     LaunchedEffect(installed) {
         if (!offline.sideFiles) return@LaunchedEffect
         delay(SIDE_FILES_AFTER_MS)
         app.maparound.stats.TransitFiles.sync(installed, offline.catalog)
+        app.maparound.search.SearchIndexFiles.sync(installed, offline.catalog, fetch = !(wifiOnly && offline.metered()))
     }
     return live
 }

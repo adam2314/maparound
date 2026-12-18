@@ -65,6 +65,9 @@ class MainActivity : ComponentActivity() {
                     routing = AppGraph.routing,
                     builtInWorld = true,
                     streamed = AppGraph.streaming.maps,
+                    metered = {
+                        getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
+                    },
                 ),
             ) {
                 MapAroundTheme {

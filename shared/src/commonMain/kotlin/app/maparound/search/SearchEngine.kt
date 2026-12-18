@@ -51,9 +51,11 @@ object SearchEngine {
     }
 
     /**
-     * Names in the offline maps ([mapPaths], mapsforge files) within [radiusKm] of [center]:
-     * towns, peaks, springs, streets, paths, shops… mapsforge keeps names, not a search index,
-     * so the area is read. Names are shown in [lang] where the map has it. Blocking.
+     * Names in the offline maps ([mapPaths], mapsforge files): towns, peaks, springs, streets,
+     * paths, shops… A map with its search index ([SearchIndexFiles]) is searched whole, house
+     * numbers too ("Herzl 12 Haifa"), a word one letter off still found. Another (an older map, an
+     * imported one) keeps names, not an index: its area within [radiusKm] of [center] is read.
+     * Names are shown in [lang] where the map has it. Blocking.
      */
     fun offline(
         query: String,
@@ -74,6 +76,8 @@ object SearchEngine {
         val out = ArrayList<SearchResult>()
         for (path in mapPaths) {
             if (!isActive()) break
+            val index = SearchIndexFiles.indexFor(path)
+            if (index != null && runCatching { out += fromIndex(index, query, lang, isActive) }.isSuccess) continue
             val handle = runCatching { openFile(path) }.getOrNull() ?: continue
             try {
                 val map = MapsforgeFile(handle)
@@ -105,6 +109,37 @@ object SearchEngine {
         }
         return SearchText.rank(out, center, 40)
     }
+
+    /**
+     * What [query] finds in the search index at [path]: the most important hits, scored by how
+     * well their names match it (the words their settlement or house number had left out; a word
+     * one letter off scores as a loose match).
+     */
+    private fun fromIndex(path: String, query: String, lang: String, isActive: () -> Boolean): List<SearchResult> =
+        SearchIndex.open(path).use { idx ->
+            val q = SearchIndex.normalize(query)
+            val places = HashMap<Int, String>()
+            idx.search(query, isActive = isActive).map { hit ->
+                val e = hit.entry
+                val raw = idx.name(e)
+                val names = variants(raw).map(SearchIndex::normalize)
+                val score = if (hit.loose) SearchResult.LOOSE else {
+                    SearchText.bestScore(names, q) ?: SearchText.bestScore(names, hit.own.joinToString(" ")) ?: SearchResult.LOOSE
+                }
+                val where = e.where?.let { w -> places.getOrPut(w) { display(idx.name(idx.entry(w)), lang) } }
+                val tags = listOfNotNull(
+                    MfTag(e.kind.substringBefore('='), e.kind.substringAfter('=')),
+                    idx.ele(e)?.let { MfTag("ele", it.toString()) },
+                )
+                val name = display(raw, lang)
+                val house = hit.house
+                if (house != null) {
+                    SearchResult("$name ${house.number}", where ?: describe(tags), house.lat, house.lon, SearchResult.Source.MAP, score, kind = "addr=house")
+                } else {
+                    SearchResult(name, listOfNotNull(describe(tags), where).joinToString(" · "), e.lat, e.lon, SearchResult.Source.MAP, score, kind = e.kind)
+                }
+            }
+        }
 
     // ---- online ----------------------------------------------------------------------------------
 

@@ -28,6 +28,8 @@ data class CatalogEntry(
      * built in), or null: a map without them.
      */
     val transit: SideFile? = null,
+    /** Its search index (the side file for offline search, of a format the app reads), or null. */
+    val search: SideFile? = null,
 ) {
     /** A file that goes with a map: where it is, and its size and sha256 (lower-case hex) when known. */
     data class SideFile(val url: String, val size: Long? = null, val sha256: String? = null)

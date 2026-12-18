@@ -43,6 +43,16 @@
     screen, in the voice, in the turn list and in the car; "Keep right towards Route 4" where
     it has only the sign's numbers.
   - **In the car:** the lanes on the car's turn card.
+- **Offline search of the whole region, with addresses** (Android, iOS), with MapAround's maps
+  of the next monthly update:
+  - Each map comes with a search index of its region's named places, streets, POIs, trails and
+    house numbers. The app fetches it a moment after the map (about 12 MB for Israel; it waits for
+    Wi‑Fi when maps do).
+  - Offline search then finds anything in the region, not only within 25 km: "Herzl 12 Haifa"
+    goes to the house, "Dizengoff Tel Aviv" to that street, in any language the map has.
+  - A word one letter off is still found ("Jerusalm"), from five letters on.
+  - Searching takes a few milliseconds. Maps without an index (older, imported or mapsforge.org
+    maps) are searched within 25 km as before.
 - **The web app no longer freezes while a route is calculated**: the route is fetched without
   holding the page up.
 

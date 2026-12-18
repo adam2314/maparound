@@ -5,8 +5,9 @@ Status (2026-12-17):
 - Step 2 (online search: language, as you type, one ranked list) is done and pushed (8ba1a82).
 - Step 4 (the pipeline's lanes, signposts and search index) is done and pushed (my-pipeline
   c85a27e). The maps get them at the next monthly run.
-- Step 5 (lanes and signposts in the app) is built and tested, not yet committed.
-- Steps 3, 5 and 6 are planned and not started.
+- Step 5 (lanes and signposts in the app) is done and pushed (6b04701).
+- Step 6 (offline search from the index) is built and tested, not yet committed.
+- Step 3 is planned and not started.
 
 ## Goal
 
@@ -234,13 +235,61 @@ Both go into the same monthly build, so the maps are rebuilt once.
   - Reading is fast: 28 probes, half of them before-turn ones, in 45 ms.
   - On the emulator, the strip shows under the banner, left to right in Hebrew.
 
-### 6. Offline search from the index
+### 6. Offline search from the index (built)
 
 - With a region's index installed, offline search uses it: instant, the whole region, addresses
   ("Herzl 12 Haifa"), and small typos (one letter off in words of 5 or more letters). The 25 km
   map scan stays for maps without an index (imported or mapsforge.org maps).
 - The index is downloaded with the map. Existing maps get it through the Update card, or quietly
   with the next map update.
+
+**As built (2026-12-17):**
+- **Reading** (`SearchIndex`, common code, okio): opens the file, checks the magic and format 1,
+  and reads only the section table, the kinds and the word blocks' first words. Entries, names,
+  postings and house numbers are read from the file when needed.
+  - A word is found by binary search over the blocks, then a walk through one block of 32. A
+    prefix's posting lists sit together in the file, so they're read in one piece (up to 4 MB),
+    else list by list.
+  - Every word of the query must be in the entry's own words, in its settlement's, or be one of
+    its house numbers. A word of 5 letters or more that matches nothing is tried one letter off
+    (changed, added or dropped; the same first letter; at most 64 such words), and the results
+    count as loose.
+  - Normalising is the pipeline's (SEARCH_INDEX.md): lower case, no accents or niqqud, final
+    letters folded, apostrophes and gershayim dropped.
+- **Results** (`SearchEngine.offline`): a map with an index is searched with it; one without is
+  scanned within 25 km as before.
+  - A house shows as "Herzl 12" with its settlement under it ("הרצל 12 · חיפה").
+  - Other results show their kind (and height, for peaks) and their settlement.
+  - Scores: against the whole query, then the entry's own words, else loose
+    (`SearchResult.LOOSE`), so the merged list ranks them like the online ones.
+- **Downloading** (`SearchIndexFiles`): a moment after the maps change, next to the transit
+  details. For each installed map from MapAround's maps of version 3 or newer whose size is the
+  catalog's, the index is fetched to `<map>.<map size>.search`.
+  - The size and SHA-256 are checked, and the file is opened once before it replaces anything.
+  - With "Wi‑Fi only" on and a metered network (Android), it waits for the next time. iPhone
+    reports no metered network yet, as for the terrain.
+  - A failed download is tried again after 10 minutes. Indexes for maps no longer installed, or
+    for an older build of the map, are removed, and so are half-downloaded `.part` files.
+  - The web has no side files yet (`sideFiles = false`), so it keeps the 25 km scan.
+- **Older maps** have no index in the catalog and nothing changes; the Update card already
+  offers newer maps.
+- **Tests:**
+  - `SearchIndexTest` (8): an index written by my-pipeline's `search_index.write`, embedded as
+    base64. It covers normalising, reading, "Herzl 12 Haifa" in English and Hebrew, every kept
+    language, prefixes, loose words, and `SearchEngine.offline` with an index next to a map.
+  - `SearchIndexFilesTest` (3, Android unit tests): a local HTTP server and a fake catalog. It
+    covers a fetch only for the catalog's build and not on a metered network, removal with the
+    map, a wrong SHA-256 with an older build's index, and no fetch for an older map.
+  - `aRealIndex` (with `SEARCH_FILE`) on Israel's 12.2 MB index (148,840 entries, 88,498 words):
+    the same results as the Python reader, 0 to 18 ms a query on a PC.
+    - "herzl 12 haifa" finds הרצל 12 in Haifa, and "dizengoff 50 tel aviv" finds number 50.
+    - "jerusalm" finds ירושלים.
+  - On the emulator, with the step-4 Israel map and its index, "Herzl 12 Haifa" from Eilat put
+    "הרצל 12 · חיפה" first, then the online results.
+- **Limits:**
+  - A change of the "Wi‑Fi only" switch or the network is noticed only at the next maps change
+    or start.
+  - The index has no streets' house ranges: only numbers that are mapped.
 
 ## Not now
 
