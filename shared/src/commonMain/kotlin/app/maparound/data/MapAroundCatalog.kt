@@ -196,6 +196,7 @@ class MapAroundCatalog(
             }
             return (folders.values + all).mapNotNull { e ->
                 val score = SearchText.score(e.title, q)
+                    ?: MapNames.otherName(e.name)?.let { SearchText.score(it, q) }
                     ?: if (' ' in q) SearchText.score(listOfNotNull(e.group, e.title).joinToString(" "), q)?.let { 5 } else null
                 score?.let { e to it }
             }

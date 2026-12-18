@@ -104,6 +104,9 @@ object MapNames {
     private val upper = setOf("us", "uk", "usa", "dc", "dach")
     private val lower = setOf("and", "of", "the", "de", "del", "la", "le", "da", "do")
 
+    /** Names shown other than their file's (which stays Geofabrik's and mapsforge.org's, so maps and updates still match). */
+    private val shown = mapOf("israel-and-palestine" to "Israel")
+
     fun localFileName(remotePath: String): String =
         remotePath.removeSuffix(".map").split('/').filter { it.isNotEmpty() }.joinToString(SEP) + ".map"
 
@@ -117,7 +120,12 @@ object MapNames {
 
     fun isWorld(fileName: String) = fileName.startsWith("world$SEP")
 
-    fun pretty(slug: String): String = slug.removeSuffix("/").removeSuffix(".map")
+    fun pretty(slug: String): String = slug.removeSuffix("/").removeSuffix(".map").let { shown[it] ?: fileTitle(it) }
+
+    /** Its file's name in words ("Israel and Palestine"), when [pretty] shows another, so it's still found by it; else null. */
+    fun otherName(slug: String): String? = slug.removeSuffix("/").removeSuffix(".map").takeIf { it in shown }?.let(::fileTitle)
+
+    private fun fileTitle(slug: String): String = slug
         .split('-', '_').filter { it.isNotEmpty() }
         .mapIndexed { i, w ->
             when {

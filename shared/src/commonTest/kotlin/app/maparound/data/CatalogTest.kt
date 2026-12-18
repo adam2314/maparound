@@ -36,6 +36,11 @@ class CatalogTest {
         assertEquals("Georgia", MapNames.title(us))
         assertEquals("North America › US", MapNames.region(us))
         assertEquals("Ireland and Northern Ireland", MapNames.pretty("ireland-and-northern-ireland.map"))
+        // Shown by another name; its file keeps Geofabrik's.
+        assertEquals("Israel", MapNames.title(MapNames.localFileName("asia/israel-and-palestine.map")))
+        assertEquals("asia__israel-and-palestine.map", MapNames.localFileName("asia/israel-and-palestine.map"))
+        assertEquals("Israel and Palestine", MapNames.otherName("israel-and-palestine"))
+        assertEquals(null, MapNames.otherName("jordan"))
         assertTrue(MapNames.isWorld(MapNames.localFileName("world/world.map")))
     }
 }

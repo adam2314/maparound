@@ -1,5 +1,12 @@
 # Changelog
 
+## Not released yet
+
+- **Israel's map is called "Israel"** in the offline maps, the download notice, the Update card
+  and everywhere else a map's name is shown (it was "Israel and Palestine", Geofabrik's name).
+  The map and its file are the same, so a downloaded one stays and is updated as before, and
+  searching the maps for "Palestine" still finds it.
+
 ## 1.2.1 (version code 20)
 
 - **Route B: another way there**, shown with the planned route when it's worth taking (Android,

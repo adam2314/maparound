@@ -115,6 +115,14 @@ class MapAroundCatalogTest {
         assertTrue(find(" ").isEmpty())
     }
 
+    @Test
+    fun aMapShownByAnotherNameIsFoundByBoth() {
+        val all = listOf(CatalogEntry("asia/israel-and-palestine.map", isDirectory = false, sizeLabel = null, sizeBytes = null, modified = null))
+        for (q in listOf("israel", "Palestine")) {
+            assertEquals("Israel", MapAroundCatalog.find(all, q).single().title, q)
+        }
+    }
+
     private class FakeSource(val name: String) : CatalogSource {
         override suspend fun list(path: String, forceRefresh: Boolean) =
             listOf(CatalogEntry("$path$name.map", false, null, null, null))
