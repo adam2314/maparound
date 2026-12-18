@@ -17,6 +17,8 @@ import app.maparound.routing.RouteProfile
 import app.maparound.search.SearchMerge
 import app.maparound.search.SearchResult
 import app.maparound.share.GeoRequest
+import app.maparound.tools.CoordFormat
+import app.maparound.tools.Coords
 import app.maparound.ui.Fmt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -102,7 +104,10 @@ class CarSearchScreen(
             for (r in found) {
                 val away = here?.let { Fmt.distance(Geo.distance(it.lat, it.lon, r.lat, r.lon).toFloat()) }
                 val line = listOfNotNull(away, r.detail.ifBlank { null }).joinToString(" · ")
-                val row = Row.Builder().setTitle(r.name).setOnClickListener { pick(r) }
+                // A row without a title throws (and closes the app): a place found with no name
+                // (Nominatim's can have none) goes by what it is, else by its coordinates.
+                val title = r.name.ifBlank { r.detail.ifBlank { Coords.format(GeoPoint(r.lat, r.lon), CoordFormat.DD).orEmpty() } }
+                val row = Row.Builder().setTitle(title).setOnClickListener { pick(r) }
                 if (line.isNotEmpty()) row.addText(line)
                 list.addItem(row.build())
             }

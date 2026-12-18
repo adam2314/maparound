@@ -40,6 +40,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -168,10 +169,12 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
     }
 
     fun zoomIn() {
+        zoomTo = null
         map?.native?.zoomBy(1.0)
     }
 
     fun zoomOut() {
+        zoomTo = null
         map?.native?.zoomBy(-1.0)
     }
 
@@ -265,6 +268,13 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
      * Puts the position in the part of the screen not covered by the car's UI: in 3D low in it, the
      * way the car goes up, tilted; in 2D in its middle, north up.
      */
+    /**
+     * The zoom the map is on its way to (navigation started further out): centring on the car
+     * goes on to it instead of keeping the zoom part of the way, which left the car's map far out
+     * when guidance started from a place picked on the map.
+     */
+    private var zoomTo: Double? = null
+
     private fun centerOn(lat: Double, lon: Double) {
         val n = map?.native ?: return
         val (w, h) = surfaceSize
@@ -274,13 +284,15 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
         val right = (w - v.right).coerceAtLeast(0)
         val bottom = (h - v.bottom).coerceAtLeast(0)
         val cam = n.camera()
+        // On the way to the zoom navigation asked for: there, not the zoom part of the way.
+        val zoom = zoomTo?.takeIf { cam.zoom < it - 0.05 } ?: cam.zoom.also { zoomTo = null }
         if (AppGraph.prefs.navigation3d.value) {
             // The way the car goes when it moves (else as it was); its place three quarters down.
             val bearing = location?.takeIf { it.hasBearing() && it.hasSpeed() && it.speed > 1.5f }?.bearing?.toDouble() ?: cam.bearing
             val top = v.top + (v.bottom - v.top).coerceAtLeast(0) / 2
-            n.driveCamera(lat, lon, cam.zoom, bearing, NavView.PITCH, left, top, right, bottom, 900)
+            n.driveCamera(lat, lon, zoom, bearing, NavView.PITCH, left, top, right, bottom, 900)
         } else {
-            n.driveCamera(lat, lon, cam.zoom, 0.0, 0.0, left, v.top, right, bottom, 600)
+            n.driveCamera(lat, lon, zoom, 0.0, 0.0, left, v.top, right, bottom, 600)
         }
     }
 
@@ -313,25 +325,32 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
             NavigationSession.state.map { it.active }.distinctUntilChanged().collect { active ->
                 if (active) {
                     map?.native?.let { n ->
-                        val zoom = NAV_ZOOM - MapLibreSurface.ZOOM_OFFSET
+                        val zoom = (NAV_ZOOM - MapLibreSurface.ZOOM_OFFSET).toDouble()
                         val cam = n.camera()
-                        if (cam.zoom < zoom) n.moveCamera(cam.lat, cam.lon, zoom.toDouble(), animated = true)
+                        if (cam.zoom < zoom) {
+                            zoomTo = zoom
+                            n.moveCamera(cam.lat, cam.lon, zoom, animated = true)
+                        }
                     }
                     recenter()
                 }
             }
         }
-        if (carContext.hasLocationPermission()) {
-            s.launch {
-                LocationSource.updates(carContext).collect { loc ->
-                    location = loc
-                    pending?.let { (p, profile, mode) -> goTo(p, profile, mode) }
-                    c.updateLocation(loc.toGeoFix())
-                    // The navigation service feeds it too; the same fix counts once.
-                    if (NavigationSession.state.value.active) NavigationSession.onFix(loc.toGeoFix())
-                    if (following) centerOn(loc.latitude, loc.longitude)
-                    pushStatus()
-                }
+        s.launch {
+            // Location allowed on the phone while the car screen is on (it asks for that): followed
+            // from then on, and a place asked for meanwhile is gone to, without leaving the screen.
+            if (!carContext.hasLocationPermission()) {
+                while (!carContext.hasLocationPermission()) delay(PERMISSION_CHECK_MS)
+                pushStatus()
+            }
+            LocationSource.updates(carContext).collect { loc ->
+                location = loc
+                pending?.let { (p, profile, mode) -> goTo(p, profile, mode) }
+                c.updateLocation(loc.toGeoFix())
+                // The navigation service feeds it too; the same fix counts once.
+                if (NavigationSession.state.value.active) NavigationSession.onFix(loc.toGeoFix())
+                if (following) centerOn(loc.latitude, loc.longitude)
+                pushStatus()
             }
         }
         pushStatus()
@@ -373,6 +392,7 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
         scope?.cancel()
         scope = null
         feed = null
+        zoomTo = null
         map?.let {
             it.onPause()
             runCatching { it.destroy() }
@@ -389,5 +409,8 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
 
         /** Zoom (mapsforge's levels) to see the turns while navigating. */
         private const val NAV_ZOOM = 16
+
+        /** How often the car looks whether location was allowed on the phone, ms. */
+        private const val PERMISSION_CHECK_MS = 2000L
     }
 }

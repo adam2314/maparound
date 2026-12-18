@@ -71,6 +71,15 @@
   - Reading Tel Aviv's or a 109 km route's places takes under 0.1 s on a PC.
 - **The web app no longer freezes while a route is calculated**: the route is fetched without
   holding the page up.
+- **Android Auto follows your position as soon as location is allowed on the phone.** The car
+  screen asks for it; allowed while the car screen stayed on, the car went on "Waiting for GPS"
+  until MapAround was opened on it again. A place picked meanwhile is now gone to with the first
+  fix (a route, and guidance for "navigate to").
+- **Guidance on the car starts close in**, at the zoom for seeing the turns, also when it starts
+  from a place picked further out; following the car kept the map far out.
+- **A place found without a name no longer can close MapAround on the car**: Android Auto refuses
+  a list row without a title. Such a place (online search can return one) shows what it is, or
+  its coordinates.
 
 ## 1.2.0 (version code 19)
 
