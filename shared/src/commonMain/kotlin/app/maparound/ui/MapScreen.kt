@@ -1838,6 +1838,8 @@ fun MapScreen(
             mapView(controller, Modifier.fillMaxSize())
             // The weather map's wind on the phones (DataWindUi.kt).
             WindOverlay(controller, live.wind, dataLayers.weatherMap)
+            // Navigating: the house numbers ahead on their buildings (HouseNumbersUi.kt).
+            HouseNumbersOnMap(controller, localMaps, navActive) { location }
             MapTop()
             MapPanels()
         }

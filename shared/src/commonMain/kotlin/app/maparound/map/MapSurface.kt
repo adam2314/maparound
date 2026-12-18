@@ -265,6 +265,9 @@ interface MapSurface : ZoomTarget {
     /** The parties' marks. */
     fun setPartyMarks(marks: List<MarkOnMap>) = Unit
     fun setPlaces(places: List<PlaceMarker>)
+
+    /** House numbers written on their buildings ([HouseNumbers]: navigation's); empty: none. */
+    fun setHouseNumbers(numbers: List<HouseNumber>) = Unit
     fun updateLocation(fix: GeoFix?)
     fun setPin(point: GeoPoint?)
 

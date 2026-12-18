@@ -39,6 +39,7 @@ class MarkerBitmaps(private val density: Float) {
                 disc(26f, false, listOf(12f to Color.WHITE, 10f to fill), f[1], 12f)
             } else null
             "letter" -> if (f.size >= 3) disc(28f, true, listOf(12f to Color.WHITE, 10f to argb(f[2])), f[1], 14f) else null
+            "house" -> f.getOrNull(1)?.takeIf { it.isNotEmpty() }?.let(::house)
             else -> null
         }
     }.getOrNull()?.also { it.density = (density * 160).toInt() }
@@ -255,6 +256,30 @@ class MarkerBitmaps(private val density: Float) {
         c.drawCircle(r, r, r - 1, p)
         p.color = Color.WHITE
         c.drawCircle(r, r, r * 0.38f, p)
+        return bmp
+    }
+
+    /**
+     * A house number as the map writes it close in (topo.xml): bold, dark grey, outlined in white;
+     * centred on its point.
+     */
+    private fun house(number: String): Bitmap {
+        val d = density
+        val tp = textPaint(12f, true, rgb(0x66, 0x66, 0x66), scaled = false)
+        val outline = Paint(tp).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            strokeJoin = Paint.Join.ROUND
+            color = Color.WHITE
+        }
+        val w = tp.measureText(number) + 4f
+        val h = tp.descent() - tp.ascent() + 2f
+        val bmp = Bitmap.createBitmap(ceil(w * d).toInt(), ceil(h * d).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.scale(d, d)
+        val y = 1f - tp.ascent()
+        c.drawText(number, w / 2, y, outline)
+        c.drawText(number, w / 2, y, tp)
         return bmp
     }
 

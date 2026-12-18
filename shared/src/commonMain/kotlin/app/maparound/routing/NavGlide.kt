@@ -109,10 +109,7 @@ class NavGlide {
      * not off it, within [HOLD_M] of it).
      */
     fun onFix(fix: GeoFix, nowMs: Long, state: NavigationSession.State) {
-        val p = state.progress
-        val points = state.route?.points
-        val on = p != null && points != null && points.size >= 2 && p.joined && !p.offRoute && !p.arrived && p.offsetM <= HOLD_M
-        onFix(fix, nowMs, if (on) points else null, p?.alongM ?: 0.0)
+        onFix(fix, nowMs, if (heldOnRoute(state)) state.route?.points else null, state.progress?.alongM ?: 0.0)
     }
 
     /** [fix] came at [nowMs]; on the route [line] [alongM] metres along it (null: off it). */
@@ -257,6 +254,13 @@ class NavGlide {
     companion object {
         /** Held on the route's line while the fixes are this close to it, metres. */
         const val HOLD_M = 30.0
+
+        /** Whether our marker is held on the route in [state]: we're on it (joined, not off it, within [HOLD_M] of it). */
+        fun heldOnRoute(state: NavigationSession.State): Boolean {
+            val p = state.progress ?: return false
+            val points = state.route?.points ?: return false
+            return points.size >= 2 && p.joined && !p.offRoute && !p.arrived && p.offsetM <= HOLD_M
+        }
 
         /** A fix older than this counts from this long ago. */
         const val MAX_AGE_MS = 1_500L

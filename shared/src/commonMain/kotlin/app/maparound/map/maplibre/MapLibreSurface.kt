@@ -459,6 +459,11 @@ class MapLibreSurface(
         return GeoJson.point(lat, lon, props)
     }
 
+    override fun setHouseNumbers(numbers: List<app.maparound.map.HouseNumber>) {
+        // Nearest first ([HouseNumbers]' order): placed first where they'd overlap.
+        native.setGeoJson(MapStyle.HOUSES, GeoJson.collection(numbers.mapIndexed { i, h -> GeoJson.point(h.lat, h.lon, mapOf("icon" to MarkerIcons.house(h.number), "rank" to i)) }))
+    }
+
     override fun setPin(point: GeoPoint?) {
         native.setGeoJson(MapStyle.PIN, GeoJson.collection(listOfNotNull(point?.let { GeoJson.point(it.lat, it.lon, mapOf("icon" to MarkerIcons.PIN)) })))
     }

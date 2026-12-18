@@ -743,6 +743,20 @@ class MapStyle(
         },
         symbols("tools-points", TOOLS, role = "letter"),
         symbols("${TAP_PREFIX}waypoints", ROUTE, role = "wp"),
+        // House numbers ahead (navigation), written on their buildings: upright on a tilted map,
+        // kept apart, over the map's own labels (placed first), from close in.
+        layer("house-numbers", "symbol") {
+            put("source", HOUSES)
+            put("minzoom", HOUSES_MIN_ZOOM)
+            put("layout", obj(
+                "icon-image" to arr("get", "icon"),
+                "icon-pitch-alignment" to "viewport",
+                "icon-rotation-alignment" to "viewport",
+                "icon-padding" to 0,
+                // Nearest first where they'd overlap.
+                "symbol-sort-key" to arr("get", "rank"),
+            ))
+        },
         // Which way we go: a pointer round our marker, turned with the map, upright on a tilted one.
         layer("me-heading", "symbol") {
             put("source", ME)
@@ -849,6 +863,13 @@ class MapStyle(
         const val PARTY = "mr-party"
         const val ME = "mr-me"
         const val PIN = "mr-pin"
+        const val HOUSES = "mr-houses"
+
+        /**
+         * House numbers show from this zoom (MapLibre's, one less than the app's: navigation
+         * goes out to the app's 15, driving fast). They're only round us, so never crowded.
+         */
+        const val HOUSES_MIN_ZOOM = 13
         const val GRID = "mr-grid"
         const val DATA_COUNTRIES = "mr-data-countries"
         const val DATA_LOCALITIES = "mr-data-localities"
@@ -878,7 +899,7 @@ class MapStyle(
 
         /** A data view raster's source and layer. */
         fun dataRasterId(src: OnlineSource) = "mr-data-raster-${src.id}"
-        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, DATA_TRANSIT_PICK, GRID, TRACKS, RECORDING, RECORDING_TAIL, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, PARTY, ME, PIN)
+        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, DATA_TRANSIT_PICK, GRID, TRACKS, RECORDING, RECORDING_TAIL, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, HOUSES, PARTY, ME, PIN)
 
         /** Colour around the maps (no data). */
         const val OUTSIDE = "#EDEADA"

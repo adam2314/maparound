@@ -46,6 +46,8 @@ enum MarkerImages {
             return disc(size: 26, shadow: false, rings: [(12, .white), (10, fill)], text: f[1], font: .boldSystemFont(ofSize: 12))
         case "letter" where f.count >= 3:
             return disc(size: 28, shadow: true, rings: [(12, .white), (10, color(f[2]))], text: f[1], font: .boldSystemFont(ofSize: 14))
+        case "house" where f.count >= 2 && !f[1].isEmpty:
+            return house(f[1])
         default:
             return nil
         }
@@ -207,6 +209,22 @@ enum MarkerImages {
             head.stroke()
             rgb(30, 136, 229).setFill()
             head.fill()
+        }
+    }
+
+    /// A house number as the map writes it close in (topo.xml): bold, dark grey, outlined in white;
+    /// centred on its point.
+    private static func house(_ number: String) -> UIImage {
+        let font = UIFont.boldSystemFont(ofSize: 12)
+        let fill: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: rgb(0x66, 0x66, 0x66)]
+        // The outline: 2 points wide (a stroke width is a percentage of the font's size).
+        let outline: [NSAttributedString.Key: Any] = [.font: font, .strokeColor: UIColor.white, .strokeWidth: 2 / font.pointSize * 100]
+        let text = (number as NSString).size(withAttributes: fill)
+        let size = CGSize(width: text.width + 4, height: text.height + 2)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let at = CGPoint(x: 2, y: 1)
+            (number as NSString).draw(at: at, withAttributes: outline)
+            (number as NSString).draw(at: at, withAttributes: fill)
         }
     }
 

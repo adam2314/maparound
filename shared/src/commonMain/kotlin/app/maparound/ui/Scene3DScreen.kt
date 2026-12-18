@@ -156,7 +156,7 @@ fun Scene3DScreen(
     PlatformBackHandler(onBack = { close() })
 
     // My position and the parties' markers, as on the 2D map, standing on the ground.
-    val markers = rememberMarkers3D(me)
+    val markers = rememberMarkers3D(me, buildings && hasBuildings)
     LaunchedEffect(control, markers) { control?.setMarkers(markers) }
 
     var turned by remember { mutableStateOf(false) }
@@ -282,9 +282,13 @@ fun Scene3DScreen(
     }
 }
 
-/** My position and every shown party's markers (as the 2D map has them), for the 3D view; mine last, on top. */
+/**
+ * My position, every shown party's markers (as the 2D map has them) and the house numbers round me
+ * (on their roofs while [buildings] stand), for the 3D view; mine last, on top.
+ */
 @Composable
-private fun rememberMarkers3D(me: GeoFix?): List<Marker3D> {
+private fun rememberMarkers3D(me: GeoFix?, buildings: Boolean): List<Marker3D> {
+    val houses = rememberHouseNumbers(me)
     val partyControl = LocalParty.current
     val party by partyControl.state.collectAsState()
     val parties by partyControl.parties.collectAsState()
@@ -297,8 +301,8 @@ private fun rememberMarkers3D(me: GeoFix?): List<Marker3D> {
             value = nowMillis()
         }
     }
-    return remember(me?.lat, me?.lon, party, parties, shown, replay, clock) {
-        partyMapMarkers(parties.ifEmpty { listOf(party) }, clock, replay, shown = shown).map {
+    return remember(me?.lat, me?.lon, party, parties, shown, replay, clock, houses, buildings) {
+        houses.map { Marker3D(it.lat, it.lon, MarkerIcons.house(it.number), if (buildings) it.heightM else 0f, minor = true) } + partyMapMarkers(parties.ifEmpty { listOf(party) }, clock, replay, shown = shown).map {
             Marker3D(it.lat, it.lon, MarkerIcons.party(it.kind, it.color, it.label, it.stale, it.icon, it.ring))
         } + listOfNotNull(me?.let { Marker3D(it.lat, it.lon, MarkerIcons.ME) })
     }

@@ -16,7 +16,8 @@ import app.maparound.party.PartyPalette
  *   white on a larger blue disc; where the platform draws no party icons, the dot);
  * - `pointer␟<radius>`: which way we go, an arrowhead just outside a marker that many points
  *   round, pointing up (the map turns it to the way);
- * - `pin`: the dropped pin (its tip is the point).
+ * - `pin`: the dropped pin (its tip is the point);
+ * - `house␟<number>`: a house number as the map writes it close in: bold dark grey, outlined in white.
  *
  * Every image is centred on its point except `pin`.
  */
@@ -54,6 +55,9 @@ object MarkerIcons {
     fun waypoint(number: Int, kind: Int): String = listOf("wp", number.toString(), kind.toString()).joinToString(SEP)
 
     fun letter(text: String, color: Int): String = listOf("letter", text, argb(color)).joinToString(SEP)
+
+    /** A house number, written on its building. */
+    fun house(number: String): String = listOf("house", number.take(12)).joinToString(SEP)
 
     fun argb(color: Int): String = (color.toLong() and 0xFFFFFFFFL).toString(16).padStart(8, '0')
 }

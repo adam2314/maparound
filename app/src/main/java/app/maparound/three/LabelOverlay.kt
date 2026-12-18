@@ -17,7 +17,7 @@ import kotlin.math.max
 
 /**
  * Names standing up over the 3D map: places, peaks with their heights, huts, and the world's
- * countries and seas from far away. Each frame the renderer [publish]es where the camera is; the
+ * countries and seas from far away; and the markers (mine, the parties', house numbers round me). Each frame the renderer [publish]es where the camera is; the
  * labels are placed on a background thread (projected, hidden behind ridges or beyond the
  * horizon, the most important first where they'd overlap) and drawn here as text, crisp at any
  * angle.
@@ -37,7 +37,7 @@ class LabelOverlay(context: Context, private val engine: TerrainEngine) : View(c
     /** A placed name: where the layout's [frame] had it on the screen, and where it is ([p], ECEF). */
     private class Placed(val label: Label3D, val gx: Float, val gy: Float, val box: RectF, val alpha: Int, val p: Vec3, val frame: FrameState)
 
-    /** A placed marker, as [Placed]: its image, faint ([alpha]) when a ridge hides it. */
+    /** A placed marker, as [Placed]: its image centred on its point, faint ([alpha]) when a ridge hides it. */
     private class PlacedMarker(val image: Bitmap, val gx: Float, val gy: Float, val alpha: Int, val p: Vec3, val frame: FrameState)
 
     private class Layout(val labels: List<Placed>, val markers: List<PlacedMarker>)
@@ -169,10 +169,15 @@ class LabelOverlay(context: Context, private val engine: TerrainEngine) : View(c
         if (list.isEmpty()) return emptyList()
         if (images.size > 200) images.clear()
         val e = f.exaggeration
-        val out = ArrayList<PlacedMarker>()
-        for (m in list) {
+        // Mine and the parties' first, always; then the minor ones (house numbers, nearest first)
+        // where they keep clear of what's placed. Drawn in the list's order: mine last, on top.
+        val placed = arrayOfNulls<PlacedMarker>(list.size)
+        val order = list.indices.sortedBy { if (list[it].minor) 1 else 0 }
+        for (i in order) {
+            val m = list[i]
             val image = images.getOrPut(m.image) { markerImages.image(m.image) { null } } ?: continue
-            val p = Wgs84.ecef(m.lat, m.lon, (engine.groundAt(m.lat, m.lon) * e).toDouble())
+            // Over the ground as buildings stand: on the exaggerated ground, themselves not.
+            val p = Wgs84.ecef(m.lat, m.lon, (engine.groundAt(m.lat, m.lon) * e + m.aboveM).toDouble())
             val rel = p - f.eye
             if (((f.eye - p) dot Wgs84.up(m.lat, m.lon)) < -20) continue
             val c = clip(f.viewProj, rel.x, rel.y, rel.z)
@@ -182,11 +187,13 @@ class LabelOverlay(context: Context, private val engine: TerrainEngine) : View(c
             val hw = image.width / 2f
             val hh = image.height / 2f
             if (sx < -hw || sx > f.width + hw || sy < -hh || sy > f.height + hh) continue
+            val box = RectF(sx - hw, sy - hh, sx + hw, sy + hh)
+            if (m.minor && taken.any { RectF.intersects(it, box) }) continue
             val behind = rel.length < 150_000 && f.altitude < 300_000 && hidden(f.eye, p, e)
-            out += PlacedMarker(image, sx, sy, if (behind) HIDDEN_ALPHA else 255, p, f)
-            taken += RectF(sx - hw, sy - hh, sx + hw, sy + hh)
+            placed[i] = PlacedMarker(image, sx, sy, if (behind) HIDDEN_ALPHA else 255, p, f)
+            taken += box
         }
-        return out
+        return placed.filterNotNull()
     }
 
     /** Whether the terrain blocks the line from the eye to [p] (samples along it). */

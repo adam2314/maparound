@@ -11,6 +11,11 @@
   and Palestine", Geofabrik's name).
 - The files keep Geofabrik's and mapsforge.org's names, so a downloaded map stays and is updated
   as before, and searching for a map's file name ("Palestine") still finds it.
+- **House numbers on the buildings.** While navigating, the numbers of the next few houses ahead
+  are written on their buildings, as the map writes them close in (flat and tilted maps; Android,
+  iPhone, the web), clear of our marker; the 3D view (Android) writes the four nearest round us on
+  their roofs. They're read from the offline maps, so they work offline; with
+  no offline map here there are none. Standing still, navigation shows the nearest round us.
 
 ## 1.2.1 (version code 20)
 

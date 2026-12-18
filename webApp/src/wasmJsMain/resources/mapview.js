@@ -243,6 +243,26 @@
     return k.c;
   }
 
+  // A house number as the map writes it close in (topo.xml): bold, dark grey, outlined in white;
+  // centred on its point.
+  function house(number) {
+    const m = canvas(1, 1).g;
+    m.font = font(12, true);
+    const w = m.measureText(number).width + 4, h = 12 * 1.3 + 2;
+    const k = canvas(w, h);
+    const g = k.g;
+    g.font = font(12, true);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 2;
+    g.lineJoin = 'round';
+    g.strokeStyle = '#fff';
+    g.strokeText(number, w / 2, h / 2 + 0.5);
+    g.fillStyle = '#666';
+    g.fillText(number, w / 2, h / 2 + 0.5);
+    return k.c;
+  }
+
   function disc(size, shadow, rings, text, textSize) {
     const k = canvas(size, size);
     const r = size / 2;
@@ -322,6 +342,7 @@
         return disc(26, false, [[12, '#fff'], [10, fill]], f[1], 12);
       }
       case 'letter': return f.length >= 3 ? disc(28, true, [[12, '#fff'], [10, argb(f[2])]], f[1], 14) : null;
+      case 'house': return f.length >= 2 && f[1] ? house(f[1]) : null;
       default: return null;
     }
   }
