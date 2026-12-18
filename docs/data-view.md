@@ -361,6 +361,9 @@ out. The register's Israeli grid (ITM) is converted to latitude and longitude on
 It shows where the antennas are, not coverage. The Ministry's coverage map (Ookla's measurements,
 by network) is a web page with no data behind it to read.
 
+The whole world's networks, to help choose an eSIM, are planned from OpenCelliD:
+[MOBILE_NETWORKS_PLAN.md](MOBILE_NETWORKS_PLAN.md).
+
 ### Drainage basins
 
 A map tool: with **Tools → Basin** open, a tap on the map shows the drainage basin of the stream there:
