@@ -28,6 +28,8 @@
   - It's downloaded when first shown (about 2 MB) and kept for a week. It shows where the
     antennas are, not measured coverage: the Ministry's coverage map (Ookla's measurements) isn't
     published as data.
+- **A data view's link opens what was tapped in it again** (the web app's address, `sel=`: a
+  forecast, a country, a cell site): since 2026-12-11 it opened the layers without the card.
 
 ## 1.2.1 (version code 20)
 

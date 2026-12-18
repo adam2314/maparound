@@ -655,6 +655,9 @@ fun MapScreen(
                 lifecycleOwner.lifecycle.delayShown(400)
             }
         }
+        // All taken off: nothing stays tapped. (Before the link's effect: started after it, at the
+        // first frame, it took away what the link tapped.)
+        LaunchedEffect(dataView) { if (!dataView) dataSelected = null }
         // A data view in a link (the web app's `data=` in its address): open, with its layers and what
         // was tapped; the map stays where the link put it.
         LaunchedEffect(stats) {
@@ -671,8 +674,6 @@ fun MapScreen(
                 DataViewLink.pendingSelected = null
             }
         }
-        // All taken off: nothing stays tapped.
-        LaunchedEffect(dataView) { if (!dataView) dataSelected = null }
         // The data view as it is now, for the web app's address.
         LaunchedEffect(dataView, dataLayers, dataSelected) {
             DataViewLink.current.value = if (dataView) MapAddress.data(dataLayers) else null
