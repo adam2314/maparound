@@ -33,6 +33,12 @@ class SharedLinksTest {
         assertAt(place, 31.3155556, 35.3536111) // exact pin beats the viewport
         assertEquals("Masada", place.label)
         assertAt(point("https://www.google.com/maps/@29.5577,34.9519,12z"), 29.5577, 34.9519)
+        // A location sent in WhatsApp.
+        val whatsApp = point("https://maps.google.com/maps?q=31.186145782470703%2C34.57205581665039&z=17&hl=en")
+        assertAt(whatsApp, 31.186145782470703, 34.57205581665039)
+        assertEquals(17, whatsApp.zoom)
+        // A dropped pin's short link, followed: Google's search for the coordinates.
+        assertAt(point("https://www.google.com/maps/search/31.186146,+34.572056?entry=tts&g_st=ic"), 31.186146, 34.572056)
         // What Google Maps' "share" puts in the text: name, address, short link
         assertTrue(SharedLinks.shortLink("Ein Gedi\nIsrael\nhttps://maps.app.goo.gl/AbCdEf123?g_st=ic") != null)
     }

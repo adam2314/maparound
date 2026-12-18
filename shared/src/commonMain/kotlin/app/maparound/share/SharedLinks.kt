@@ -80,6 +80,10 @@ object SharedLinks {
             .find(text)?.let { m ->
                 point(m.groupValues[1], m.groupValues[2], googlePlace(text) ?: appleLabel(text) ?: label, zoomOf(text))?.let { return it }
             }
+        // Google's search for coordinates, where a dropped pin's short link leads: /maps/search/31.18,+34.57
+        Regex("""/maps/search/(-?\d+(?:\.\d+)?),\s*\+?(-?\d+(?:\.\d+)?)""").find(text)?.let { m ->
+            point(m.groupValues[1], m.groupValues[2], label, zoomOf(text))?.let { return it }
+        }
         // OpenStreetMap marker
         Regex("""[?&]mlat=(-?\d+(?:\.\d+)?)&mlon=(-?\d+(?:\.\d+)?)""").find(text)?.let { m ->
             point(m.groupValues[1], m.groupValues[2], label, zoomOf(text))?.let { return it }

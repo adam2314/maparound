@@ -80,6 +80,11 @@
 - **A place found without a name no longer can close MapAround on the car**: Android Auto refuses
   a list row without a title. Such a place (online search can return one) shows what it is, or
   its coordinates.
+- **A location opened from WhatsApp shows its pin.** A link opened from another app's chooser
+  started a second MapAround next to the open one, and the pin went to the hidden one: links,
+  shares and files now always go to the one MapAround.
+- **A dropped pin's short link from Google Maps** is read also when it leads to Google's search
+  for the coordinates (`/maps/search/31.18,+34.57`).
 
 ## 1.2.0 (version code 19)
 
