@@ -69,13 +69,13 @@ class MapRegions private constructor(private val regions: List<Region>) {
         val fileName: String get() = MapNames.localFileName("$path.map")
 
         /** "Bayern" */
-        val title: String get() = MapNames.pretty(path.substringAfterLast('/'))
+        val title: String get() = MapNames.titleOf(path)
 
         /** "Bayern, Germany": a region of a country with the country's name. */
         val label: String
             get() {
                 val parts = path.split('/')
-                return if (parts.size >= 3) "$title, ${MapNames.pretty(parts[1])}" else title
+                return if (parts.size >= 3) "$title, ${MapNames.titleOf(parts[0] + "/" + parts[1])}" else title
             }
 
         /** Whether the place is in it (inside an odd number of its rings: holes are holes). */

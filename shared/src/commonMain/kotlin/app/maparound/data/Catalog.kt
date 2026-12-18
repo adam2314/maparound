@@ -1,5 +1,7 @@
 package app.maparound.data
 
+import app.maparound.i18n.I18n
+import app.maparound.i18n.Language
 import app.maparound.shared.util.urlDecode
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -35,13 +37,13 @@ data class CatalogEntry(
     data class SideFile(val url: String, val size: Long? = null, val sha256: String? = null)
 
     val name: String get() = path.removeSuffix("/").substringAfterLast('/')
-    val title: String get() = MapNames.pretty(name)
+    val title: String get() = MapNames.titleOf(path)
 
     /** The folder it's in ("europe/germany/"; "" at the top). */
     val folder: String get() = path.removeSuffix("/").substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
 
     /** The folders it's in, as titles ("Europe › Germany"); null at the top. */
-    val group: String? get() = folder.split('/').filter { it.isNotEmpty() }.joinToString(" › ") { MapNames.pretty(it) }.ifEmpty { null }
+    val group: String? get() = MapNames.foldersOf(path)
     val localFileName: String get() = MapNames.localFileName(path)
 
     enum class Unavailable {
@@ -98,34 +100,62 @@ object Catalog {
 /**
  * Downloaded maps are stored flat as `<continent>__<country>[__<region>].map`
  * so equal names in different folders (europe/georgia vs. us/georgia) never clash.
+ *
+ * The names shown are MapAround's: in Hebrew [RegionNamesHe]'s, in English the file's words, or
+ * [english]'s. The files keep Geofabrik's and mapsforge.org's names, so maps and updates still match.
  */
 object MapNames {
     private const val SEP = "__"
     private val upper = setOf("us", "uk", "usa", "dc", "dach")
     private val lower = setOf("and", "of", "the", "de", "del", "la", "le", "da", "do")
 
-    /** Names shown other than their file's (which stays Geofabrik's and mapsforge.org's, so maps and updates still match). */
-    private val shown = mapOf("israel-and-palestine" to "Israel")
+    /** English names other than the file's words, by path. */
+    private val english = mapOf("asia/israel-and-palestine" to "Israel")
 
     fun localFileName(remotePath: String): String =
         remotePath.removeSuffix(".map").split('/').filter { it.isNotEmpty() }.joinToString(SEP) + ".map"
 
-    fun title(fileName: String): String = pretty(fileName.removeSuffix(".map").substringAfterLast(SEP))
+    /** The path a downloaded map's file stands for ("europe__germany__bayern.map": "europe/germany/bayern"). */
+    fun pathOf(fileName: String): String = fileName.removeSuffix(".map").replace(SEP, "/")
 
-    fun region(fileName: String): String? {
-        val base = fileName.removeSuffix(".map")
-        if (!base.contains(SEP)) return null
-        return base.substringBeforeLast(SEP).split(SEP).joinToString(" › ") { pretty(it) }
-    }
+    /** A downloaded map's name ("europe__germany__bayern.map": "Bayern", in Hebrew "בוואריה"). */
+    fun title(fileName: String): String = titleOf(pathOf(fileName))
+
+    /** The folders a downloaded map is in ("Europe › Germany"); null for one that isn't in any. */
+    fun region(fileName: String): String? = foldersOf(pathOf(fileName))
 
     fun isWorld(fileName: String) = fileName.startsWith("world$SEP")
 
-    fun pretty(slug: String): String = slug.removeSuffix("/").removeSuffix(".map").let { shown[it] ?: fileTitle(it) }
+    /** The name of the map or folder at [path] ("europe/germany/bayern", with ".map" or "/" or not) in the app's language, or in English. */
+    fun titleOf(path: String, inEnglish: Boolean = false): String {
+        val p = known(bare(path))
+        if (!inEnglish && I18n.language == Language.HE) RegionNamesHe[p]?.let { return it }
+        return english[p] ?: words(p.substringAfterLast('/'))
+    }
 
-    /** Its file's name in words ("Israel and Palestine"), when [pretty] shows another, so it's still found by it; else null. */
-    fun otherName(slug: String): String? = slug.removeSuffix("/").removeSuffix(".map").takeIf { it in shown }?.let(::fileTitle)
+    /** The names of the folders [path] is in ("Europe › Germany"); null at the top. */
+    fun foldersOf(path: String, inEnglish: Boolean = false): String? {
+        val parts = bare(path).split('/').filter { it.isNotEmpty() }.dropLast(1)
+        return parts.indices.joinToString(" › ") { titleOf(parts.take(it + 1).joinToString("/"), inEnglish) }.ifEmpty { null }
+    }
 
-    private fun fileTitle(slug: String): String = slug
+    /** The other names [path] is found by: in English, and its file's words ("Israel and Palestine"). */
+    fun otherNames(path: String): List<String> {
+        val p = bare(path)
+        val shown = titleOf(p)
+        return listOf(titleOf(p, inEnglish = true), words(p.substringAfterLast('/'))).filter { it != shown }.distinct()
+    }
+
+    private fun bare(path: String) = path.removeSuffix("/").removeSuffix(".map")
+
+    /** A map known only by its last part (a file copied in, "bayern.map"): the region of that name, when only one has it. */
+    private fun known(p: String): String = if ('/' in p) p else bySlug[p] ?: p
+
+    private val bySlug: Map<String, String> by lazy {
+        RegionNamesHe.paths.groupBy { it.substringAfterLast('/') }.filterValues { it.size == 1 }.mapValues { it.value[0] }
+    }
+
+    private fun words(slug: String): String = slug
         .split('-', '_').filter { it.isNotEmpty() }
         .mapIndexed { i, w ->
             when {

@@ -1,5 +1,6 @@
 package app.maparound.data
 
+import app.maparound.i18n.I18n
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -120,6 +121,24 @@ class MapAroundCatalogTest {
         val all = listOf(CatalogEntry("asia/israel-and-palestine.map", isDirectory = false, sizeLabel = null, sizeBytes = null, modified = null))
         for (q in listOf("israel", "Palestine")) {
             assertEquals("Israel", MapAroundCatalog.find(all, q).single().title, q)
+        }
+        // In Hebrew, by its Hebrew name and its English ones.
+        I18n.apply("he")
+        try {
+            for (q in listOf("ישראל", "israel", "Palestine")) {
+                assertEquals("ישראל", MapAroundCatalog.find(all, q).single().title, q)
+            }
+            val maps = MapAroundCatalog.parse(json)
+            assertEquals(listOf("europe/germany/bayern.map"), MapAroundCatalog.find(maps, "בוואריה").map { it.path })
+            assertEquals(listOf("europe/germany/bayern.map"), MapAroundCatalog.find(maps, "germany bay").map { it.path })
+            // A folder's maps by their Hebrew names: אוסטריה, גרמניה (the map, then its folder), מלטה.
+            assertEquals(
+                listOf("europe/austria.map", "europe/germany.map", "europe/germany/", "europe/malta.map"),
+                MapAroundCatalog.listing(maps, "europe/").map { it.path },
+            )
+            assertEquals(listOf("europe/", "russia/"), MapAroundCatalog.listing(maps, "").map { it.path })
+        } finally {
+            I18n.apply("en")
         }
     }
 

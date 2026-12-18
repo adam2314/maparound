@@ -195,9 +195,15 @@ class MapAroundCatalog(
                 }
             }
             return (folders.values + all).mapNotNull { e ->
+                // Its name, else its other names (in English, its file's), else with its folders' names.
                 val score = SearchText.score(e.title, q)
-                    ?: MapNames.otherName(e.name)?.let { SearchText.score(it, q) }
-                    ?: if (' ' in q) SearchText.score(listOfNotNull(e.group, e.title).joinToString(" "), q)?.let { 5 } else null
+                    ?: MapNames.otherNames(e.path).firstNotNullOfOrNull { SearchText.score(it, q) }
+                    ?: if (' ' in q) {
+                        SearchText.score(listOfNotNull(e.group, e.title).joinToString(" "), q)?.let { 5 }
+                            ?: SearchText.score(listOfNotNull(MapNames.foldersOf(e.path, true), MapNames.titleOf(e.path, true)).joinToString(" "), q)?.let { 5 }
+                    } else {
+                        null
+                    }
                 score?.let { e to it }
             }
                 .sortedWith(compareBy({ it.second }, { it.first.path.removeSuffix("/").count { c -> c == '/' } }, { it.first.isDirectory }, { it.first.title }))
@@ -205,7 +211,10 @@ class MapAroundCatalog(
                 .map { it.first }
         }
 
-        /** What's in folder [path] ("" or e.g. "europe/germany/"): its maps and subfolders, by name. */
+        /** By name in the app's language; a map before its folder of the same name ("germany.map", "germany/"). */
+        private val byName = compareBy<CatalogEntry>({ it.title.lowercase() }, { it.path })
+
+        /** What's in folder [path] ("" or e.g. "europe/germany/"): its maps and subfolders, by name (in the app's language). */
         fun listing(all: List<CatalogEntry>, path: String): List<CatalogEntry> {
             val out = LinkedHashMap<String, CatalogEntry>()
             for (m in all) {
@@ -219,7 +228,7 @@ class MapAroundCatalog(
                     out.getOrPut(dir) { CatalogEntry(dir, isDirectory = true, sizeLabel = null, sizeBytes = null, modified = null) }
                 }
             }
-            return out.values.sortedBy { it.path }
+            return out.values.sortedWith(byName)
         }
 
         /**
@@ -241,7 +250,7 @@ class MapAroundCatalog(
             for (b in basic) {
                 if (b.path !in out) out[b.path] = if (b.isDirectory) b else b.copy(url = urlFor(b), basic = true)
             }
-            return out.values.sortedBy { it.path }
+            return out.values.sortedWith(byName)
         }
 
         /** As the mapsforge server prints sizes: "850K", "43M", "1.2G". */

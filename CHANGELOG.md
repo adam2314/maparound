@@ -2,10 +2,15 @@
 
 ## Not released yet
 
-- **Israel's map is called "Israel"** in the offline maps, the download notice, the Update card
-  and everywhere else a map's name is shown (it was "Israel and Palestine", Geofabrik's name).
-  The map and its file are the same, so a downloaded one stays and is updated as before, and
-  searching the maps for "Palestine" still finds it.
+- **Map names in Hebrew.** In Hebrew the offline maps, their folders, the download notice, the
+  Update card, the "No offline map here" region and MapAround's maps on the map are named in
+  Hebrew (Hebrew Wikipedia's names, some written for MapAround: Geofabrik's own groupings like
+  "צפון-מערב איטליה"), and a folder's maps are listed by their names in the app's language. The
+  maps search finds a map by its Hebrew name and its English one.
+- **Israel's map is called "Israel"** ("ישראל") wherever a map's name is shown (it was "Israel
+  and Palestine", Geofabrik's name).
+- The files keep Geofabrik's and mapsforge.org's names, so a downloaded map stays and is updated
+  as before, and searching for a map's file name ("Palestine") still finds it.
 
 ## 1.2.1 (version code 20)
 

@@ -1,5 +1,6 @@
 package app.maparound.data
 
+import app.maparound.i18n.I18n
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -35,12 +36,42 @@ class CatalogTest {
         assertEquals("north-america__us__georgia.map", us)
         assertEquals("Georgia", MapNames.title(us))
         assertEquals("North America › US", MapNames.region(us))
-        assertEquals("Ireland and Northern Ireland", MapNames.pretty("ireland-and-northern-ireland.map"))
-        // Shown by another name; its file keeps Geofabrik's.
+        assertEquals("Ireland and Northern Ireland", MapNames.titleOf("europe/ireland-and-northern-ireland.map"))
+        assertEquals("Europe › Germany", MapNames.foldersOf("europe/germany/bayern/"))
+        assertNull(MapNames.foldersOf("europe/"))
+        // Shown by another name; its file keeps Geofabrik's, and it's found by that too.
         assertEquals("Israel", MapNames.title(MapNames.localFileName("asia/israel-and-palestine.map")))
         assertEquals("asia__israel-and-palestine.map", MapNames.localFileName("asia/israel-and-palestine.map"))
-        assertEquals("Israel and Palestine", MapNames.otherName("israel-and-palestine"))
-        assertEquals(null, MapNames.otherName("jordan"))
+        assertEquals(listOf("Israel and Palestine"), MapNames.otherNames("asia/israel-and-palestine.map"))
+        assertEquals(emptyList(), MapNames.otherNames("asia/jordan.map"))
         assertTrue(MapNames.isWorld(MapNames.localFileName("world/world.map")))
+    }
+
+    @Test
+    fun hebrewNames() {
+        I18n.apply("he")
+        try {
+            // Where it is tells which: the country or the state.
+            assertEquals("גאורגיה", MapNames.title(MapNames.localFileName("europe/georgia.map")))
+            assertEquals("ג'ורג'יה", MapNames.title(MapNames.localFileName("north-america/us/georgia.map")))
+            assertEquals("צפון אמריקה › ארצות הברית", MapNames.region("north-america__us__georgia.map"))
+            assertEquals("ישראל", MapNames.titleOf("asia/israel-and-palestine.map"))
+            assertEquals("ניו זילנד 1", MapNames.titleOf("australia-oceania/new-zealand-1.map"))
+            assertEquals("אירופה › גרמניה", MapNames.foldersOf("europe/germany/bayern.map"))
+            // Found by its English name and its file's too.
+            assertEquals(listOf("Israel", "Israel and Palestine"), MapNames.otherNames("asia/israel-and-palestine.map"))
+            assertEquals(listOf("Bayern"), MapNames.otherNames("europe/germany/bayern.map"))
+            // A file copied in by its name alone, when only one region has that name.
+            assertEquals("בוואריה", MapNames.title("bayern.map"))
+            assertEquals("Georgia", MapNames.title("georgia.map"))
+            // A map no region has: its file's words.
+            assertEquals("My Trails", MapNames.title("my-trails.map"))
+            // Every region of Geofabrik's and the catalog's has one.
+            for (p in listOf("africa", "asia/japan/kanto", "europe/united-kingdom/england/greater-london", "russia/far-eastern-fed-district-2", "world/world")) {
+                assertTrue(RegionNamesHe[p]!!.isNotBlank(), p)
+            }
+        } finally {
+            I18n.apply("en")
+        }
     }
 }

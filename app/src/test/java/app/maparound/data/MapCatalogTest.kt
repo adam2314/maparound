@@ -44,7 +44,7 @@ class MapCatalogTest {
         assertEquals("north-america__us__georgia.map", us)
         assertEquals("Georgia", MapNames.title(us))
         assertEquals("North America › US", MapNames.region(us))
-        assertEquals("Ireland and Northern Ireland", MapNames.pretty("ireland-and-northern-ireland.map"))
+        assertEquals("Ireland and Northern Ireland", MapNames.titleOf("europe/ireland-and-northern-ireland.map"))
         assertTrue(MapNames.isWorld(MapNames.localFileName("world/world.map")))
     }
 }

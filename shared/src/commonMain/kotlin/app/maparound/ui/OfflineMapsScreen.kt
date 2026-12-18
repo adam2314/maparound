@@ -206,7 +206,7 @@ fun OfflineMapsScreen(snackbar: SnackbarHostState, onShowOnMap: () -> Unit) {
         val region = focus ?: return@LaunchedEffect
         OfflineFocus.region.value = null
         path = region.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
-        filter = MapNames.pretty(region.substringAfterLast('/'))
+        filter = MapNames.titleOf(region)
         scrollToList = true
     }
     LaunchedEffect(listing, scrollToList) {
@@ -870,7 +870,7 @@ private fun Breadcrumbs(path: String, onNavigate: (String) -> Unit) {
             TextButton(
                 onClick = { onNavigate(segments.take(i + 1).joinToString("/") + "/") },
                 enabled = i < segments.lastIndex,
-            ) { Text(MapNames.pretty(s)) }
+            ) { Text(MapNames.titleOf(segments.take(i + 1).joinToString("/"))) }
         }
     }
 }
