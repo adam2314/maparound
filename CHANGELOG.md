@@ -28,6 +28,11 @@
   - It's downloaded when first shown (about 2 MB) and kept for a week. It shows where the
     antennas are, not measured coverage: the Ministry's coverage map (Ookla's measurements) isn't
     published as data.
+- **Fixed: searching offline could close the app** (out of memory) in a city, with a map that
+  has no search index yet (Israel's current one). It read every name within 25 km, streets'
+  and buildings' outlines included, before looking for the ones that match: 60,000 of them round
+  Tel Aviv, and again for each word typed, as an earlier search didn't stop. It now reads only
+  the names that match, a part of the map at a time, and an earlier search stops at once.
 - **A data view's link opens what was tapped in it again** (the web app's address, `sel=`: a
   forecast, a country, a cell site): since 2026-12-11 it opened the layers without the card.
 

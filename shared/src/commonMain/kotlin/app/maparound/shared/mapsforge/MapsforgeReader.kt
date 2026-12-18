@@ -150,11 +150,29 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
         selector: MfSelector = MfSelector.ALL,
         keep: ((List<MfTag>) -> Boolean)? = null,
     ): MfData {
+        val pois = ArrayList<MfPoi>()
+        val ways = ArrayList<MfWay>()
+        readAreaByBlock(queryZoom, minLat, minLon, maxLat, maxLon, selector, keep) { block ->
+            pois += block.pois
+            ways += block.ways
+            true
+        }
+        return MfData(pois, ways, false)
+    }
+
+    /**
+     * [readArea] a block at a time, for a big area in little memory: [block] gets each block's
+     * points and ways (not kept after it), and returns false to stop.
+     */
+    fun readAreaByBlock(
+        queryZoom: Int, minLat: Double, minLon: Double, maxLat: Double, maxLon: Double,
+        selector: MfSelector = MfSelector.ALL,
+        keep: ((List<MfTag>) -> Boolean)? = null,
+        block: (MfData) -> Boolean,
+    ) {
         val qz = queryZoom.coerceIn(header.minZoom, header.maxZoom)
         val sub = header.subFileFor(qz)
         val bz = sub.baseZoom
-        val pois = ArrayList<MfPoi>()
-        val ways = ArrayList<MfWay>()
         val area = doubleArrayOf(minLat, minLon, maxLat, maxLon)
         for (by in maxOf(latToTileY(maxLat, bz), sub.top)..minOf(latToTileY(minLat, bz), sub.bottom)) {
             for (bx in maxOf(lonToTileX(minLon, bz), sub.left)..minOf(lonToTileX(maxLon, bz), sub.right)) {
@@ -162,15 +180,13 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
                 val size = next - offset
                 if (size <= 0) continue
                 if (size > MAX_BLOCK) throw MapsforgeException("Block too large: $size bytes")
-                val from = ways.size
+                val pois = ArrayList<MfPoi>()
+                val ways = ArrayList<MfWay>()
                 processBlock(Reader(readAt(sub.start + offset, size.toInt())), sub, qz, bx, by, null, selector, pois, ways, area, keep)
                 // Like mapsforge's way filter: drop ways of edge blocks that lie wholly outside.
-                val kept = ways.subList(from, ways.size).filter { touches(it, area) }
-                while (ways.size > from) ways.removeAt(ways.size - 1)
-                ways += kept
+                if (!block(MfData(pois, ways.filter { touches(it, area) }, false))) return
             }
         }
-        return MfData(pois, ways, false)
     }
 
     private fun touches(w: MfWay, a: DoubleArray): Boolean {

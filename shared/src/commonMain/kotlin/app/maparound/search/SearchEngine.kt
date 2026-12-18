@@ -83,23 +83,32 @@ object SearchEngine {
                 val map = MapsforgeFile(handle)
                 val h = map.header
                 if (h.minLat > north || h.maxLat < south || h.minLon > east || h.maxLon < west) continue
-                // Points such as hotels, shops and springs only appear at the top zoom levels: read those.
-                val data = map.readArea(
-                    17, maxOf(south, h.minLat), maxOf(west, h.minLon), minOf(north, h.maxLat), minOf(east, h.maxLon), MfSelector.NAMED,
-                )
-                for (poi in data.pois) {
-                    val raw = poi.tags.firstOrNull { it.key == "name" }?.value ?: continue
-                    val s = SearchText.bestScore(variants(raw), q) ?: continue
-                    out += SearchResult(display(raw, lang), describe(poi.tags), poi.lat, poi.lon, SearchResult.Source.MAP, s, kind = kindTag(poi.tags))
+                // Points such as hotels, shops and springs only appear at the top zoom levels: read
+                // those, a block at a time, and only what matches: a way's outline is read only
+                // when its name does. (Reading all the names 25 km round Tel Aviv, outlines and all,
+                // ran a phone out of memory in 1.2.0.)
+                val matches = { tags: List<MfTag> ->
+                    tags.firstOrNull { it.key == "name" }?.let { SearchText.bestScore(variants(it.value), q) } != null
                 }
-                for (way in data.ways) {
-                    val raw = way.tags.firstOrNull { it.key == "name" }?.value ?: continue
-                    val s = SearchText.bestScore(variants(raw), q) ?: continue
-                    val ring = way.rings.firstOrNull() ?: continue
-                    val mid = (ring.size / 2 / 2) * 2
-                    val lat = way.labelLat ?: ring.getOrNull(mid) ?: continue
-                    val lon = way.labelLon ?: ring.getOrNull(mid + 1) ?: continue
-                    out += SearchResult(display(raw, lang), describe(way.tags), lat, lon, SearchResult.Source.MAP, s, kind = kindTag(way.tags))
+                map.readAreaByBlock(
+                    17, maxOf(south, h.minLat), maxOf(west, h.minLon), minOf(north, h.maxLat), minOf(east, h.maxLon),
+                    MfSelector.NAMED, matches,
+                ) { data ->
+                    for (poi in data.pois) {
+                        val raw = poi.tags.firstOrNull { it.key == "name" }?.value ?: continue
+                        val s = SearchText.bestScore(variants(raw), q) ?: continue
+                        out += SearchResult(display(raw, lang), describe(poi.tags), poi.lat, poi.lon, SearchResult.Source.MAP, s, kind = kindTag(poi.tags))
+                    }
+                    for (way in data.ways) {
+                        val raw = way.tags.firstOrNull { it.key == "name" }?.value ?: continue
+                        val s = SearchText.bestScore(variants(raw), q) ?: continue
+                        val ring = way.rings.firstOrNull() ?: continue
+                        val mid = (ring.size / 2 / 2) * 2
+                        val lat = way.labelLat ?: ring.getOrNull(mid) ?: continue
+                        val lon = way.labelLon ?: ring.getOrNull(mid + 1) ?: continue
+                        out += SearchResult(display(raw, lang), describe(way.tags), lat, lon, SearchResult.Source.MAP, s, kind = kindTag(way.tags))
+                    }
+                    isActive()
                 }
             } catch (e: Exception) {
                 // A damaged or unreadable map: search the others.

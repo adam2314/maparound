@@ -158,6 +158,19 @@ class SearchEngineTest {
         assertEquals("Vaduz", SearchEngine.offline("Vaduz", vaduz, listOf(map), "en").first().name)
         assertTrue(SearchEngine.offline("Vaduz", GeoPoint(31.7, 35.2), listOf(map), "en").isEmpty()) // far away
         assertTrue(SearchEngine.offline("Vaduz", vaduz, listOf("/no/such.map"), "en").isEmpty())
+        // A map without an index is read a block at a time, in little memory: the same as whole.
+        val file = app.maparound.shared.mapsforge.MapsforgeFile(app.maparound.shared.openFile(map))
+        val named = app.maparound.shared.mapsforge.MfSelector.NAMED
+        val whole = file.readArea(17, 47.05, 9.47, 47.27, 9.64, named)
+        var pois = 0
+        var ways = 0
+        file.readAreaByBlock(17, 47.05, 9.47, 47.27, 9.64, named) { pois += it.pois.size; ways += it.ways.size; true }
+        assertEquals(whole.pois.size to whole.ways.size, pois to ways)
+        assertTrue(ways > 100, "$ways ways")
+        // A search typed over stops at the next block (it went on reading the whole area in 1.2.0).
+        var asked = 0
+        SearchEngine.offline("Hotel", vaduz, listOf(map), "en") { ++asked <= 2 }
+        assertEquals(3, asked)
         val bounds = app.maparound.data.mapBounds(map)!!
         assertTrue(vaduz.lat in bounds.minLat..bounds.maxLat && vaduz.lon in bounds.minLon..bounds.maxLon)
         assertEquals(null, app.maparound.data.mapBounds("/no/such.map"))
