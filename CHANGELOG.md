@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 1.2.1 (version code 20)
 
 - **Route B: another way there**, shown with the planned route when it's worth taking (Android,
   the web, Android Auto), offline too, for every profile but Line:
