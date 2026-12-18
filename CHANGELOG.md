@@ -53,6 +53,22 @@
   - A word one letter off is still found ("Jerusalm"), from five letters on.
   - Searching takes a few milliseconds. Maps without an index (older, imported or mapsforge.org
     maps) are searched within 25 km as before.
+  - A place whose name the map keeps only in other languages no longer shows that language's code
+    before it ("enPizzeria").
+- **Fuel, water, food… near you or along the route** (Android, iOS, the web), from the offline
+  maps, any map (streamed ones too):
+  - Chips under the search field: fuel, water, food, parking, camping, toilets, viewpoints.
+  - **Nearby:** within 2 km, nearest first, looking up to 6 and 20 km when there are fewer than
+    12.
+  - **Along the route**, while navigating or with a route planned: within 2 km of a car's or a
+    jeep's route, 1 km of others, ahead of you, in order along it: "in 12 km · 300 m off the
+    route". "Nearby" is still there. A long route is read in pieces, so the first places show at
+    once.
+  - **Water** is drinking water, water points, springs (not those the map says aren't for
+    drinking) and any place that says it has drinking water (a well, toilets: "Toilets · Drinking
+    water"). **Food** is restaurants, cafés, fast food, pubs, supermarkets and bakeries.
+  - Car parks and camp sites drawn as areas count once, also with a point inside them.
+  - Reading Tel Aviv's or a 109 km route's places takes under 0.1 s on a PC.
 - **The web app no longer freezes while a route is calculated**: the route is fetched without
   holding the page up.
 

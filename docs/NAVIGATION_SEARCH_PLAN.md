@@ -1,13 +1,13 @@
 # Road names, lanes and better search (plan)
 
-Status (2026-12-17):
+Status (2026-12-18):
 - Step 1 (road names at turns) is done and pushed (5fb01c2).
 - Step 2 (online search: language, as you type, one ranked list) is done and pushed (8ba1a82).
 - Step 4 (the pipeline's lanes, signposts and search index) is done and pushed (my-pipeline
   c85a27e). The maps get them at the next monthly run.
 - Step 5 (lanes and signposts in the app) is done and pushed (6b04701).
-- Step 6 (offline search from the index) is built and tested, not yet committed.
-- Step 3 is planned and not started.
+- Step 6 (offline search from the index) is done and pushed (964f132).
+- Step 3 (categories near you or along the route) is built and tested, not yet committed.
 
 ## Goal
 
@@ -126,7 +126,7 @@ Checked against komoot's server on 2026-12-12:
   matches (spelling mistakes, other languages' names) come after the closer ones. Results carry
   their OSM kind (`SearchResult.kind`) for this. The rows already show the kind and the distance.
 
-### 3. Categories near you or along the route (app only)
+### 3. Categories near you or along the route (app only) (built)
 
 - Chips under the search field: fuel, water, parking, camping, food, toilets, viewpoints. Each
   maps to tags the maps already keep (they're drawn).
@@ -135,6 +135,52 @@ Checked against komoot's server on 2026-12-12:
   about 1 km (bike/hike) or 2 km (car). Results are sorted by distance along the route and say how
   far off it they are. "Water along the route" matters for hiking and jeep trips.
 - The web reads them through the tile worker, as for road names.
+
+**As built (2026-12-18):**
+- **What's in each** (`SearchCategory.kindOf`), from the tags MapAround's maps keep (my-pipeline's
+  tag-mapping.xml; mapsforge.org maps keep the same ones):
+  - fuel: `amenity=fuel`;
+  - water: `amenity=drinking_water`, `water_point`, `natural=spring` unless `drinking_water=no`,
+    and anything with `drinking_water=yes` (a well, toilets);
+  - food: restaurants, cafés, fast food, pubs, food courts, supermarkets, bakeries, convenience
+    shops;
+  - parking: `amenity=parking`; camping: `tourism=camp_site`, `caravan_site`;
+  - toilets: `amenity=toilets`; viewpoints: `tourism=viewpoint` (with its height).
+- **Reading** (`Categories.read`): the map's blocks at zoom 17's level (toilets appear at 17), each
+  once, with a new tag filter in `MapsforgeFile.readArea` (`keep`): other ways are left out
+  before their points are read.
+  - Areas are listed at their label, else their middle. The map writer cuts areas at its blocks'
+    edges, so touching pieces of the same kind and name are one area. A point of the same kind
+    and name inside an area is that place: the point is kept.
+  - Others of the same kind and name within 60 m count once.
+- **Where:** the tile service answers `/category/<id>/<south,west,north,east;…>` (up to 16
+  boxes, 2,000 places), reading the installed maps and the streamed ones where they reach. All
+  three platforms ask it through the hook road names use (`NavigationSession.roadSource`), so the
+  web has categories though it has no offline name search.
+- **Nearby** (`Categories.near`): within 2 km of you (or of the map's middle when it's 20 km or
+  more from you), then 6 and 20 km while fewer than 12 are found; nearest first, 150 at most.
+- **Along the route** (`Categories.along`): the route ahead of you (navigating) or all of it
+  (planning), in pieces of 5 km, each piece's box widened by 2 km (car, jeep) or 1 km. Eight
+  pieces a request; each request's places show as it comes, nearest first.
+  - Each place is placed on the route where it's nearest (its distance along it and off it), and
+    kept within the buffer and no more than 50 m behind you. A place in two pieces' boxes counts
+    once, where it's nearest. In order along the route, up to 400.
+  - The rows say "in 12 km · 300 m off the route" ("on the route" within 60 m). Places beside you
+    (or the start) say only how far off they are, nearest first.
+  - With a route there, the screen offers "Along the route" (the default) and "Nearby".
+- **The search screen:** picking a chip clears the text and closes the keyboard; typing clears
+  the chip. A place picked is pinned as other results are.
+- **Checked on Israel's map** (`CategoriesTest.aRealMap`, on a PC):
+  - Around Tel Aviv: 15 fuel stations, 72 water, 150 food, 120 parking, 36 toilets, 29
+    viewpoints, 4 campsites (out to 20 km), each in under 0.12 s. Around Mitzpe Ramon, 22
+    campsites and 12 viewpoints.
+  - Along a 109 km car route from Tel Aviv to Beersheba: 100 fuel stations within 2 km (39
+    within 1 km), the whole route read in under 0.1 s, the first of 3 requests in under 0.06 s.
+  - On the emulator (Hebrew): the chips, fuel near Tel Aviv, and water along a planned line, with
+    "Nearby" next to it.
+- **Also fixed:** a name the map keeps only in other languages ("en\bPizzeria") showed the
+  language's code; `SearchEngine.display` now takes its first name (offline search too).
+- **Not done:** the car (Android Auto) has no categories yet.
 
 ### 4. Pipeline: lanes, signposts and a search index (my-pipeline; one map rebuild) (built)
 

@@ -142,11 +142,13 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
 
     /**
      * Everything stored for [queryZoom] in an area, like mapsforge's readMapData / readNamedItems
-     * over a tile range: POIs inside the area, ways whose outline touches it.
+     * over a tile range: POIs inside the area, ways whose outline touches it. [keep], when given,
+     * has to want an item's tags too (a way is left out before its points are read).
      */
     fun readArea(
         queryZoom: Int, minLat: Double, minLon: Double, maxLat: Double, maxLon: Double,
         selector: MfSelector = MfSelector.ALL,
+        keep: ((List<MfTag>) -> Boolean)? = null,
     ): MfData {
         val qz = queryZoom.coerceIn(header.minZoom, header.maxZoom)
         val sub = header.subFileFor(qz)
@@ -161,7 +163,7 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
                 if (size <= 0) continue
                 if (size > MAX_BLOCK) throw MapsforgeException("Block too large: $size bytes")
                 val from = ways.size
-                processBlock(Reader(readAt(sub.start + offset, size.toInt())), sub, qz, bx, by, null, selector, pois, ways, area)
+                processBlock(Reader(readAt(sub.start + offset, size.toInt())), sub, qz, bx, by, null, selector, pois, ways, area, keep)
                 // Like mapsforge's way filter: drop ways of edge blocks that lie wholly outside.
                 val kept = ways.subList(from, ways.size).filter { touches(it, area) }
                 while (ways.size > from) ways.removeAt(ways.size - 1)
@@ -269,6 +271,7 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
         pois: MutableList<MfPoi>,
         ways: MutableList<MfWay>,
         bounds: DoubleArray?, // south, west, north, east to keep POIs in, when the tile is smaller than the block
+        keep: ((List<MfTag>) -> Boolean)? = null,
     ) {
         if (header.debug) r.skip(32) // "###TileStart…###"
         // Zoom table: per zoom level of the interval, how many POIs and ways appear (cumulative).
@@ -300,7 +303,7 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
             if (flags and 0x40 != 0) tags += MfTag("addr:housenumber", r.string())
             if (flags and 0x20 != 0) tags += MfTag("ele", r.vbeS().toString())
             if (bounds != null && (lat < bounds[0] || lat > bounds[2] || lon < bounds[1] || lon > bounds[3])) continue
-            if (!selector.keeps(tags, MfSelector.TRANSIT_STOP)) continue
+            if (!selector.keeps(tags, MfSelector.TRANSIT_STOP) || (keep != null && !keep(tags))) continue
             pois += MfPoi(lat, lon, layer, tags)
         }
         if (selector == MfSelector.POIS) return
@@ -328,7 +331,9 @@ class MapsforgeFile(private val file: FileHandle, private val wholeIndex: Boolea
             val dataBlocks = if (flags and 0x08 != 0) r.vbeU() else 1
             val doubleDelta = flags and 0x04 != 0
             // Left out before their points are read.
-            if (!selector.keeps(tags, MfSelector.TRANSIT_LINE) || (selector == MfSelector.ROADS && tags.none { it.key == "highway" })) {
+            if (!selector.keeps(tags, MfSelector.TRANSIT_LINE) || (selector == MfSelector.ROADS && tags.none { it.key == "highway" }) ||
+                (keep != null && !keep(tags))
+            ) {
                 r.pos = end
                 continue
             }

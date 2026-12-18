@@ -196,6 +196,28 @@ class MapTiles(paths: List<String>, private val world: WorldTile? = null, privat
         }
     }
 
+    /**
+     * A search category's places in [boxes] ([app.maparound.search.Categories.read]), the streamed
+     * maps' too where they reach them. Not from a world overview map, which has none. [complete]
+     * tells whether a streamed map was left out.
+     */
+    fun places(
+        category: app.maparound.search.SearchCategory,
+        boxes: List<app.maparound.search.Categories.Box>,
+    ): List<app.maparound.search.CategoryPlace> {
+        val areas = boxes.map { b -> GeoBox((b.south * 1e6).toInt(), (b.west * 1e6).toInt(), (b.north * 1e6).toInt(), (b.east * 1e6).toInt()) }
+        complete = true
+        val local = detailed
+        val far = if (remote.isNotEmpty()) opened(remote.filter { r -> areas.any(r::reaches) }).map { it.second } else emptyList()
+        return try {
+            app.maparound.search.Categories.read(local + far, category, boxes)
+        } catch (e: StreamUnavailable) {
+            complete = false
+            MapStream.missed()
+            app.maparound.search.Categories.read(local, category, boxes)
+        }
+    }
+
     private fun make(z: Int, x: Int, y: Int, box: GeoBox, countries: Boolean, far: List<Pair<RemoteMap, MapsforgeFile>>, ground: ((Double, Double) -> Float)?): MvtTile {
         val t = MvtTile(z, x, y)
         val all = if (far.isEmpty()) maps else maps + far.map { it.second }

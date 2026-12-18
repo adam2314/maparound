@@ -122,6 +122,10 @@ class SearchEngineTest {
         assertEquals("Yerushalayim", SearchEngine.display(raw, "de"))
         assertEquals("Yerushalayim", SearchEngine.display(raw, ""))
         assertEquals(listOf("Yerushalayim", "Jerusalem", "القدس", "耶路撒冷"), SearchEngine.variants(raw))
+        // Names only in other languages (Tel Aviv's "en\bPizzeria"): no local one.
+        assertEquals("Pizzeria", SearchEngine.display("en\bPizzeria", "he"))
+        assertEquals("Pizza", SearchEngine.display("en\bPizzeria\rit\bPizza", "it"))
+        assertEquals("Pizzeria", SearchEngine.display("en\bPizzeria\rit\bPizza", ""))
         assertEquals("Peak · 812 m", SearchEngine.describe(listOf(MfTag("natural", "peak"), MfTag("ele", "812"))))
         assertEquals("Path", SearchEngine.describe(listOf(MfTag("highway", "track"))))
         assertEquals("Shop: Bakery", SearchEngine.describe(listOf(MfTag("shop", "bakery"))))

@@ -278,13 +278,17 @@ object SearchEngine {
     /** mapsforge stores names in several languages as "local\ren\bEnglish\r…". */
     fun variants(raw: String): List<String> = raw.split('\r').map { it.substringAfter('\b') }.filter { it.isNotBlank() }
 
-    /** The name in [lang] if the map has it (as mapsforge's MapDataStore.extract), else the local one. */
+    /**
+     * The name in [lang] if the map has it (as mapsforge's MapDataStore.extract), else the local
+     * one. A place with names only in other languages ("en\bPizzeria") has no local one: its first.
+     */
     fun display(raw: String, lang: String): String {
         val names = raw.split('\r')
-        var picked: String? = names[0]
+        val local = '\b' !in names[0]
+        var picked: String? = names[0].substringAfter('\b')
         if (lang.isNotBlank()) {
             var fallback: String? = null
-            for (entry in names.drop(1)) {
+            for (entry in if (local) names.drop(1) else names) {
                 val parts = entry.split('\b')
                 if (parts.size != 2) continue
                 if (parts[0].equals(lang, ignoreCase = true)) {

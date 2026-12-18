@@ -97,6 +97,35 @@ open class PoiTexts {
     open val searchOnlineWhere = "OpenStreetMap, anywhere in the world"
     open val onlineSearchFailed = "Online search failed (no internet?)"
     open val nothingFoundOnline = "Nothing found online."
+
+    // ---- the search screen's categories (app.maparound.search.SearchCategory) ----
+
+    /** A category's chip, by its id. */
+    open fun category(id: String) = when (id) {
+        "fuel" -> "Fuel"
+        "water" -> "Water"
+        "food" -> "Food"
+        "parking" -> "Parking"
+        "camping" -> "Camping"
+        "toilets" -> "Toilets"
+        "viewpoints" -> "Viewpoints"
+        else -> id
+    }
+
+    /** A place that says it has drinking water (a well, a hut). */
+    open val drinkingWater = "Drinking water"
+
+    /** Where the categories are looked for: along the route ahead, or around you. */
+    open val alongRoute = "Along the route"
+    open val nearby = "Nearby"
+
+    /** How far ahead along the route a place is ("in 12 km"). */
+    open fun ahead(distance: String) = "in $distance"
+    open fun offRoute(distance: String) = "$distance off the route"
+    open val onRoute = "on the route"
+
+    open fun noneNearby(distance: String) = "Nothing found within $distance in the offline maps."
+    open fun noneAlong(distance: String) = "Nothing found within $distance of the route ahead in the offline maps."
 }
 
 /** Hebrew. */
@@ -179,4 +208,24 @@ object PoiTextsHe : PoiTexts() {
     override val searchOnlineWhere = "בכל העולם, ב־OpenStreetMap"
     override val onlineSearchFailed = "החיפוש אונליין נכשל (אין חיבור לאינטרנט?)"
     override val nothingFoundOnline = "לא נמצאו תוצאות אונליין."
+
+    override fun category(id: String) = when (id) {
+        "fuel" -> "דלק"
+        "water" -> "מים"
+        "food" -> "אוכל"
+        "parking" -> "חניה"
+        "camping" -> "קמפינג"
+        "toilets" -> "שירותים"
+        "viewpoints" -> "תצפיות"
+        else -> id
+    }
+
+    override val drinkingWater = "מי שתייה"
+    override val alongRoute = "לאורך המסלול"
+    override val nearby = "בסביבה"
+    override fun ahead(distance: String) = "בעוד $distance"
+    override fun offRoute(distance: String) = "$distance מהמסלול"
+    override val onRoute = "על המסלול"
+    override fun noneNearby(distance: String) = "לא נמצא דבר ברדיוס $distance במפות האופליין."
+    override fun noneAlong(distance: String) = "לא נמצא דבר במרחק $distance מהמסלול שלפניך במפות האופליין."
 }

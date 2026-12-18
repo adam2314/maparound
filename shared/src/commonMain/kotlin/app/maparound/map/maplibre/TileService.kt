@@ -17,8 +17,9 @@ import kotlin.concurrent.Volatile
  * ([app.maparound.tools.SurfaceAlong]); public transport's lines and stops in MapAround's maps,
  * `/transit/<version>/<z>/<x>/<y>.pbf` (the `/osm/` tiles leave them out), and a picked line further
  * out, `/transitline/<map>/<id>/<box>` (GeoJSON, [app.maparound.stats.TransitShape]); for navigation, the roads a route turns onto,
- * `/roads/<probe>;<probe>…` ([app.maparound.routing.RoadNames]); the phones' weather map, `/weather/<key>/<z>/<x>/<y>.png`
- * ([weather]).
+ * `/roads/<probe>;<probe>…` ([app.maparound.routing.RoadNames]); for the search screen's categories, the places
+ * in some boxes, `/category/<id>/<box>;<box>…` ([app.maparound.search.Categories]); the phones' weather map,
+ * `/weather/<key>/<z>/<x>/<y>.png` ([weather]).
  *
  * [respond] runs on the server's own queue, one request at a time; [setMaps] and
  * [refreshTerrain] off the main thread.
@@ -167,6 +168,11 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
             val probes = app.maparound.routing.RoadNames.parse(parts[1]) ?: return null
             val m = tiles
             return Response(app.maparound.routing.RoadNames.encode(m.roads(probes)), "text/plain; charset=utf-8", temporary = !m.complete)
+        }
+        if (parts.size == 3 && parts[0] == "category") {
+            val (category, boxes) = app.maparound.search.Categories.parse(parts[1], parts[2]) ?: return null
+            val m = tiles
+            return Response(app.maparound.search.Categories.encode(m.places(category, boxes)), "text/plain; charset=utf-8", temporary = !m.complete)
         }
         if (parts.size != 5) return null
         val z = parts[2].toIntOrNull() ?: return null
