@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -124,6 +125,8 @@ data class DataLayers(
     val photos: Boolean = false,
     val buses: Boolean = false,
     val cameras: Boolean = false,
+    /** Israel's cell sites, by network. */
+    val antennas: Boolean = false,
     /** Public transport's lines and stops, from MapAround's maps. */
     val transit: Boolean = false,
     /** How MapAround's maps stand, region by region, colour the world (instead of a figure or the time zones). */
@@ -174,6 +177,7 @@ data class DataOffers(
     val photos: Boolean = false,
     val buses: Boolean = false,
     val cameras: Boolean = false,
+    val antennas: Boolean = false,
     val transit: Boolean = false,
     val mapBuilds: Boolean = false,
     /** The drainage basin tool can work basins out (ToolsSession.Mode.BASIN). */
@@ -284,6 +288,11 @@ private fun branches(layers: DataLayers, offers: DataOffers, onPick: (DataLayers
             if (offers.webcams) add(Leaf(l.webcams, l.webcamsSource, false, false, l.webcamsKeywords, soon = true) {})
         }
         if (cameras.isNotEmpty()) add(Branch("cameras", l.cameras, Icons.Filled.Videocam, cameras))
+        if (offers.antennas) add(Branch("cellular", l.cellular, Icons.Filled.CellTower, listOf(
+            Leaf(l.antennasLayer, l.antennasSource, layers.antennas, false, l.antennasKeywords) {
+                onPick(if (layers.antennas) layers.copy(antennas = false) else layers.withOverlay { copy(antennas = true) })
+            },
+        )))
     }
 }
 
@@ -319,6 +328,10 @@ object DataView {
     var transitFeedHere by mutableStateOf(false)
     var transitFeedKey by mutableStateOf("")
 
+    /** Israel's cell sites while their layer is on (null: not read yet), and the networks taken off the map from its legend. */
+    var antennas by mutableStateOf<List<app.maparound.stats.Antennas.Site>?>(null)
+    var hiddenAntennas by mutableStateOf(emptySet<Int>())
+
     /** The view's watersheds (Layers → Terrain, [WatershedsEffect]): how they stand; null while off. */
     var watersheds by mutableStateOf<app.maparound.stats.WatershedState?>(null)
 
@@ -344,6 +357,7 @@ fun dataOffers(stats: app.maparound.stats.StatsData): DataOffers {
         photos = on(DataKind.PHOTOS, app.maparound.sources.SourceKind.STREET_PHOTOS),
         buses = stats.hasBuses,
         cameras = on(DataKind.CAMERAS, app.maparound.sources.SourceKind.CAMERAS),
+        antennas = stats.hasAntennas,
         // From the maps, through the tile service: nothing online.
         transit = on(DataKind.TRANSIT),
         weatherMaps = on(DataKind.WEATHER_MAPS, app.maparound.sources.SourceKind.WEATHER_MAPS),
@@ -575,6 +589,9 @@ fun DataViewPanel(
                 Legend(Weather.classes(w), hiddenWeather, onToggleWeather, noData = false)
             }
             if (layers.cameras) Legend(app.maparound.stats.Cameras.classes, hiddenCameras, onToggleCameras, noData = false)
+            if (layers.antennas) Legend(app.maparound.stats.Antennas.classes, DataView.hiddenAntennas, { i ->
+                DataView.hiddenAntennas = if (i in DataView.hiddenAntennas) DataView.hiddenAntennas - i else DataView.hiddenAntennas + i
+            }, noData = false)
             if (layers.transit) TransitLegend()
             for (n in notes) Text(n, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (layers.gpsTraces) Text(s.gpsTracesNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -604,6 +621,7 @@ fun dataLegendTitle(layers: DataLayers, showLocalities: Boolean): Pair<String?, 
         layers.transit -> s.movement to l.transit
         layers.buses -> s.movement to l.buses
         layers.cameras -> l.cameras to l.camerasLayer
+        layers.antennas -> l.cellular to l.antennasLayer
         layers.photos -> l.lookAround to l.streetPhotos
         layers.gpsTraces -> s.movement to s.gpsTraces
         // Israel's localities, zoomed out (and nothing else colouring the world).

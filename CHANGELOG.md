@@ -16,6 +16,18 @@
   iPhone, the web), clear of our marker; the 3D view (Android) writes the four nearest round us on
   their roofs. They're read from the offline maps, so they work offline; with
   no offline map here there are none. Standing still, navigation shows the nearest round us.
+- **Israel's cell sites, a data layer** (Layers → Data → Cellular; Android, iPhone, the web):
+  - **What:** the active sites in the Ministry of Environmental Protection's register on
+    data.gov.il (8,591 now; the register is updated monthly), each coloured by its network:
+    Cellcom, Pelephone, or Partner & HOT (their shared PHI network). Close in, each is labelled
+    with the newest generation it serves (5G, 4G…).
+  - **Tapping a site** shows its type (rooftop mast, small indoor site…), the generations it
+    serves, its address and site number, and its operating permit: the date, the radiation
+    measured for it as a share of the health limit, and the permit itself (PDF).
+  - **The legend** takes a network off the map, and back.
+  - It's downloaded when first shown (about 2 MB) and kept for a week. It shows where the
+    antennas are, not measured coverage: the Ministry's coverage map (Ookla's measurements) isn't
+    published as data.
 
 ## 1.2.1 (version code 20)
 

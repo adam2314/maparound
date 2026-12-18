@@ -32,15 +32,16 @@ class DataOffersTest {
         assertEquals(
             DataOffers(
                 basins = true, watersheds = true, radar = true, weather = true, weatherMaps = true,
-                gpsTraces = true, transit = true, mapBuilds = true,
+                gpsTraces = true, transit = true, mapBuilds = true, antennas = true,
             ),
             o,
         )
         // The Layers sheet's Data tab: the rain radar, the temperature and the wind now (one or the
         // other), the weather maps' wind and their three fields (one at a time), public transport,
-        // the GPS traces and MapAround's maps. The basins (a map tool) and the watersheds (Layers →
+        // the GPS traces, Israel's cell sites and MapAround's maps. The basins (a map tool) and the watersheds (Layers →
         // Terrain) aren't in it.
-        assertEquals(10 to 0, dataLayerCount(DataLayers(), o))
+        assertEquals(11 to 0, dataLayerCount(DataLayers(), o))
+        assertEquals(1, dataLayerCount(DataLayers(antennas = true), o).second)
         assertEquals(1, dataLayerCount(DataLayers(transit = true), o).second)
         assertEquals(1, dataLayerCount(DataLayers(gpsTraces = true), o).second)
         assertEquals(1, dataLayerCount(DataLayers(mapBuilds = true), o).second)

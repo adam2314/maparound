@@ -71,6 +71,32 @@ open class LiveTexts {
     open val comingSoon = "Coming soon"
     open val cameraKinds = listOf("Speed camera", "Security camera", "Webcam")
 
+    // ---- Israel's cell sites ----
+    open val cellular = "Cellular"
+    open val antennasLayer = "Cell sites (Israel)"
+    open val antennasSource = "Ministry of Environmental Protection · by network"
+    open val antennasKeywords = "antenna antennas cell site cell sites cell tower mast cellular mobile phone network " +
+        "reception coverage signal 5g 4g 3g lte cellcom pelephone partner hot golan radiation"
+    /** The networks, as [app.maparound.stats.Antennas.Network] has them. */
+    open val networks = listOf("Cellcom", "Pelephone", "Partner & HOT")
+    open val gettingAntennas = "Getting the cell sites…"
+    open fun antennasNote(count: Int) =
+        "$count active cell sites, as the Ministry of Environmental Protection permits them (updated monthly). " +
+            "The label is the newest generation each serves. Tap one for more."
+    /** What a site is, as [app.maparound.stats.Antennas.Kind] has them. */
+    open val antennaKinds = listOf(
+        "Mast on the ground", "Mast on a roof", "Small site indoors", "Small site outdoors",
+        "Short pole on a roof", "Antenna on a building's wall", "Wireless access unit", "Cell site",
+    )
+    open fun antennaKind(s: app.maparound.stats.Antennas.Site) = antennaKinds[s.kind.ordinal]
+    open fun site(number: String) = "Site $number"
+    open fun serves(generations: String) = "Serves $generations"
+    open fun operatingPermit(date: String) = "Operating permit: $date"
+    open fun radiation(percent: String) = "Radiation round it: at most $percent of the health limit (measured for its permit)"
+    open val openPermit = "Operating permit (PDF)"
+    open val antennasCredit = "The Ministry of Environmental Protection's register (data.gov.il)"
+    open val antennasCredits = "cell sites: Ministry of Environmental Protection (data.gov.il)"
+
     // ---- notes under the legend ----
     open fun radarAt(time: String) = "Rain radar at $time, a new picture every 10 minutes."
     open val radarScale = "Light blue: light rain · dark blue: heavy · yellow to red: very heavy. Sharp to zoom 8, enlarged closer in."
@@ -207,6 +233,25 @@ object LiveTextsHe : LiveTexts() {
     override val webcamsKeywords = "מצלמת רשת מצלמות רשת שידור חי תמונה עכשיו webcam windy"
     override val comingSoon = "בקרוב"
     override val cameraKinds = listOf("מצלמת מהירות", "מצלמת אבטחה", "מצלמת רשת")
+    override val cellular = "סלולר"
+    override val antennasLayer = "אנטנות סלולריות (ישראל)"
+    override val antennasSource = "המשרד להגנת הסביבה · לפי רשת"
+    override val antennasKeywords = "אנטנה אנטנות אתר סלולרי אתרים סלולריים סלולר תורן מוקד שידור קליטה כיסוי רשת " +
+        "דור 5 דור 4 סלקום פלאפון פרטנר הוט גולן קרינה antenna cell tower 5g 4g"
+    override val networks = listOf("סלקום", "פלאפון", "פרטנר והוט")
+    override val gettingAntennas = "מוריד את האנטנות הסלולריות…"
+    override fun antennasNote(count: Int) =
+        "${ltr("$count")} אתרים סלולריים פעילים, לפי היתרי המשרד להגנת הסביבה (מתעדכן מדי חודש). " +
+            "התווית היא הדור החדש ביותר שהאתר משרת. הקשה על אתר מציגה פרטים."
+    // The register's own words.
+    override fun antennaKind(s: app.maparound.stats.Antennas.Site) = s.kindHe.ifEmpty { "אתר סלולרי" }
+    override fun site(number: String) = "אתר ${ltr(number)}"
+    override fun serves(generations: String) = "משרת ${ltr(generations)}"
+    override fun operatingPermit(date: String) = "היתר הפעלה: $date"
+    override fun radiation(percent: String) = "קרינה סביבו: עד ${ltr(percent)} מסף הבריאות (כפי שנמדד להיתר)"
+    override val openPermit = "היתר ההפעלה (PDF)"
+    override val antennasCredit = "המאגר של המשרד להגנת הסביבה (data.gov.il)"
+    override val antennasCredits = "אנטנות: המשרד להגנת הסביבה (data.gov.il)"
     override val radarSource = "RainViewer · 10 הדקות האחרונות"
     override val weatherSource = "Open-Meteo · הקשה על המפה מציגה תחזית"
     override val photosSource = "Panoramax · תמונות רחוב פתוחות"

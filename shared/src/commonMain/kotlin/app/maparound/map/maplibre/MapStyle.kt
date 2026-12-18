@@ -514,6 +514,30 @@ class MapStyle(
             ))
             put("paint", obj("text-color" to "#B71C1C", "text-halo-color" to "rgba(255,255,255,0.95)", "text-halo-width" to 1.6))
         },
+        // Israel's cell sites: a dot in its network's colour, its newest generation ("5G") closer in.
+        layer("${TAP_PREFIX}data-antennas", "circle") {
+            put("source", DATA_ANTENNAS)
+            put("paint", obj(
+                "circle-color" to arr("get", "color"),
+                "circle-radius" to arr("interpolate", arr("linear"), arr("zoom"), 7, 2.0, 11, 3.5, 14, 5.5, 17, 7.0),
+                "circle-stroke-color" to "#FFFFFF",
+                "circle-stroke-width" to arr("interpolate", arr("linear"), arr("zoom"), 7, 0.5, 11, 1.2),
+            ))
+        },
+        layer("data-antennas-label", "symbol") {
+            put("source", DATA_ANTENNAS)
+            put("minzoom", 13)
+            put("filter", arr("!=", arr("get", "label"), ""))
+            put("layout", obj(
+                "text-field" to arr("get", "label"),
+                "text-font" to arr("Noto Sans Bold"),
+                "text-size" to 10,
+                "text-anchor" to "top",
+                "text-offset" to arr(0, 0.7),
+                "text-padding" to 2,
+            ))
+            put("paint", obj("text-color" to arr("get", "color"), "text-halo-color" to "rgba(255,255,255,0.95)", "text-halo-width" to 1.6))
+        },
         // The weather at points over the view: a dot in its class's colour, its value above it.
         layer("${TAP_PREFIX}data-weather", "circle") {
             put("source", DATA_WEATHER)
@@ -878,6 +902,7 @@ class MapStyle(
         const val DATA_BUSES = "mr-data-buses"
         const val DATA_WEATHER = "mr-data-weather"
         const val DATA_CAMERAS = "mr-data-cameras"
+        const val DATA_ANTENNAS = "mr-data-antennas"
 
         /** The data view's tapped drainage basin ([app.maparound.stats.Basins.geoJson]). */
         const val DATA_BASIN = "mr-data-basin"
@@ -899,7 +924,7 @@ class MapStyle(
 
         /** A data view raster's source and layer. */
         fun dataRasterId(src: OnlineSource) = "mr-data-raster-${src.id}"
-        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_WEATHER, DATA_TRANSIT_PICK, GRID, TRACKS, RECORDING, RECORDING_TAIL, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, HOUSES, PARTY, ME, PIN)
+        val OVERLAY_SOURCES = listOf(DATA_ZONES, DATA_COUNTRIES, DATA_SELECTED, DATA_LOCALITIES, DATA_WATERSHEDS, DATA_BASIN, DATA_BUSES, DATA_CAMERAS, DATA_ANTENNAS, DATA_WEATHER, DATA_TRANSIT_PICK, GRID, TRACKS, RECORDING, RECORDING_TAIL, PARTY_MARKS, PARTY_TRAILS, PARTY_TRAIL, ROUTE, TOOLS, PLACES, HOUSES, PARTY, ME, PIN)
 
         /** Colour around the maps (no data). */
         const val OUTSIDE = "#EDEADA"

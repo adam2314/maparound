@@ -820,7 +820,9 @@ The app's privacy policy (also for the stores) is [docs/privacy.md](docs/privacy
   [Our World in Data](https://ourworldindata.org) (CC BY 4.0, and their sources' terms), Israel's
   localities from [data.gov.il](https://data.gov.il): the Central Bureau of Statistics' list of
   localities and the 2019 socio-economic clusters (open licence), and the Population and
-  Immigration Authority's residents by age group (no licence stated on the portal). Downloaded
+  Immigration Authority's residents by age group (no licence stated on the portal), and Israel's
+  cell sites from the Ministry of Environmental Protection's register of active antennas
+  (data.gov.il's `antennaactive`; no licence stated on the portal, credited on the map). Downloaded
   when the view is first used and kept for a week (`shared/.../stats/`). The time zones are
   [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder)'s, with the
   seas' (from OpenStreetMap data, © OpenStreetMap contributors, ODbL), simplified to about 2 km and

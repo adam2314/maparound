@@ -43,6 +43,7 @@ object MapAddress {
         if (l.photos) add("photos")
         if (l.buses) add("buses")
         if (l.cameras) add("cameras")
+        if (l.antennas) add("antennas")
         if (l.transit) add("transit")
     }.joinToString(",").ifEmpty { "none" }
 
@@ -70,6 +71,7 @@ object MapAddress {
                 "photos" -> l.copy(photos = true)
                 "buses" -> l.copy(buses = true)
                 "cameras" -> l.copy(cameras = true)
+                "antennas" -> l.copy(antennas = true)
                 "transit" -> l.copy(transit = true)
                 // "basins" and "watersheds" were data layers until 2026-12-17: now a map tool and a
                 // Terrain layer, which the web app's address takes them to (Main.kt).

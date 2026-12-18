@@ -327,6 +327,8 @@ fun rememberLiveLayers(map: MapSurface, stats: StatsData?, dataView: Boolean, la
     LaunchedEffect(camerasOn, live.cameras, live.hiddenCameras) {
         map.setDataPoints(MapStyle.DATA_CAMERAS, if (camerasOn) Cameras.geoJson(live.cameras, live.hiddenCameras) else null)
     }
+    // Israel's cell sites (AntennasUi.kt).
+    AntennasEffect(map, stats, stats != null && dataView && layers.antennas)
     // The watersheds: a Terrain layer (Layers → Terrain), over any map.
     val watershedsOn by app.maparound.data.LocalPrefs.current.watersheds.collectAsState()
     WatershedsEffect(map, stats != null && watershedsOn && watershedsOffered(stats))
@@ -422,6 +424,8 @@ fun liveNotes(live: LiveLayers, layers: DataLayers, zoom: Double, stats: StatsDa
                 LiveLayers.LoadState.SHOWN -> if (live.cameras.isEmpty()) l.noCameras else l.camerasHere(live.cameras.size)
             },
         )
+        // While they're read, the status line says so.
+        if (layers.antennas) DataView.antennas?.let { add(l.antennasNote(it.size)) }
         if (layers.transit) {
             add(if (zoom < app.maparound.map.maplibre.TransitStyle.BUSES_ZOOM) "${l.transitNote} ${l.transitZoomIn}" else l.transitNote)
             if (DataView.transitFeedHere) when (val f = DataView.transitFeed) {
@@ -443,6 +447,7 @@ fun liveCredits(layers: DataLayers): List<String> {
         l.photosCredits.takeIf { layers.photos },
         l.busesCredits.takeIf { layers.buses },
         l.camerasCredits.takeIf { layers.cameras },
+        l.antennasCredits.takeIf { layers.antennas },
         l.transitCredits.takeIf { layers.transit },
         l.transitFeedCredits.takeIf { layers.transit && DataView.transitFeed is app.maparound.stats.TransitFeeds.Status.Shown },
         l.weatherMapsCredits.takeIf { layers.weatherMaps },

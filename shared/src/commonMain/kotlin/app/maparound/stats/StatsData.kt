@@ -85,7 +85,7 @@ class Country(
 /** The kinds of layers a data view can offer, as its explorer has them. */
 enum class DataKind {
     COUNTRIES, LOCALITIES, TIME_ZONES, MAP_BUILDS, BASINS, WATERSHEDS,
-    RAIN_RADAR, WEATHER, WEATHER_MAPS, PHOTOS, GPS_TRACES, BUSES, CAMERAS, TRANSIT;
+    RAIN_RADAR, WEATHER, WEATHER_MAPS, PHOTOS, GPS_TRACES, BUSES, CAMERAS, TRANSIT, ANTENNAS;
 
     companion object {
         /**
@@ -93,11 +93,11 @@ enum class DataKind {
          * weather at points over the view (and a tapped point's forecast), the weather maps, drawn
          * by the shared code ([WeatherDrawing], the wind's particles), the GPS traces' heat map
          * (OpenStreetMap's tiles over the map, like the radar), public transport (from MapAround's
-         * maps, by the tile service, as on the web) and how MapAround's maps stand. Drainage basins
-         * (the map tools' basin) and the watersheds (Layers → Terrain) aren't data layers, but are
-         * offered here too.
+         * maps, by the tile service, as on the web), Israel's cell sites and how MapAround's maps
+         * stand. Drainage basins (the map tools' basin) and the watersheds (Layers → Terrain) aren't
+         * data layers, but are offered here too.
          */
-        val PHONES: Set<DataKind> = setOf(BASINS, WATERSHEDS, RAIN_RADAR, WEATHER, WEATHER_MAPS, GPS_TRACES, TRANSIT, MAP_BUILDS)
+        val PHONES: Set<DataKind> = setOf(BASINS, WATERSHEDS, RAIN_RADAR, WEATHER, WEATHER_MAPS, GPS_TRACES, TRANSIT, ANTENNAS, MAP_BUILDS)
     }
 }
 
@@ -157,6 +157,14 @@ class StatsData(
 
     /** Whether Israel's localities can be shown. */
     val hasLocalities: Boolean get() = DataKind.LOCALITIES in kinds
+
+    private val _antennas = MutableStateFlow<List<Antennas.Site>?>(null)
+
+    /** Israel's cell sites ([loadAntennas]); null until they're read. */
+    val antennas: StateFlow<List<Antennas.Site>?> = _antennas.asStateFlow()
+
+    /** Whether Israel's cell sites can be shown. */
+    val hasAntennas: Boolean get() = DataKind.ANTENNAS in kinds
 
     private val _mapBuilds = MutableStateFlow<MapBuildsData?>(null)
     val mapBuilds: StateFlow<MapBuildsData?> = _mapBuilds.asStateFlow()
@@ -222,6 +230,16 @@ class StatsData(
         val places = rows(IsraelLocalities.LOCALITIES)
         if (places.isEmpty()) return@withLock
         _localities.value = IsraelLocalities.parse(places, rows(IsraelLocalities.AGES), rows(IsraelLocalities.CLUSTERS))
+    }
+
+    /** Israel's cell sites, from the Ministry of Environmental Protection's register (data.gov.il): read once, kept a week. */
+    suspend fun loadAntennas() = lock.withLock {
+        if (_antennas.value != null || !hasAntennas) return@withLock
+        val getting = app.maparound.i18n.T.live.gettingAntennas
+        val id = cached("${Antennas.DATASET}.package.json", IsraelLocalities.packageUrl(Antennas.DATASET), getting)
+            ?.let(IsraelLocalities::newestTable) ?: return@withLock
+        val table = cached("${Antennas.DATASET}.json", Antennas.tableUrl(id), getting) ?: return@withLock
+        _antennas.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Antennas.parse(table) }.takeIf { it.isNotEmpty() }
     }
 
     /** A dataset's newest table's rows. */

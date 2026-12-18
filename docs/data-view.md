@@ -57,6 +57,7 @@ The tree's branches:
 | Look around | Street photos |
 | Movement | GPS traces (over any of the others), Buses now (Israel) |
 | Cameras | Cameras on the map; Live webcams (coming soon) |
+| Cellular | Cell sites (Israel) |
 
 - **On and off.** Picking a layer shows it; picking the one that's on turns it off, so the
   countries or the localities can be hidden altogether. The panel over the map shows the legends
@@ -342,6 +343,24 @@ servers get busy: when they turn the request away, the panel says so and the app
 **Live webcams** (coming soon): webcams' pictures now, from Windy's Webcams API. It needs a key
 (free, from a Windy account); the Data tab shows it greyed, as coming soon, until then.
 
+### Cell sites (Israel)
+
+The active cell sites in the Ministry of Environmental Protection's register (*antennaactive* on
+data.gov.il, updated monthly; 8,591 in December 2026), one dot each, coloured by network: Cellcom
+(purple), Pelephone (blue) and PHI, the network Partner and HOT share (teal). From the app's zoom
+13, each is labelled with the newest generation it serves (5G, 4G…). The legend takes a network
+off. Tapping a site shows its type (rooftop mast, ground mast, small indoor or outdoor site…), the
+generations it serves, its address and site number, and its operating permit: the date, the
+highest radiation measured for it as a share of the health limit, and the permit (PDF, on the
+Ministry's server). The phones have it too.
+
+Sites marked "לא פעיל" (not transmitting) and the few whose grid coordinates are mistyped are left
+out. The register's Israeli grid (ITM) is converted to latitude and longitude on the device
+(`Itm`), and its spelling is tidied (its backticks are a geresh: רח` → רח׳).
+
+It shows where the antennas are, not coverage. The Ministry's coverage map (Ookla's measurements,
+by network) is a web page with no data behind it to read.
+
 ### Drainage basins
 
 A map tool: with **Tools → Basin** open, a tap on the map shows the drainage basin of the stream there:
@@ -482,6 +501,7 @@ the view has stopped, and again when it moves out of what was worked out
 | Cameras | [OpenStreetMap](https://www.openstreetmap.org) (`man_made=surveillance`, `highway=speed_camera`, webcam links), through Overpass (overpass-api.de, then overpass.private.coffee; or your own) | ODbL (© OpenStreetMap contributors) | an Overpass query for the area on screen, kept a day | a few to some tens of kB |
 | Drainage basins | worked out on the device (the browser, the phone) from the elevation data: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data (or the source set in Offline maps → Terrain) | © Mapzen and its sources, credited | the 1° tiles, 30 m kept in the browser's file storage, 90 m with the app's files; on the phones, the app's own tiles | about 12 MB a tile to download; 29 MB kept (2.9 MB at standard detail) |
 | Watersheds | worked out in the browser from the 3D view's relief tiles: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)' Terrarium PNGs on AWS Open Data (or the source set in Settings → Sources) | © Mapzen and its sources, credited | the tiles at the map's zoom for the view and a margin, and at zoom 7 for about 170 km round it, kept in memory while the page is open | about 65 KB a tile; 20 to 40 tiles for a new view |
+| Cell sites (Israel) | Ministry of Environmental Protection, *antennaactive* on data.gov.il | **none stated on the portal**; credited | CKAN API: the newest table, only the columns shown (updated monthly) | about 1.9 MB, kept a week |
 | Buses now | [Open Bus](https://open-bus-stride-api.hasadna.org.il/docs) (the Public Knowledge Workshop), from the Ministry of Transport's SIRI and GTFS | the Ministry's open data, republished; credit given | its API: the newest snapshot, the buses in the area, the lines seen | 0.1–1 MB a minute, by the area |
 
 All the online sources allow a web page to read them directly (CORS `*`), so the browser fetches
@@ -501,6 +521,10 @@ them itself; no server is involved.
 - **The World Bank's own API:** its terms allow non-commercial use only and forbid derivative works,
   which doesn't fit a GPL app, and it didn't answer when tested. Its development indicators reach
   us through Our World in Data instead.
+- **Coverage by network (Ookla):** the Ministry of Communications' coverage map
+  (israelmoc.cellmaps.com, from Ookla's measurements) has no open data. Ookla's own open data is
+  CC BY-NC-SA (non-commercial, which doesn't fit a GPL app with a commercial licence) and isn't
+  split by network. The cell sites layer shows where the antennas are instead.
 - **The CIA World Factbook:** discontinued in February 2026. The CIA's announcement doesn't say
   where the data now lives. Its last edition is public domain, but frozen.
 
