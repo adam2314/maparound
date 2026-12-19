@@ -9,7 +9,9 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.plus
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toLong
 import okio.FileSystem
@@ -34,6 +36,12 @@ private class PosixMappedFile(private val base: CPointer<ByteVar>, override val 
         val hi = base[pos].toInt() and 0xFF
         val lo = base[pos + 1].toInt() and 0xFF
         return ((hi shl 8) or lo).toShort()
+    }
+
+    override fun read(pos: Long, length: Int): ByteArray {
+        require(pos in 0..size && length >= 0) { "Offset $pos outside the file" }
+        val n = minOf(length.toLong(), size - pos).toInt()
+        return if (n == 0) ByteArray(0) else (base + pos)!!.readBytes(n)
     }
 }
 

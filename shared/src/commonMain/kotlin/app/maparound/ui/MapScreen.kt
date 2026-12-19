@@ -1538,7 +1538,7 @@ fun MapScreen(
                 text = listOfNotNull(
                     if (!showingOffline) onlineSource?.attribution else T.map.osmAttribution,
                     if (showingOffline) backgroundAttribution(background, rasterMaps) else null,
-                    if (terrainShown) terrainCredit(elevationSourceNow) else null,
+                    if (terrainShown) terrainCredit(elevationSourceNow, terrain.imported) else null,
                     if (trailOverlay) TileSources.trailsOverlay.attribution else null,
                     // The countries' and localities' sources, while they're shown.
                     if (dataView && stats != null && (dataLayers.country != null || dataLayers.locality != null)) T.stats.credits else null,

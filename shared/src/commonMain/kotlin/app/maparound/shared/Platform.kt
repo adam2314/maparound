@@ -17,6 +17,9 @@ interface MappedFile {
 
     /** The big-endian 16-bit value at byte offset [pos]. */
     fun shortBE(pos: Long): Short
+
+    /** A copy of [length] bytes at [pos] (fewer at the end of the file). */
+    fun read(pos: Long, length: Int): ByteArray
 }
 
 /** @throws Exception when the file can't be opened or mapped. */

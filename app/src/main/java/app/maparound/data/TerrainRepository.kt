@@ -2,9 +2,20 @@ package app.maparound.data
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import app.maparound.i18n.T
 import app.maparound.shared.util.Bits
 import app.maparound.terrain.CoastMask
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.mapsforge.map.datastore.MultiMapDataStore
 import org.mapsforge.map.reader.MapFile
 import java.io.File
@@ -13,8 +24,9 @@ import java.io.File
  * Elevation data for contour lines and hill shading: the shared [TerrainStore] in the app's
  * files (`files/dem/`), cutting the elevation at the coastline of the installed maps.
  */
-class TerrainRepository private constructor(private val store: TerrainStore) : TerrainData by store {
+class TerrainRepository private constructor(private val context: Context, private val store: TerrainStore) : TerrainData by store {
     constructor(context: Context, prefs: Prefs, maps: MapFilesRepository) : this(
+        context,
         TerrainStore(
             demDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "dem").path,
             prefs = prefs,
@@ -33,6 +45,40 @@ class TerrainRepository private constructor(private val store: TerrainStore) : T
     val events: SharedFlow<String> get() = store.events
 
     fun refresh() = store.refresh()
+
+    /** Picks a GeoTIFF of heights (omap.org.il's Israel model…) and copies it in ([TerrainStore.importElevation]). */
+    @Composable
+    override fun rememberElevationImporter(onStart: () -> Unit, onResult: (Result<ImportedElevation>) -> Unit): (() -> Unit) {
+        val scope = rememberCoroutineScope()
+        val start = rememberUpdatedState(onStart)
+        val done = rememberUpdatedState(onResult)
+        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    start.value()
+                    done.value(withContext(Dispatchers.IO) { import(uri) })
+                }
+            }
+        }
+        return { launcher.launch(arrayOf("image/tiff", "application/octet-stream", "*/*")) }
+    }
+
+    private fun import(uri: Uri): Result<ImportedElevation> {
+        var name: String? = null
+        var size: Long? = null
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    name = c.getString(0)
+                    size = if (c.isNull(1)) null else c.getLong(1)
+                }
+            }
+        }
+        return store.importElevation(name ?: "elevation.tif", size) { path ->
+            val input = context.contentResolver.openInputStream(uri) ?: error(T.offline.cannotOpenFile)
+            input.use { inp -> File(path.toString()).outputStream().use { out -> inp.copyTo(out, 1 shl 16) } }
+        }
+    }
 }
 
 /** The sea of the installed vector maps, read with mapsforge. */

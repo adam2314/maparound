@@ -73,8 +73,9 @@ data class GeoBounds(val minLat: Double, val minLon: Double, val maxLat: Double,
 }
 
 /**
- * All .hgt tiles in a folder (named like N46E007.hgt). Files are opened lazily on first use;
- * safe to use from several threads.
+ * All .hgt tiles in a folder (named like N46E007.hgt), and the finer models the user imported
+ * into its `imported` folder ([imported]: GeoTIFFs, which come first where they have heights). Files are
+ * opened lazily on first use; safe to use from several threads.
  */
 class DemIndex(val dir: String) {
     private class Entry(val path: String, val name: String, val bytes: Long)
@@ -88,8 +89,11 @@ class DemIndex(val dir: String) {
     @Volatile
     private var broken: Set<Long> = emptySet()
 
-    /** Finest sample spacing among the files, in degrees. */
+    /** Finest sample spacing among the .hgt files, in degrees ([stepIn]: with the finer models). */
     val finestStep: Double
+
+    /** The models the user imported ([IMPORTED] folder), newest first; ones that can't be read are left out. */
+    val imported: List<ImportedDem>
 
     init {
         val found = HashMap<Long, Entry>()
@@ -103,30 +107,40 @@ class DemIndex(val dir: String) {
         }
         files = found
         finestStep = finest
+        imported = importedFiles(dir).mapNotNull { runCatching { ImportedDem.open(it) }.getOrNull() }
     }
 
-    val isEmpty: Boolean get() = files.isEmpty()
+    val isEmpty: Boolean get() = files.isEmpty() && imported.isEmpty()
     val tileCount: Int get() = files.size
 
     /** Changes whenever the set of files changes; used to know when to rebuild map layers. */
-    val fingerprint: String = files.values.sortedBy { it.name }.joinToString("|") { "${it.name}:${it.bytes}" }
+    val fingerprint: String = files.values.sortedBy { it.name }.joinToString("|") { "${it.name}:${it.bytes}" } +
+        imported.joinToString("") { "|imported:${it.path.substringAfterLast('/')}:${it.sizeBytes}" }
 
     fun bounds(): GeoBounds? {
-        if (files.isEmpty()) return null
-        val lats = files.keys.map { (it shr 32).toInt() }
-        val lons = files.keys.map { it.toInt() }
+        val boxes = imported.map { it.bounds } + if (files.isEmpty()) emptyList() else {
+            val lats = files.keys.map { (it shr 32).toInt() }
+            val lons = files.keys.map { it.toInt() }
+            listOf(GeoBounds(lats.min().toDouble(), lons.min().toDouble(), (lats.max() + 1).toDouble(), (lons.max() + 1).toDouble()))
+        }
+        if (boxes.isEmpty()) return null
         return GeoBounds(
-            lats.min().toDouble().coerceAtLeast(-85.0),
-            lons.min().toDouble(),
-            (lats.max() + 1).toDouble().coerceAtMost(85.0),
-            (lons.max() + 1).toDouble(),
+            boxes.minOf { it.minLat }.coerceAtLeast(-85.0),
+            boxes.minOf { it.minLon },
+            boxes.maxOf { it.maxLat }.coerceAtMost(85.0),
+            boxes.maxOf { it.maxLon },
         )
     }
 
+    /** Whether the 1° tile at [lat], [lon] is downloaded (the finer models aside). */
     fun covers(lat: Int, lon: Int): Boolean = files.containsKey(key(lat, lon))
 
-    /** True if any 1° tile overlapping the box has data. */
+    /** Whether one of the finer models reaches [lat], [lon] (it may still have no heights there). */
+    fun importedAt(lat: Double, lon: Double): Boolean = imported.any { it.contains(lat, lon) }
+
+    /** True if any 1° tile or finer model overlapping the box has data. */
     fun hasDataIn(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double): Boolean {
+        if (imported.any { it.overlaps(minLat, minLon, maxLat, maxLon) }) return true
         for (lat in floor(minLat).toInt()..floor(maxLat).toInt()) {
             for (lon in floor(minLon).toInt()..floor(maxLon).toInt()) {
                 if (covers(lat, lon)) return true
@@ -135,7 +149,21 @@ class DemIndex(val dir: String) {
         return false
     }
 
-    fun elevation(lat: Double, lon: Double): Float {
+    /** The finest sample spacing (degrees) in the box: a finer model's where one reaches it. */
+    fun stepIn(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double): Double =
+        imported.filter { it.overlaps(minLat, minLon, maxLat, maxLon) }.minOfOrNull { it.step }?.coerceAtMost(finestStep) ?: finestStep
+
+    /**
+     * The height in metres at [lat], [lon] (bilinear), or NaN where there's none. A finer model
+     * answers first where it has heights; [step] (degrees) is the spacing of the grid the point is
+     * part of, so it reads a reduced copy for a far-out view (0: a single point, full detail).
+     */
+    fun elevation(lat: Double, lon: Double, step: Double = 0.0): Float {
+        for (f in imported) {
+            if (!f.contains(lat, lon)) continue
+            val h = f.elevation(lat, lon, step)
+            if (!h.isNaN()) return h
+        }
         val k = key(floor(lat).toInt(), floor(lon).toInt())
         val tile = open[k] ?: load(k) ?: return Float.NaN
         return tile.elevation(lat, lon)
@@ -162,6 +190,19 @@ class DemIndex(val dir: String) {
     }
 
     companion object {
+        /** The folder in the elevation folder for the models the user imported. */
+        const val IMPORTED = "imported"
+
+        /** The models in [dir]'s [IMPORTED] folder (.tif, .tiff), newest first. */
+        fun importedFiles(dir: String): List<String> {
+            val folder = dir.toPath() / IMPORTED
+            val listed = runCatching { fileSystem.list(folder) }.getOrDefault(emptyList())
+            return listed.filter { it.name.endsWith(".tif", true) || it.name.endsWith(".tiff", true) }
+                .map { it to (runCatching { fileSystem.metadata(it).lastModifiedAtMillis }.getOrNull() ?: 0L) }
+                .sortedByDescending { it.second }
+                .map { it.first.toString() }
+        }
+
         private val NAME = Regex("""^([NS])(\d{1,2})([EW])(\d{1,3})\.hgt$""", RegexOption.IGNORE_CASE)
 
         fun key(lat: Int, lon: Int): Long = (lat.toLong() shl 32) or (lon.toLong() and 0xFFFFFFFFL)

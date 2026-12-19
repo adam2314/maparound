@@ -109,6 +109,37 @@ Keep in mind:
 - Its licence asks for a credit line that begins *"Produced using Copernicus WorldDEM-30 © DLR
   e.V."*; see the dataset's page for the full text.
 
+## Importing a finer model
+
+If you have a finer elevation model as a file, the app can use it instead of the 30 m tiles
+(Android for now): **Offline maps → Terrain → Import an elevation model (GeoTIFF)**.
+
+- **What it takes:** one GeoTIFF with one band of heights in metres (whole or floating-point
+  numbers), with cells of 1 to 100 m, in a projection the app reads: latitude and longitude, UTM,
+  the Israeli grid, and other national grids. Tiled files with overviews are read fastest.
+- **Where it's used:** wherever it has heights, for contour lines, hill shading (it goes to closer
+  zooms than the tiles), the 3D view, line of sight, the height at a point, and route profiles.
+  Where it has none (the sea, lakes, outside its area), the tiles take over. Drainage basins and
+  watersheds stay on the tiles.
+- **It's copied into the app,** so you can delete the file you picked afterwards. **Remove** takes
+  it off again.
+- **The credit** on the map is the file's own (its copyright or description), else its name.
+  When you share a picture of the map, credit the model's maker as they ask.
+
+### Israel at 10 m
+
+omap.org.il ("מפה לעם") offers a 10 m model of Israel, built from the Survey of Israel's
+contour lines (one every 5 m of height), as one GeoTIFF of 188 MB: "Downloading the elevation
+model" in its guide. Download it in your browser, then import it. MapAround doesn't download or
+host it, because the Survey of Israel hasn't published its contour lines under an open licence.
+The file carries no credit of its own, so the map shows its name; omap asks that the source, the
+Survey of Israel's contour lines, be credited.
+
+Compared with the tiles' 30 m, it shows canyons, cliffs and ridges narrower than 30 m. It's the
+bare ground, without treetops or roofs, which suits line of sight: the app adds buildings and
+trees itself. Between two contour lines the slope is a straight line, so rises under 5 m aren't
+in it, and on flat land the shading can look a little stepped.
+
 ## Privacy
 
 The source sees your IP address and which tiles you download, which tells it roughly where you're

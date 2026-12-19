@@ -216,6 +216,11 @@ actual fun mapFile(path: String): MappedFile {
             val i = pos.toInt()
             return (((bytes[i].toInt() and 0xFF) shl 8) or (bytes[i + 1].toInt() and 0xFF)).toShort()
         }
+
+        override fun read(pos: Long, length: Int): ByteArray {
+            require(pos in 0..size && length >= 0) { "Offset $pos outside the file" }
+            return bytes.copyOfRange(pos.toInt(), minOf(pos + length, size).toInt())
+        }
     }
 }
 

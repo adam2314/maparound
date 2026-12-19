@@ -77,6 +77,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.maparound.data.ElevationSources
+import app.maparound.data.ImportedElevation
 import app.maparound.data.ImportedMap
 import app.maparound.data.Terrain3dSource
 import app.maparound.data.Catalog
@@ -102,6 +103,7 @@ import app.maparound.terrain.GeoBounds
 import kotlin.math.floor
 import kotlin.math.log2
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -221,6 +223,8 @@ fun OfflineMapsScreen(snackbar: SnackbarHostState, onShowOnMap: () -> Unit) {
     var terrainTarget by remember { mutableStateOf<LocalMap?>(null) }
     var routingTarget by remember { mutableStateOf<LocalMap?>(null) }
     var confirmDeleteTerrain by remember { mutableStateOf(false) }
+    var removeElevation by remember { mutableStateOf<ImportedElevation?>(null) }
+    var importingElevation by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
 
     val terrainState by offline.terrain.state.collectAsState()
@@ -256,6 +260,12 @@ fun OfflineMapsScreen(snackbar: SnackbarHostState, onShowOnMap: () -> Unit) {
             },
             { e -> scope.launch { snackbar.showSnackbar(T.offline.importFailed(e.message)) } },
         )
+    }
+    val importElevation = offline.terrain.rememberElevationImporter(onStart = { importingElevation = true }) { result ->
+        importingElevation = false
+        scope.launch {
+            snackbar.showSnackbar(result.fold({ T.offline.elevationImported(it.name) }, { T.offline.importFailed(it.message) }))
+        }
     }
     val elevationSource by prefs.elevationSource.collectAsState()
     val terrain3dSource by prefs.terrain3dSource.collectAsState()
@@ -610,6 +620,38 @@ fun OfflineMapsScreen(snackbar: SnackbarHostState, onShowOnMap: () -> Unit) {
                         )
                     }
                 }
+                // Finer models the user imported (omap.org.il's Israel at 10 m…), used first where they have heights.
+                items(terrainState.imported, key = { "dem-${it.path}" }) { m ->
+                    ListItem(
+                        leadingContent = { Icon(Icons.Filled.Terrain, contentDescription = null) },
+                        headlineContent = { Text(m.name) },
+                        supportingContent = { Text(T.offline.elevationModel(m.cellMetres.roundToInt(), Fmt.fileSize(m.bytes)) + "\n" + m.credit) },
+                        trailingContent = {
+                            Tip(T.offline.removeElevationModel) { IconButton(onClick = { removeElevation = m }) {
+                                Icon(Icons.Filled.Delete, contentDescription = T.offline.removeElevationModel)
+                            } }
+                        },
+                    )
+                }
+                if (importElevation != null) {
+                    item {
+                        if (importingElevation) {
+                            ListItem(
+                                headlineContent = { Text(T.offline.importingElevation) },
+                                supportingContent = { LinearProgressIndicator(Modifier.fillMaxWidth()) },
+                            )
+                        } else {
+                            Column {
+                                ListItem(
+                                    modifier = Modifier.clickable { importElevation() },
+                                    leadingContent = { Icon(Icons.Filled.FileOpen, contentDescription = null) },
+                                    headlineContent = { Text(T.offline.importElevation) },
+                                )
+                                SectionInfo(T.offline.importElevationHelp, null, Guides.ELEVATION)
+                            }
+                        }
+                    }
+                }
             }
 
             // ---- offline routing data ----
@@ -721,6 +763,21 @@ fun OfflineMapsScreen(snackbar: SnackbarHostState, onShowOnMap: () -> Unit) {
                 editElevationSource = false
             },
             onDismiss = { editElevationSource = false },
+        )
+    }
+
+    removeElevation?.let { m ->
+        AlertDialog(
+            onDismissRequest = { removeElevation = null },
+            title = { Text(T.offline.confirmRemoveElevationTitle(m.name)) },
+            text = { Text(T.offline.confirmRemoveElevationText(Fmt.fileSize(m.bytes))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    removeElevation = null
+                    scope.launch(Dispatchers.Default) { offline.terrain.removeImported(m) }
+                }) { Text(T.common.delete) }
+            },
+            dismissButton = { TextButton(onClick = { removeElevation = null }) { Text(T.common.cancel) } },
         )
     }
 

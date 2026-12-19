@@ -81,6 +81,24 @@ open class OfflineTexts {
     open val elevationData = "Elevation data"
     open fun elevationTiles(n: Int) = "$n tiles (1°×1°) · contour lines & hill shading"
     open val deleteAllTerrain = "Delete all terrain data"
+
+    // ---- elevation models the user imported ----
+    open val importElevation = "Import an elevation model (GeoTIFF)"
+    open val importElevationHelp =
+        "A finer elevation model you downloaded, as one GeoTIFF of heights: it's used wherever it has heights, " +
+            "for contour lines, shading, 3D and line of sight. For Israel: the 10 m model on omap.org.il " +
+            "(its guide, \u201cDownloading the elevation model\u201d)."
+    open val importingElevation = "Copying the elevation model…"
+    open fun elevationModel(cellMetres: Int, size: String) = "$cellMetres m cells · $size"
+    open val removeElevationModel = "Remove this elevation model"
+    open fun confirmRemoveElevationTitle(name: String) = "Remove $name?"
+    open fun confirmRemoveElevationText(size: String) =
+        "Frees $size. Where it was, contour lines, shading and 3D come from the elevation tiles again. You can import it again later."
+    open fun elevationImported(name: String) = "Elevation model added: $name"
+    open fun notElevationModel(why: String?) =
+        "Not an elevation model MapAround reads: a GeoTIFF with one band of heights is needed" + (why?.let { " ($it)" } ?: "")
+    open fun elevationCells(metres: Int) = "Its cells are $metres m: models with cells from 1 to 100 m are taken"
+    open fun noSpaceForElevation(size: String) = "Not enough free space for it ($size)"
     open val tipAddOns = "Tip: use ⋮ next to a map to add contour lines & hill shading and offline routing."
     open val tipTerrain =
         "Tip: use ⋮ next to a map to add contour lines & hill shading for all of it (they also come by themselves where you look closer)."
@@ -378,6 +396,24 @@ object OfflineTextsHe : OfflineTexts() {
     override val elevationData = "אריחי גובה"
     override fun elevationTiles(n: Int) = "${tiles(n)} (${iso("1°×1°")}) · קווי גובה והצללת תבליט"
     override val deleteAllTerrain = "מחיקת כל נתוני הגובה"
+
+    // ---- elevation models the user imported ----
+    override val importElevation = "ייבוא מודל גובה (${iso("GeoTIFF")})"
+    override val importElevationHelp =
+        "מודל גובה מפורט יותר שהורדתם, כקובץ ${iso("GeoTIFF")} אחד של גבהים: הוא משמש בכל מקום שיש בו גבהים, " +
+            "לקווי גובה, להצללה, לתלת־ממד ולקו ראייה. לישראל: המודל של 10 מטר באתר ${iso("omap.org.il")} " +
+            "(במדריך שלו, \u201eהורדת מודל הגבהים\u201d)."
+    override val importingElevation = "מעתיק את מודל הגובה…"
+    override fun elevationModel(cellMetres: Int, size: String) = "תאים של $cellMetres מטר · $size"
+    override val removeElevationModel = "הסרת מודל הגובה"
+    override fun confirmRemoveElevationTitle(name: String) = "להסיר את ${iso(name)}?"
+    override fun confirmRemoveElevationText(size: String) =
+        "יתפנו $size. במקום שהוא כיסה, קווי הגובה, ההצללה והתלת־ממד יגיעו שוב מאריחי הגובה. אפשר לייבא אותו שוב אחר כך."
+    override fun elevationImported(name: String) = "נוסף מודל גובה: ${iso(name)}"
+    override fun notElevationModel(why: String?) =
+        "זה לא מודל גובה ש־MapAround קוראת: צריך קובץ ${iso("GeoTIFF")} עם ערוץ אחד של גבהים" + (why?.let { " (${iso(it)})" } ?: "")
+    override fun elevationCells(metres: Int) = "התאים שלו בגודל $metres מטר: אפשר לייבא מודלים עם תאים של 1 עד 100 מטר"
+    override fun noSpaceForElevation(size: String) = "אין מספיק מקום פנוי בשבילו ($size)"
     override val tipAddOns = "טיפ: בתפריט ⋮ שליד מפה אפשר להוסיף לה קווי גובה והצללת תבליט וניתוב אופליין."
     override val tipTerrain =
         "טיפ: בתפריט ⋮ שליד מפה אפשר להוסיף קווי גובה והצללת תבליט לכל השטח שלה (הם גם מגיעים מעצמם במקומות שמתקרבים אליהם)."

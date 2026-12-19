@@ -125,9 +125,14 @@ class TileService(private val demDir: String? = null, private val fontsDir: Stri
      */
     val terrainKey: String? get() = terrainVersion?.let { "$it-$version" }
 
+    /** How far the hill-shading tiles go: further where the user imported a finer model. */
+    var demMaxZoom: Int = TerrainTiles.DEM_MAX_ZOOM
+        private set
+
     /** Looks at the elevation files again (after downloads). Returns [terrainVersion]. */
     fun refreshTerrain(): String? {
         val dem = demDir?.let(::DemIndex)
+        demMaxZoom = if (dem?.imported.isNullOrEmpty()) TerrainTiles.DEM_MAX_ZOOM else TerrainTiles.IMPORTED_DEM_MAX_ZOOM
         if (dem == null || dem.isEmpty) {
             terrain = null
             terrainVersion = null

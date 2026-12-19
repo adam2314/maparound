@@ -21,9 +21,9 @@ import kotlin.math.floor
  * heights a few hundred metres past it). Safe to use from one thread at a time.
  */
 class TerrainTiles(private val dem: DemIndex, private val sea: () -> ((lat: Double, lon: Double) -> Boolean)? = { null }) {
-    /** The ground's height for drawing: 0 m at sea. */
-    private fun ground(isSea: ((Double, Double) -> Boolean)?, lat: Double, lon: Double): Float {
-        val h = dem.elevation(lat, lon)
+    /** The ground's height for drawing: 0 m at sea. [step]: the grid's spacing, in degrees of latitude. */
+    private fun ground(isSea: ((Double, Double) -> Boolean)?, lat: Double, lon: Double, step: Double): Float {
+        val h = dem.elevation(lat, lon, step)
         return if (isSea != null && !h.isNaN() && h != 0f && isSea(lat, lon)) 0f else h
     }
 
@@ -41,8 +41,9 @@ class TerrainTiles(private val dem: DemIndex, private val sea: () -> ((lat: Doub
 
         // One grid cell per elevation sample, within limits; one cell of margin on every side so
         // lines run past the tile edge.
-        val cols = ceil((east - west) / dem.finestStep).toInt().coerceIn(MIN_CELLS, MAX_CELLS) + 1
-        val rows = ceil((north - south) / dem.finestStep).toInt().coerceIn(MIN_CELLS, MAX_CELLS) + 1
+        val finest = dem.stepIn(south, west, north, east)
+        val cols = ceil((east - west) / finest).toInt().coerceIn(MIN_CELLS, MAX_CELLS) + 1
+        val rows = ceil((north - south) / finest).toInt().coerceIn(MIN_CELLS, MAX_CELLS) + 1
         val stepLat = (north - south) / (rows - 1)
         val stepLon = (east - west) / (cols - 1)
         val gCols = cols + 2
@@ -55,7 +56,7 @@ class TerrainTiles(private val dem: DemIndex, private val sea: () -> ((lat: Doub
         for (r in 0 until gRows) {
             val lat = (top - r * stepLat).coerceIn(-85.0, 85.0)
             for (c in 0 until gCols) {
-                val v = ground(s, lat, left + c * stepLon)
+                val v = ground(s, lat, left + c * stepLon, stepLat)
                 grid[r * gCols + c] = v
                 if (!v.isNaN()) valid++
             }
@@ -89,11 +90,12 @@ class TerrainTiles(private val dem: DemIndex, private val sea: () -> ((lat: Doub
         val lons = DoubleArray(DEM_SIZE) { (x + (it + 0.5) / DEM_SIZE) / n * 360.0 - 180.0 }
         val rgb = ByteArray(DEM_SIZE * DEM_SIZE * 3)
         val s = sea()
+        val step = (north - south) / DEM_SIZE
         for (py in 0 until DEM_SIZE) {
             val m = PI * (1 - 2 * (y + (py + 0.5) / DEM_SIZE) / n)
             val lat = atan((exp(m) - exp(-m)) / 2) * 180 / PI
             for (px in 0 until DEM_SIZE) {
-                val h = ground(s, lat, lons[px])
+                val h = ground(s, lat, lons[px], step)
                 val v = (if (h.isNaN()) 0.0 else h.toDouble()) + 32768.0
                 val i = (py * DEM_SIZE + px) * 3
                 val whole = floor(v)
@@ -113,6 +115,9 @@ class TerrainTiles(private val dem: DemIndex, private val sea: () -> ((lat: Doub
         const val CONTOUR_MAX_ZOOM = 15
         const val DEM_SIZE = 256
         const val DEM_MAX_ZOOM = 12
+
+        /** With a finer model (10 m): about 8 m a pixel in Israel. */
+        const val IMPORTED_DEM_MAX_ZOOM = 14
         private const val MIN_CELLS = 48
         private const val MAX_CELLS = 384
     }

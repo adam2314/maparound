@@ -28,6 +28,13 @@
   - It's downloaded when first shown (about 2 MB) and kept for a week. It shows where the
     antennas are, not measured coverage: the Ministry's coverage map (Ookla's measurements) isn't
     published as data.
+- **Importing a finer elevation model** (Offline maps → Terrain → Import an elevation model;
+  Android for now): one GeoTIFF of heights, with cells of 1 to 100 m, in a projection the raster
+  maps already read. It's used first wherever it has heights: contour lines, hill shading (to zoom
+  14 instead of 12), the 3D view, line of sight, heights and route profiles; the 30 m tiles take
+  over where it has none. For Israel: omap.org.il's 10 m model, from the Survey of Israel's
+  contour lines (188 MB), downloaded in the browser and imported; MapAround doesn't download or
+  host it. The guide's Elevation page says how.
 - **Fixed: searching offline could close the app** (out of memory) in a city, with a map that
   has no search index yet (Israel's current one). It read every name within 25 km, streets'
   and buildings' outlines included, before looking for the ones that match: 60,000 of them round

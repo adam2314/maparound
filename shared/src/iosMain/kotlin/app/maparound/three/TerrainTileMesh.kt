@@ -33,7 +33,8 @@ class TerrainTileMesh(demDir: String, lat: Double, lon: Double, zoom: Int, gridS
     init {
         val dem = DemIndex(demDir)
         val frame = LocalFrame((tile.north + tile.south) / 2, (tile.west + tile.east) / 2)
-        val (vertices, any) = TileMesh.build(Elevation { la, lo -> dem.elevation(la, lo) }, tile, frame, gridSize)
+        val step = (tile.north - tile.south) / (gridSize - 1)
+        val (vertices, any) = TileMesh.build(Elevation { la, lo -> dem.elevation(la, lo, step) }, tile, frame, gridSize)
         hasTerrain = any
         var lo = Float.MAX_VALUE
         var hi = -Float.MAX_VALUE

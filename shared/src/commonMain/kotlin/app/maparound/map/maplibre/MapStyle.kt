@@ -119,7 +119,7 @@ class MapStyle(
                         put("encoding", "terrarium")
                         putJsonArray("tiles") { add(JsonPrimitive("$tilesBaseUrl/dem/$terrain/{z}/{x}/{y}.png")) }
                         put("tileSize", TerrainTiles.DEM_SIZE)
-                        put("maxzoom", TerrainTiles.DEM_MAX_ZOOM)
+                        put("maxzoom", tiles.demMaxZoom)
                     }
                     val at = (shading?.index ?: 1).coerceIn(0, themeLayers.size)
                     themeLayers.add(at, hillshadeLayer(shading))

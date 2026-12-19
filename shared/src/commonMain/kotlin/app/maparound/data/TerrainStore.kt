@@ -10,6 +10,7 @@ import app.maparound.shared.util.Bits
 import app.maparound.terrain.DemIndex
 import app.maparound.terrain.GeoBounds
 import app.maparound.terrain.HgtProcessor
+import app.maparound.terrain.ImportedDem
 import app.maparound.ui.Fmt
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CancellationException
@@ -35,6 +36,7 @@ import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 /** Cuts elevation at the coastline of the installed maps (one 1° cell at a time). */
 interface CoastMasks {
@@ -82,7 +84,62 @@ class TerrainStore(
     fun refresh() {
         val files = fileSystem.list(dir).filter { DemIndex.parseName(it.name) != null }
         val bytes = files.sumOf { fileSystem.metadataOrNull(it)?.size ?: 0L }
-        _state.update { it.copy(tiles = files.size, bytes = bytes, version = it.version + 1) }
+        val imported = DemIndex.importedFiles(demDir).mapNotNull { runCatching { describe(ImportedDem.open(it)) }.getOrNull() }
+        _state.update { it.copy(tiles = files.size, bytes = bytes, imported = imported, version = it.version + 1) }
+    }
+
+    private fun describe(m: ImportedDem) = ImportedElevation(
+        path = m.path,
+        name = m.path.toPath().name.substringBeforeLast('.'),
+        bytes = m.sizeBytes,
+        cellMetres = m.cellMetres,
+        bounds = m.bounds,
+        fileCredit = m.credit,
+    )
+
+    /**
+     * Keeps an elevation model the user picked, as [name] in the [DemIndex.IMPORTED] folder:
+     * [write] copies the picked file to the path it's given ([size] bytes, when known), then it's
+     * checked (a GeoTIFF of heights this reads, with cells of 1 to 100 m). One of the same name is
+     * replaced. Blocking.
+     */
+    fun importElevation(name: String, size: Long?, write: (Path) -> Unit): Result<ImportedElevation> = runCatching {
+        if (size != null && size > freeBytes()) error(T.offline.noSpaceForElevation(Fmt.fileSize(size)))
+        // "israel-dem-10m-itm (1).tif" (a second download) is still that model.
+        val base = name.substringBeforeLast('.').replace(Regex("""\s*\(\d+\)$"""), "")
+            .replace(Regex("""[^\p{L}\p{N}._-]"""), "_").take(80).ifEmpty { "elevation" }
+        val tmp = tmpDir / "$base.tif"
+        fileSystem.delete(tmp, mustExist = false)
+        try {
+            write(tmp)
+            val model = try {
+                ImportedDem.open(tmp.toString())
+            } catch (e: Exception) {
+                error(T.offline.notElevationModel(e.message))
+            } finally {
+                ImportedDem.close(tmp.toString())
+            }
+            if (model.cellMetres !in 1.0..100.0) error(T.offline.elevationCells(model.cellMetres.roundToInt()))
+            val folder = dir / DemIndex.IMPORTED
+            fileSystem.createDirectories(folder)
+            val target = folder / "$base.tif"
+            if (fileSystem.exists(target)) {
+                ImportedDem.close(target.toString())
+                fileSystem.delete(target)
+            }
+            fileSystem.atomicMove(tmp, target)
+            refresh()
+            state.value.imported.first { it.path == target.toString() }
+        } finally {
+            fileSystem.delete(tmp, mustExist = false)
+        }
+    }
+
+    /** Removes an imported elevation model (the map layers that used it rebuild: [refresh]). */
+    override fun removeImported(model: ImportedElevation) {
+        ImportedDem.close(model.path)
+        fileSystem.delete(model.path.toPath(), mustExist = false)
+        refresh()
     }
 
     /** All 1° cells overlapping a map's bounding box. */
@@ -177,7 +234,8 @@ class TerrainStore(
 
     override fun deleteAll() {
         cancel()
-        fileSystem.list(dir).forEach { fileSystem.delete(it, mustExist = false) }
+        // The 1° tiles; the models the user imported ([DemIndex.IMPORTED]) have their own Remove.
+        fileSystem.list(dir).filter { DemIndex.parseName(it.name) != null }.forEach { fileSystem.delete(it, mustExist = false) }
         refresh()
     }
 

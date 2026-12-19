@@ -1,6 +1,7 @@
 # Importing a finer elevation file (plan)
 
-Status (2026-12-19): a plan only, nothing built.
+Status (2026-12-19): steps 1–4 built (Android); trying omap's file on a phone is next, then
+iOS (step 5) and the web (step 6).
 - **First file:** omap.org.il's 10 m model of Israel ("מפה לעם").
 - **How it gets in:** the user downloads it in a browser and imports it in the app, once.
   MapAround doesn't download it, host it, or ship it (see "Rights").
@@ -104,9 +105,9 @@ heights:
 
 `block()` for pictures stays as it is.
 
-### A fine model (terrain/FineDem.kt)
+### A fine model (terrain/ImportedDem.kt)
 
-`FineDem(path)` opens one such GeoTIFF:
+`ImportedDem.open(path)` opens one such GeoTIFF:
 - **Projection:** from `GeoTiff`'s own projection.
 - **Bounds:** in lat/lon, from the projected corners plus a margin.
 - **Cell size:** in metres and in degrees.
@@ -116,14 +117,15 @@ heights:
 1. Project the point into the file's grid.
 2. Pick the coarsest level whose cell is no bigger than `step`. A point query (step 0) uses the
    full grid.
-3. Interpolate the 4 cells around the point (bilinear). If any of them is NaN, return NaN, so
-   the 30 m tiles take over there.
+3. Interpolate the 4 cells around the point (bilinear). If the nearest of them is NaN, return
+   NaN, so the 30 m tiles take over there; if another is, average the ones with heights (as
+   omap's own file was made).
 
 Why the overviews: a zoom-9 terrain tile spans about 60 km, so reading it at 10 m would decode
 hundreds of 512×512 blocks. With the right level it decodes about 4–9.
 
 **One cache for the whole app:**
-- Decoded blocks (1 MB each) go in a cache shared by every `FineDem` on the same file.
+- Decoded blocks (1 MB each) go in a cache shared by every `ImportedDem`.
 - It's bounded at about 24 MB, oldest out first.
 - Android runs several TileService workers, each with its own DemIndex. Their own caches would
   multiply the memory, and December's search crash was an out-of-memory one.
@@ -131,7 +133,10 @@ hundreds of 512×512 blocks. With the right level it decodes about 4–9.
 
 ### DemIndex
 
-- **Lists:** `dem/fine/*.tif` beside the `.hgt` files.
+As built, the class is `ImportedDem` and the folder `dem/imported/` ("fine" already means the 1″
+tiles in TerrainStore).
+
+- **Lists:** `dem/imported/*.tif` beside the `.hgt` files.
 - **`elevation(lat, lon, step = 0.0)`:**
   1. try the fine models whose bounds hold the point, newest import first;
   2. else the `.hgt` tile.
@@ -162,7 +167,7 @@ hundreds of 512×512 blocks. With the right level it decodes about 4–9.
 
 **Steps:**
 1. Pick a file: Android's OpenDocument; on iOS, the existing DocumentPicker.
-2. Copy it into `dem/fine/`, with progress.
+2. Copy it into `dem/imported/`, with progress.
 3. Check it before keeping it:
    - one band, of heights;
    - a projection the app reads;
@@ -176,15 +181,12 @@ hundreds of 512×512 blocks. With the right level it decodes about 4–9.
    - **Remove**.
 
 **Credit:**
-- Each imported file has a credit line, shown in the map's credits where the file covers the
-  view.
-- It's filled in from the TIFF's own ImageDescription or Copyright tag, else from the file's
-  name, and the user can edit it.
-- omap's file is recognized by its grid: ITM, 10 m, its origin and its size. Its credit is
-  filled in as "Elevation: Survey of Israel contour lines, via omap.org.il".
+- Each imported file has a credit, added to the map's terrain credit where it's shown.
+- It's the TIFF's own Copyright or ImageDescription tag, else the file's name. omap's file has
+  neither tag, so its name shows ("israel-dem-10m-itm"). (Editing it is left for later.)
 
-**Where to get files:** a short help line, with omap's page as the example for Israel. The user
-opens it in their browser, and the app never fetches it itself.
+**Where to get files:** a short help line naming omap.org.il as the example for Israel, in plain
+text: no link to it in the app (the user's choice). The app never fetches it itself.
 
 **Space:** the copy takes 188 MB, on top of the `.hgt` tiles. The 30 m tiles stay, because the
 file has gaps (sea, lakes, outside the survey) and its neighbours need them.
@@ -206,7 +208,7 @@ file has gaps (sea, lakes, outside the survey) and its neighbours need them.
 
 1. **Heights from TIFF blocks.** `samples()`, predictors 2 and 3, no data. Tests make a small
    tiled Float32 GeoTIFF in ITM, Deflate with predictor 3, and read it back.
-2. **FineDem** with overviews and the shared cache. Tests check heights at points against the
+2. **ImportedDem** with overviews and the shared cache. Tests check heights at points against the
    test file, the choice of level by `step`, NaN edges, and the cache's limit.
 3. **DemIndex and callers.** `elevation(…, step)`, `finestStep`, `fingerprint`, terrain-RGB
    `maxzoom` 14 with a fine model, and the 3D meshes passing their step. Keep MapScreen's size

@@ -39,12 +39,18 @@ class TerrainEngine(val textures: TileTextures, private val relief: OnlineRelief
     /** Whether a downloaded 1° cell holds [lat], [lon] (its heights then win: finer, and with the coast). */
     private fun downloaded(lat: Double, lon: Double): Boolean = dem?.covers(floor(lat).toInt(), floor(lon).toInt()) == true
 
-    /** The heights a tile's shape is made of: the downloaded cells', else the relief's at [reliefZoom] (fetched if need be). */
-    private fun elevationFor(reliefZoom: Int) = Elevation { lat, lon ->
+    /** A finer model the user imported has a height at [lat], [lon] (NaN: none). [step]: the grid's spacing, in degrees. */
+    private fun imported(lat: Double, lon: Double, step: Double): Float =
+        if (dem?.importedAt(lat, lon) == true) dem.elevation(lat, lon, step) else Float.NaN
+
+    /**
+     * The heights a tile's shape is made of ([step]: its grid's spacing, in degrees): an imported
+     * finer model's or the downloaded cells', else the relief's at [reliefZoom] (fetched if need be).
+     */
+    private fun elevationFor(reliefZoom: Int, step: Double) = Elevation { lat, lon ->
         when {
-            downloaded(lat, lon) -> dem!!.elevation(lat, lon)
-            relief != null -> relief.at(lat, lon, reliefZoom)
-            else -> Float.NaN
+            downloaded(lat, lon) -> dem!!.elevation(lat, lon, step)
+            else -> imported(lat, lon, step).takeUnless { it.isNaN() } ?: relief?.at(lat, lon, reliefZoom) ?: Float.NaN
         }
     }
 
@@ -66,7 +72,7 @@ class TerrainEngine(val textures: TileTextures, private val relief: OnlineRelief
      * memory (never waits: the GL thread asks).
      */
     fun groundAt(lat: Double, lon: Double): Float {
-        val h = if (downloaded(lat, lon)) dem!!.elevation(lat, lon) else relief?.peek(lat, lon) ?: Float.NaN
+        val h = if (downloaded(lat, lon)) dem!!.elevation(lat, lon) else imported(lat, lon, 0.0).takeUnless { it.isNaN() } ?: relief?.peek(lat, lon) ?: Float.NaN
         return h.takeUnless { it.isNaN() } ?: 0f
     }
 
@@ -106,7 +112,8 @@ class TerrainEngine(val textures: TileTextures, private val relief: OnlineRelief
     }
 
     private fun loadMesh(id: TileId) {
-        readyMeshes += LoadedMesh(id, GlobeMesh.build(elevationFor(ReliefTiles.zoomFor(id)), id))
+        val step = (id.north - id.south) / (GlobeMesh.gridSize(id.z) - 1)
+        readyMeshes += LoadedMesh(id, GlobeMesh.build(elevationFor(ReliefTiles.zoomFor(id), step), id))
         onReady()
     }
 

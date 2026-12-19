@@ -47,9 +47,14 @@ object Guides {
     fun map(page: String): String = if (I18n.language == Language.HE) "$SITE/he/map/$page" else "$SITE/map/$page"
 }
 
-/** The credit for the elevation data from [template] (null: the default's own credit, else its server). */
-fun terrainCredit(template: String?): String =
-    app.maparound.data.ElevationSources.customHost(template)?.let { T.map.terrainFrom(it) } ?: T.map.terrainAttribution
+/**
+ * The credit for the elevation data from [template] (null: the default's own credit, else its
+ * server), and after it the models the user imported ([imported]: their own credit, else their
+ * file's name).
+ */
+fun terrainCredit(template: String?, imported: List<app.maparound.data.ImportedElevation> = emptyList()): String =
+    (app.maparound.data.ElevationSources.customHost(template)?.let { T.map.terrainFrom(it) } ?: T.map.terrainAttribution) +
+        imported.joinToString("") { ", " + app.maparound.i18n.ltr(it.credit) }
 
 /** A link to a data source's website: its name and address. */
 data class SourceSite(val name: String, val url: String)

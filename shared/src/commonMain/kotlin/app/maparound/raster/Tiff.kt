@@ -4,7 +4,8 @@ import app.maparound.i18n.T
 
 // Plain Kotlin: reading TIFF images (GeoTIFF scanned maps and orthophotos). Unit-tested.
 // Baseline TIFF 6.0 and BigTIFF, striped or tiled, chunky or planar; uncompressed, LZW, Deflate,
-// PackBits, JPEG and WebP (the last two decoded by the platform).
+// PackBits, JPEG and WebP (the last two decoded by the platform). Opened for [TiffFile.heights], one
+// band of numbers instead: elevation models (whole numbers or floating point, any predictor).
 
 class TiffException(message: String) : Exception(message)
 
@@ -20,8 +21,12 @@ interface TiffCodecs {
     fun decode(data: ByteArray): Pixels?
 }
 
-/** A TIFF file: its images ([images]; in a GeoTIFF the first is the map, the next its overviews). */
-class TiffFile(private val source: RandomRead, val sizeBytes: Long) {
+/**
+ * A TIFF file: its images ([images]; in a GeoTIFF the first is the map, the next its overviews).
+ * With [heights], its images are one band of numbers (an elevation model), read by
+ * [TiffImage.heights]; else pictures, read by [TiffImage.block].
+ */
+class TiffFile(private val source: RandomRead, val sizeBytes: Long, val heights: Boolean = false) {
     private val little: Boolean
     private val big: Boolean
     val images: List<TiffImage>
@@ -42,7 +47,7 @@ class TiffFile(private val source: RandomRead, val sizeBytes: Long) {
         val seen = HashSet<Long>()
         while (next > 0 && next < sizeBytes && seen.add(next) && out.size < 64) {
             val (tags, after) = readIfd(next)
-            out += TiffImage(this, tags)
+            out += TiffImage(this, tags, heights)
             next = after
         }
         if (out.isEmpty()) throw TiffException(T.offline.notTiffFile)
@@ -161,7 +166,11 @@ class TiffFile(private val source: RandomRead, val sizeBytes: Long) {
  * One image of a TIFF: its size, how it's cut into blocks (tiles or strips), and how its blocks
  * become pixels ([block]).
  */
-class TiffImage internal constructor(private val file: TiffFile, private val tags: Map<Int, TiffFile.Entry>) {
+class TiffImage internal constructor(
+    private val file: TiffFile,
+    private val tags: Map<Int, TiffFile.Entry>,
+    private val asHeights: Boolean = false,
+) {
     val width: Int = int(WIDTH) ?: throw TiffException("TIFF image without a width")
     val height: Int = int(HEIGHT) ?: throw TiffException("TIFF image without a height")
     val compression: Int = int(COMPRESSION) ?: 1
@@ -190,6 +199,27 @@ class TiffImage internal constructor(private val file: TiffFile, private val tag
 
     init {
         if (width <= 0 || height <= 0 || blockWidth <= 0 || blockHeight <= 0) throw TiffException("Damaged TIFF: no size")
+        // A mask beside an elevation model (GDAL's 1-bit one) is never read: it isn't checked.
+        if (!asHeights) checkPicture() else if (!mask) checkHeights()
+    }
+
+    /** One band of whole or floating-point numbers, in a compression read here. */
+    private fun checkHeights() {
+        if (samples != 1) throw TiffException(T.offline.tiffUnsupported("$samples bands"))
+        val ok = when (sampleFormat) {
+            3 -> bits == 32 || bits == 64
+            1, 2 -> bits == 8 || bits == 16 || bits == 32
+            else -> false
+        }
+        if (!ok) throw TiffException(T.offline.tiffUnsupported("$bits-bit samples of format $sampleFormat"))
+        when (compression) {
+            1, 5, 8, 32946, 32773 -> Unit
+            else -> throw TiffException(T.offline.tiffUnsupported(COMPRESSIONS[compression] ?: "compression $compression"))
+        }
+        if (predictor !in 1..3) throw TiffException(T.offline.tiffUnsupported("predictor $predictor"))
+    }
+
+    private fun checkPicture() {
         if (sampleFormat == 3 || (sampleFormat == 2 && bits > 8)) throw TiffException(T.offline.tiffNotAnImage)
         if (bits !in setOf(1, 2, 4, 8, 16)) throw TiffException(T.offline.tiffUnsupported("$bits bits per sample"))
         if (samples !in 1..8) throw TiffException(T.offline.tiffUnsupported("$samples samples per pixel"))
@@ -260,6 +290,64 @@ class TiffImage internal constructor(private val file: TiffFile, private val tag
         return toArgb(planeBytes, blockWidth, rows)
     }
 
+    /**
+     * Block [col], [row] of an elevation model ([TiffFile.heights]) as numbers, row by row (tiles:
+     * always whole, edge tiles padded; strips: only the image's rows). NaN where there's no data:
+     * GDAL's no-data value, NaN, or a value no ground has. Null where the file has no block.
+     */
+    fun heights(col: Int, row: Int, codecs: TiffCodecs): FloatArray? {
+        check(asHeights) { "Opened for pictures" }
+        if (col !in 0 until blocksAcross || row !in 0 until blocksDown) return null
+        val rows = if (tiled) blockHeight else minOf(blockHeight, height - row * blockHeight)
+        if (blockWidth.toLong() * rows > MAX_BLOCK_PIXELS) throw TiffException(T.offline.tiffUnsupported(T.offline.tiffHugeBlocks((blockWidth.toLong() * rows / 1_000_000).toInt())))
+        val data = data(row * blocksAcross + col) ?: return null
+        val size = bits / 8
+        val rowBytes = blockWidth * size
+        val raw = decompress(data, rowBytes * rows, codecs)
+        val out = FloatArray(blockWidth * rows)
+        val little = file.littleEndian
+        val nd = noData
+        fun height(v: Long): Float {
+            val h: Double = when (sampleFormat) {
+                3 -> if (size == 4) Float.fromBits(v.toInt()).toDouble() else Double.fromBits(v)
+                2 -> when (size) { 1 -> v.toByte().toDouble(); 2 -> v.toShort().toDouble(); else -> v.toInt().toDouble() }
+                else -> v.toDouble()
+            }
+            return if (h.isNaN() || h == nd || h < LOWEST || h > HIGHEST) Float.NaN else h.toFloat()
+        }
+        if (predictor == 3) {
+            // Floating point (TIFF Technical Note 3): each row's bytes are differenced, after being
+            // put in planes: the first byte of every sample, then the second…, most significant
+            // first whatever the file's byte order.
+            val bytes = ByteArray(rowBytes)
+            for (r in 0 until rows) {
+                val start = r * rowBytes
+                var sum = 0
+                for (i in 0 until rowBytes) {
+                    sum += raw[start + i]
+                    bytes[i] = sum.toByte()
+                }
+                for (x in 0 until blockWidth) {
+                    var v = 0L
+                    for (k in 0 until size) v = (v shl 8) or (bytes[k * blockWidth + x].toLong() and 0xFF)
+                    out[r * blockWidth + x] = height(v)
+                }
+            }
+        } else {
+            if (predictor == 2) undoPredictor(raw, rowBytes, rows, 1)
+            for (i in 0 until blockWidth * rows) {
+                val at = i * size
+                var v = 0L
+                for (k in 0 until size) {
+                    val b = raw[at + if (little) size - 1 - k else k].toLong() and 0xFF
+                    v = (v shl 8) or b
+                }
+                out[i] = height(v)
+            }
+        }
+        return out
+    }
+
     private fun data(index: Int): ByteArray? {
         if (index >= offsets.size) return null
         val at = offsets[index]
@@ -305,6 +393,20 @@ class TiffImage internal constructor(private val file: TiffFile, private val tag
             for (r in 0 until rows) {
                 val start = r * rowBytes
                 for (s in spp until blockWidth * spp) put(start + s * 2, get(start + s * 2) + get(start + (s - spp) * 2))
+            }
+        } else if (bits == 32) {
+            val little = file.littleEndian
+            fun get(i: Int): Int {
+                var v = 0
+                for (k in 0 until 4) v = (v shl 8) or (b[i + if (little) 3 - k else k].toInt() and 0xFF)
+                return v
+            }
+            fun put(i: Int, v: Int) {
+                for (k in 0 until 4) b[i + if (little) k else 3 - k] = (v shr (8 * k)).toByte()
+            }
+            for (r in 0 until rows) {
+                val start = r * rowBytes
+                for (s in spp until blockWidth * spp) put(start + s * 4, get(start + s * 4) + get(start + (s - spp) * 4))
             }
         }
     }
@@ -409,6 +511,10 @@ class TiffImage internal constructor(private val file: TiffFile, private val tag
         const val GDAL_NODATA = 42113
         const val MAX_BLOCK = 64 shl 20
         const val MAX_BLOCK_PIXELS = 16_000_000L
+
+        /** Heights outside these (metres) are no-data markers, not ground. */
+        const val LOWEST = -12_000.0
+        const val HIGHEST = 9_000.0
 
         val COMPRESSIONS = mapOf(2 to "CCITT", 3 to "CCITT fax 3", 4 to "CCITT fax 4", 34887 to "LERC", 50000 to "ZSTD", 34925 to "LZMA", 34712 to "JPEG 2000")
     }

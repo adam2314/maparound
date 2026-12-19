@@ -44,9 +44,28 @@ data class DownloadProgress(val label: String, val done: Int, val total: Int, va
     val fraction: Float get() = if (total == 0) 0f else done.toFloat() / total
 }
 
+/**
+ * An elevation model the user imported ([app.maparound.terrain.ImportedDem]): a GeoTIFF of heights
+ * in the elevation folder, used first where it has heights. [fileCredit]: who made it, as the file
+ * says (its Copyright or ImageDescription tag), when it does.
+ */
+data class ImportedElevation(
+    val path: String,
+    val name: String,
+    val bytes: Long,
+    val cellMetres: Double,
+    val bounds: GeoBounds,
+    val fileCredit: String? = null,
+) {
+    /** The credit to show: the file's own, else its name (omap.org.il's model of Israel carries none). */
+    val credit: String get() = fileCredit ?: name
+}
+
 data class TerrainState(
     val tiles: Int = 0,
     val bytes: Long = 0,
+    /** The elevation models the user imported, newest first. */
+    val imported: List<ImportedElevation> = emptyList(),
     /** Bumped whenever the set of tiles changes, so map layers know to rebuild. */
     val version: Int = 0,
     val progress: DownloadProgress? = null,
@@ -167,6 +186,16 @@ interface TerrainData {
     fun download(label: String, bounds: GeoBounds, highDetail: Boolean, remember: Boolean = true): String?
     fun cancel()
     fun deleteAll()
+
+    /**
+     * The platform's file picker for an elevation model (a GeoTIFF of heights), copied into the
+     * elevation folder and checked ([TerrainState.imported]); null where it can't be imported.
+     */
+    @Composable
+    fun rememberElevationImporter(onStart: () -> Unit, onResult: (Result<ImportedElevation>) -> Unit): (() -> Unit)? = null
+
+    /** Removes an imported elevation model. */
+    fun removeImported(model: ImportedElevation) = Unit
 
     /** The detail of downloads nobody asked for ([ensure]): the user's last choice where there is one. */
     val autoHighDetail: Boolean get() = false
