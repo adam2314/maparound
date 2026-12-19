@@ -21,13 +21,11 @@ object OnlineLegends {
     /** Pages checked to answer (Nov 2026). */
     private val PAGES = mapOf(
         "opentopomap" to "https://opentopomap.org/about#legende",
-        "cyclosm" to "https://www.cyclosm.org/legend.html",
-        "hot" to "https://wiki.openstreetmap.org/wiki/Humanitarian_map_style",
         "usgs_topo" to "https://pubs.usgs.gov/gip/TopographicMapSymbols/topomapsymbols.pdf",
     )
 
-    /** OpenStreetMap's own style or close to it (the French and German servers' variants). */
-    private val STANDARD = setOf("osmfr", "osmde")
+    /** OpenStreetMap's own style or close to it (the German server's variant). */
+    private val STANDARD = setOf("osmde")
 
     fun of(source: OnlineSource): Info = when {
         source.kind == OnlineSource.Kind.IMAGERY -> Info.Imagery

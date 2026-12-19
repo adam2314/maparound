@@ -30,7 +30,7 @@ MAPS YOUR WAY
 • A legend for every map
 • Topo, Classic and other styles, or import your own mapsforge theme
 • Satellite imagery under the offline map's trails and labels
-• Online maps: OpenTopoMap, CyclOSM, satellite imagery, national maps (swisstopo, basemap.at, Kartverket, IGN, USGS) and your own tile servers
+• Online maps: OpenStreetMap, OpenTopoMap, satellite imagery, national maps (swisstopo, basemap.at, Kartverket, IGN, USGS) and your own tile servers
 • Raster maps such as scanned topo sheets: MBTiles, SQLiteDB and TwoNav/CompeGPS .rmap
 • 3D view with terrain relief and buildings
 

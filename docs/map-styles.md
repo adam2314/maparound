@@ -184,8 +184,8 @@ app's legend code and a my-pipeline checkout; run it again after changing either
 ## Online sources
 
 The built-in sources are listed in `shared/…/map/TileSources.kt`:
-- worldwide: OpenStreetMap France, OpenStreetMap Germany, OpenTopoMap, CyclOSM, Humanitarian, Esri
-  World Topo, Esri World Street, Satellite (Esri World Imagery);
+- worldwide: OpenStreetMap Germany, OpenTopoMap, Esri World Topo, Esri World Street, Satellite
+  (Esri World Imagery);
 - national open data, for their own country only: swisstopo (Switzerland), basemap.at (Austria),
   Kartverket Topo (Norway), Plan IGN and IGN aerial (France), USGS Topo (United States).
 

@@ -49,6 +49,9 @@ class SourceListTest {
     fun theBlockedOsmServerIsReplaced() {
         assertTrue(TileSources.builtIn.none { "tile.openstreetmap.org" in it.urlTemplate })
         assertEquals(TileSources.DEFAULT_ID, TileSources.current("osm"))
+        // OSM France's servers blocked the app: a saved choice or a link shows OpenStreetMap Germany.
+        for (id in listOf("osmfr", "cyclosm", "hot")) assertEquals("osmde", TileSources.current(id))
+        assertTrue(TileSources.builtIn.none { "openstreetmap.fr" in it.urlTemplate })
         assertEquals("opentopomap", TileSources.current("opentopomap"))
         assertTrue(TileSources.builtIn.any { it.id == TileSources.DEFAULT_ID })
     }

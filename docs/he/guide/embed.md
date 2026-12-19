@@ -66,7 +66,7 @@ lang: he
 | `mlat=…&mlon=…` | סיכה. |
 | `#track=…&n=…` | מסלול, כמו ש**הטמעה באתר** יוצרת אותו. |
 | `gpx=<כתובת>` | קובץ GPX מאתר שמאפשר את זה. |
-| `layer=<מפה>` | המפה שמוצגת: `osmfr` (OpenStreetMap, ברירת המחדל), המפות הווקטוריות `ofm_liberty` ו־`ofm_positron` (של OpenFreeMap, באפור בהיר), `opentopomap`, `cyclosm`, `hot`, `esri_topo`, `esri_street`, `esri_imagery` (לוויין), `osmde`, ולארץ שלהן `swisstopo`, `basemap_at`, `kartverket`, `ign_plan`, `ign_ortho`, `usgs_topo`. |
+| `layer=<מפה>` | המפה שמוצגת: `osmde` (OpenStreetMap, ברירת המחדל), המפות הווקטוריות `ofm_liberty` ו־`ofm_positron` (של OpenFreeMap, באפור בהיר), `opentopomap`, `esri_topo`, `esri_street`, `esri_imagery` (לוויין), ולארץ שלהן `swisstopo`, `basemap_at`, `kartverket`, `ign_plan`, `ign_ortho`, `usgs_topo`. |
 | `trails=0` | בלי שבילי ההליכה המסומנים שמצוירים מעל המפה (waymarkedtrails.org). |
 | `lang=he` או `lang=en` | השפה של הכפתורים; אחרת השפה של הדפדפן של המבקר. |
 | `data=maps` | תצוגת הנתונים על המפות של MapAround: כל אזור צבוע לפי מצב המפה שלו (נבנתה בבנייה החודשית האחרונה, ישנה יותר, אין), כמו ב[דף התמיכה]({{ '/he/support' | relative_url }}). |

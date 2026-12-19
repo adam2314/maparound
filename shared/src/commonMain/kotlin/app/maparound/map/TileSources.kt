@@ -34,7 +34,7 @@ data class OnlineSource(
 object TileSources {
     /** Pseudo-source id meaning "render the downloaded offline vector maps". */
     const val OFFLINE_ID = "offline"
-    const val DEFAULT_ID = "osmfr"
+    const val DEFAULT_ID = "osmde"
 
     /**
      * Pseudo-source id: the online map layer that suits where the map is
@@ -83,13 +83,6 @@ object TileSources {
 
     private val raster = listOf(
         OnlineSource(
-            id = "osmfr",
-            name = "OpenStreetMap France",
-            urlTemplate = "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
-            maxZoom = 20,
-            attribution = "$OSM · tiles OSM France",
-        ),
-        OnlineSource(
             id = "osmde",
             name = "OpenStreetMap Germany",
             urlTemplate = "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
@@ -103,21 +96,6 @@ object TileSources {
             maxZoom = 17,
             attribution = "$OSM, SRTM · © OpenTopoMap (CC-BY-SA)",
             kind = OnlineSource.Kind.TOPO,
-        ),
-        OnlineSource(
-            id = "cyclosm",
-            name = "CyclOSM",
-            urlTemplate = "https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
-            maxZoom = 19,
-            attribution = "$OSM · CyclOSM, OSM France",
-        ),
-        OnlineSource(
-            id = "hot",
-            name = "Humanitarian",
-            urlTemplate = "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
-            maxZoom = 19,
-            subdomains = listOf("a", "b"),
-            attribution = "$OSM · HOT, OSM France",
         ),
         OnlineSource(
             id = "esri_topo",
@@ -194,10 +172,12 @@ object TileSources {
     )
 
     /**
-     * Sources that are gone, and what replaces them. tile.openstreetmap.org refuses this app
-     * ("not following the tile usage policy"); OSM France shows the same data.
+     * Sources that are gone, and what replaces them: OpenStreetMap's own style, from the German
+     * community's server. tile.openstreetmap.org refuses this app ("not following the tile usage
+     * policy"), and OSM France's servers blocked it (2026-12): their own style ("osmfr"), CyclOSM's
+     * and the Humanitarian one ("hot").
      */
-    private val retired = mapOf("osm" to DEFAULT_ID)
+    private val retired = mapOf("osm" to DEFAULT_ID, "osmfr" to DEFAULT_ID, "cyclosm" to DEFAULT_ID, "hot" to DEFAULT_ID)
 
     /** A saved source id as it is now ([retired] ones replaced). */
     fun current(id: String): String = retired[id] ?: id
@@ -243,7 +223,6 @@ object TileSources {
 
     /** A source's name as people see it: the built-in ones that aren't names of their own, in the app's language. */
     fun title(source: OnlineSource): String = when (source.id) {
-        "hot" -> T.map.srcHumanitarian
         "esri_imagery" -> T.map.srcSatellite
         "ign_ortho" -> T.map.srcIgnAerial
         else -> source.name
@@ -251,11 +230,8 @@ object TileSources {
 
     /** What a source is, in the app's language for the built-in ones. */
     fun description(source: OnlineSource): String = when (source.id) {
-        "osmfr" -> T.map.srcOsmFrance
         "osmde" -> T.map.srcOsmGermany
         "opentopomap" -> T.map.srcOpenTopoMap
-        "cyclosm" -> T.map.srcCyclOsm
-        "hot" -> T.map.srcHot
         "esri_topo" -> T.map.srcEsriTopo
         "esri_street" -> T.map.srcEsriStreet
         "esri_imagery" -> T.map.srcEsriImagery
