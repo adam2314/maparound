@@ -57,7 +57,9 @@ fun CrashReportOffer() {
             title = { Text(if (r.stopped) T.common.stoppedTitle else T.common.crashedTitle) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(if (r.stopped) T.common.stoppedText else T.common.crashedText)
+                    // Samsung's phones have a list of apps they let run besides Android's own setting.
+                    val samsung = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+                    Text(if (!r.stopped) T.common.crashedText else if (samsung) T.common.stoppedTextSamsung else T.common.stoppedText)
                     if (r.stopped) TextButton(onClick = { CrashReports.openAppSettings(context) }) { Text(T.common.appSettings) } else Spacer(Modifier.height(12.dp))
                     Text(T.common.reportContents, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { shown = !shown }) { Text(if (shown) T.common.hideReport else T.common.showReport) }

@@ -9,6 +9,7 @@ import app.maparound.map.RemoteMap
 import app.maparound.routing.GeoPoint
 import app.maparound.shared.crypto.PureCrypto
 import app.maparound.shared.fileSystem
+import app.maparound.shared.util.Caches
 import app.maparound.shared.mapsforge.MfSelector
 import app.maparound.shared.mvt.MapsforgeToMvt
 import app.maparound.shared.net.httpGetAsync
@@ -190,6 +191,11 @@ object TransitFiles {
     private val lock = Mutex()
     private val loaded = HashMap<String, Map<String, TransitLine>>()
     private val failedAt = HashMap<String, Long>()
+
+    // Read again from their files when wanted; not while they're being read.
+    init {
+        Caches.add { if (lock.tryLock()) try { loaded.clear() } finally { lock.unlock() } }
+    }
 
     /** Where an installed map's side file is kept. */
     fun pathFor(map: LocalMap): String = map.path.removeSuffix(".map") + ".${map.sizeBytes}.transit.json"

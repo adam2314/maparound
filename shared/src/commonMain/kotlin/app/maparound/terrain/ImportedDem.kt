@@ -11,6 +11,7 @@ import app.maparound.routing.GeoPoint
 import app.maparound.shared.MappedFile
 import app.maparound.shared.fileSystem
 import app.maparound.shared.mapFile
+import app.maparound.shared.util.Caches
 import app.maparound.shared.zlibInflate
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -202,6 +203,10 @@ class ImportedDem private constructor(val path: String, private val id: Int, fil
 
         private var clock = 0L
 
+        init {
+            Caches.add(::clear)
+        }
+
         private fun key(id: Int, level: Int, block: Int): Long = (id.toLong() shl 48) or (level.toLong() shl 40) or block.toLong()
 
         fun get(id: Int, level: Int, block: Int, decode: () -> FloatArray?): FloatArray? {
@@ -226,6 +231,9 @@ class ImportedDem private constructor(val path: String, private val id: Int, fil
 
         /** Forgets [id]'s blocks (its file was removed or replaced). */
         fun forget(id: Int) = synchronized(lock) { blocks = blocks.filterKeys { (it ushr 48).toInt() != id } }
+
+        /** Forgets every block (Android asked for memory). */
+        fun clear() = synchronized(lock) { blocks = emptyMap() }
 
         internal val size: Int get() = blocks.size
     }

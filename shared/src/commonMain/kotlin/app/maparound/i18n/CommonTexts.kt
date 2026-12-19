@@ -108,6 +108,11 @@ open class CommonTexts {
     open val stoppedText = "Last time, Android stopped MapAround while it was working: sharing your location, " +
         "recording or navigating. Phones' battery savers often do this; letting MapAround run without battery " +
         "limits, in its app settings, can prevent it."
+
+    /** [stoppedText] on a Samsung phone, which also has its own list of apps it lets run. */
+    open val stoppedTextSamsung = "Last time, Android stopped MapAround while it was working: sharing your location, " +
+        "recording or navigating. Samsung's battery saving often does this. To prevent it, set Battery to Unrestricted " +
+        "in MapAround's app settings, and add MapAround to Never sleeping apps (Settings → Battery → Background usage limits)."
     open val reportContents = "The report has the app's and Android's versions, the phone model and how the app " +
         "ended (after an error, where in the app it happened), not your location. Your email app shows it before it's sent."
     open val appSettings = "App settings"
@@ -203,6 +208,10 @@ object CommonTextsHe : CommonTexts() {
     override val stoppedText = "בפעם הקודמת מערכת Android עצרה את MapAround בזמן שעבדה: שיתוף המיקום, הקלטה או ניווט. " +
         "חיסכון בסוללה בטלפונים עושה זאת לעיתים קרובות; אפשר למנוע זאת אם מאפשרים ל־MapAround לפעול בלי הגבלות סוללה, " +
         "בהגדרות האפליקציה."
+    override val stoppedTextSamsung = "בפעם הקודמת מערכת Android עצרה את MapAround בזמן שעבדה: שיתוף המיקום, הקלטה או ניווט. " +
+        "חיסכון הסוללה של Samsung עושה זאת לעיתים קרובות. כדי למנוע זאת, בהגדרות האפליקציה של MapAround יש לבחור " +
+        "בסוללה „ללא הגבלה”, ולהוסיף את MapAround לאפליקציות שאף פעם לא נכנסות למצב שינה " +
+        "(הגדרות ← סוללה ← הגבלות שימוש ברקע)."
     override val reportContents = "הדיווח כולל את גרסת האפליקציה ואת גרסת Android, את דגם הטלפון ואת האופן שבו האפליקציה " +
         "נסגרה (אחרי שגיאה: איפה באפליקציה היא קרתה), בלי המיקום שלך. אפליקציית הדוא״ל שלך מציגה אותו לפני השליחה."
     override val appSettings = "הגדרות האפליקציה"

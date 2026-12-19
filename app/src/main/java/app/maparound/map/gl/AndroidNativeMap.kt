@@ -78,6 +78,13 @@ class AndroidNativeMap(
         override fun sizeOf(key: String, value: android.graphics.Bitmap) = value.byteCount
     }
 
+    // When Android asks for memory (the app went out of sight), the images kept and MapLibre's
+    // tiles that aren't on the screen go: they're made again when wanted.
+    private val stopDropping = app.maparound.shared.util.Caches.add {
+        drawn.evictAll()
+        view.onLowMemory()
+    }
+
     private var map: MapLibreMap? = null
     private var callbacks: NativeMapCallbacks? = null
 
@@ -392,6 +399,7 @@ class AndroidNativeMap(
 
     fun onDestroy() {
         callbacks = null
+        stopDropping()
         view.onDestroy()
     }
 

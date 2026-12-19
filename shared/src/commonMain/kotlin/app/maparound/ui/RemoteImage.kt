@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import app.maparound.shared.ioDispatcher
 import app.maparound.shared.net.httpGetAsync
+import app.maparound.shared.util.Caches
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
@@ -26,6 +27,10 @@ expect fun decodeImage(bytes: ByteArray): ImageBitmap?
 private object ImageCache {
     private const val MAX = 80
     private val map = LinkedHashMap<String, ImageBitmap>()
+
+    init {
+        Caches.add { map.clear() }
+    }
 
     operator fun get(url: String): ImageBitmap? = map.remove(url)?.also { map[url] = it }
 

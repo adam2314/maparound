@@ -40,6 +40,14 @@
   and buildings' outlines included, before looking for the ones that match: 60,000 of them round
   Tel Aviv, and again for each word typed, as an earlier search didn't stop. It now reads only
   the names that match, a part of the map at a time, and an earlier search stops at once.
+- **Less memory in the background** (Android): when MapAround goes out of sight, also while it
+  records, shares or navigates, it gives back what it can make again: the map's tiles that aren't
+  on the screen, its kept images and map pieces, the imported elevation model's heights and the
+  transit lines read. A phone short of memory then has less reason to stop it. One phone stopped
+  it after a long recording with 1.1 GB in use.
+- **On Samsung phones, the "Android stopped MapAround" message names Samsung's own list too**:
+  besides setting Battery to Unrestricted in the app's settings, adding MapAround to Never
+  sleeping apps (Settings → Battery → Background usage limits).
 - **A data view's link opens what was tapped in it again** (the web app's address, `sel=`: a
   forecast, a country, a cell site): since 2026-12-11 it opened the layers without the card.
 

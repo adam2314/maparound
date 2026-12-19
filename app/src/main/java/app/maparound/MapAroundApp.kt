@@ -50,6 +50,13 @@ class MapAroundApp : Application() {
         // A paired watch follows navigation and recording.
         app.maparound.watch.PhoneWatchLink.start(this)
     }
+
+    // Out of sight (also while it records, shares or navigates with its notification): what can be
+    // made again goes, so that a phone short of memory has less reason to stop the app.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) app.maparound.shared.util.Caches.dropAll()
+    }
 }
 
 /** Tiny service locator – the app is small enough not to need a DI framework. */

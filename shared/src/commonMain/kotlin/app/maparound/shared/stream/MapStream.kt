@@ -3,6 +3,7 @@ package app.maparound.shared.stream
 import app.maparound.shared.fileSystem
 import app.maparound.shared.net.HttpException
 import app.maparound.shared.net.httpGet
+import app.maparound.shared.util.Caches
 import app.maparound.shared.util.nowMillis
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -85,6 +86,11 @@ object MapStream {
     private var offlineUntil = 0L
     private var missedAny = false
     private var lastRedo = 0L
+
+    // The pieces in memory go when Android asks for memory; those on disk stay.
+    init {
+        Caches.add { synchronized(lock) { memory.clear(); memoryBytes = 0L } }
+    }
 
     /** The file's size, from its header; checks the file against the server first (once a run). */
     internal fun fileSize(url: String): Long {

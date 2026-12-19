@@ -224,4 +224,16 @@ class ImportedDemTest {
             ImportedDem.Blocks.maxCells = before
         }
     }
+
+    @Test
+    fun theBlocksGoWhenAndroidAsksForMemory() {
+        val dem = ImportedDem.open(file(ElevationTiff(tile = 16).write(Grid(40, 40) { x, y -> x + y.toDouble() })).path)
+        val p = centre(5.0, 5.0)
+        assertEquals(10f, dem.elevation(p.lat, p.lon), 0.01f)
+        assertTrue(ImportedDem.Blocks.size > 0)
+        app.maparound.shared.util.Caches.dropAll()
+        assertEquals(0, ImportedDem.Blocks.size)
+        // Read again when wanted.
+        assertEquals(10f, dem.elevation(p.lat, p.lon), 0.01f)
+    }
 }
