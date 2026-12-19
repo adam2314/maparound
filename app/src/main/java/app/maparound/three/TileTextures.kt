@@ -44,7 +44,11 @@ interface TileTextures {
 class GlTileTextures(context: Context, styleJson: String, override val maxZoom: Int) : TileTextures {
     private val main = Handler(Looper.getMainLooper())
     private val snapshotters = ArrayBlockingQueue<MapSnapshotter>(COUNT)
+    private val all = ArrayList<MapSnapshotter>(COUNT)
     override val threads = COUNT
+
+    // Set on the main thread, where the snapshots start.
+    @Volatile private var closed = false
 
     init {
         repeat(COUNT) {
@@ -54,12 +58,16 @@ class GlTileTextures(context: Context, styleJson: String, override val maxZoom: 
                 .withCameraPosition(CameraPosition.Builder().target(LatLng(0.0, 0.0)).zoom(0.0).build())
             options.showLogo = false
             options.showAttribution = false
-            snapshotters.put(MapSnapshotter(context.applicationContext, options))
+            val s = MapSnapshotter(context.applicationContext, options)
+            all += s
+            snapshotters.put(s)
         }
     }
 
     override fun load(t: TileId): Bitmap? {
-        val s = snapshotters.take()
+        if (closed) return null
+        // Not forever: closing empties the queue.
+        val s = snapshotters.poll(TIMEOUT_S, TimeUnit.SECONDS) ?: throw IllegalStateException("no snapshotter free")
         try {
             val done = CountDownLatch(1)
             var picture: Bitmap? = null
@@ -68,6 +76,11 @@ class GlTileTextures(context: Context, styleJson: String, override val maxZoom: 
             val lat = Math.toDegrees(atan(sinh(PI * (1 - 2.0 * (t.y + 0.5) / n))))
             val lon = (t.x + 0.5) / n * 360.0 - 180.0
             main.post {
+                if (closed) {
+                    error = "closed"
+                    done.countDown()
+                    return@post
+                }
                 s.setCameraPosition(CameraPosition.Builder().target(LatLng(lat, lon)).zoom(t.z.toDouble()).bearing(0.0).tilt(0.0).build())
                 s.start(
                     { snapshot ->
@@ -94,13 +107,27 @@ class GlTileTextures(context: Context, styleJson: String, override val maxZoom: 
         }
     }
 
+    /**
+     * Stops the snapshots and empties the snapshotters' maps: MapLibre frees a snapshotter only when
+     * Java collects it, and until then it would keep its tiles (native memory, tens of MB).
+     */
     override fun close() {
-        main.post { snapshotters.forEach { runCatching { it.cancel() } } }
+        main.post {
+            if (closed) return@post
+            closed = true
+            for (s in all) {
+                runCatching { s.cancel() }
+                runCatching { s.setStyleJson(EMPTY_STYLE) }
+            }
+            all.clear()
+            snapshotters.clear()
+        }
     }
 
     companion object {
         private const val COUNT = 2
         private const val SIZE = 512
+        private const val EMPTY_STYLE = """{"version":8,"sources":{},"layers":[]}"""
         private const val TIMEOUT_S = 40L
 
         /**
@@ -138,6 +165,7 @@ class FallbackTileTextures(private val primary: TileTextures, private val fallba
     } catch (e: Exception) {
         if (!GlTileTextures.notServed(e)) throw e
         val other = synchronized(this) {
+            // Not after close: its renderers would outlive the view.
             if (!tried) {
                 tried = true
                 made = fallback()
@@ -149,7 +177,10 @@ class FallbackTileTextures(private val primary: TileTextures, private val fallba
 
     override fun close() {
         primary.close()
-        made?.close()
+        synchronized(this) {
+            tried = true
+            made?.close()
+        }
     }
 }
 

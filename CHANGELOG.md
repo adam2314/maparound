@@ -45,6 +45,11 @@
   on the screen, its kept images and map pieces, the imported elevation model's heights and the
   transit lines read. A phone short of memory then has less reason to stop it. One phone stopped
   it after a long recording with 1.1 GB in use.
+- **Fixed: the 3D view kept its memory after it closed** (Android): changing the map while in
+  3D could leave an earlier 3D view running unseen, and a closed one's hidden map pictures kept
+  their tiles. Every 3D view made is now closed when it's left, with its pictures' tiles. After
+  3D and satellite, MapAround in the background went from about 700 MB to 320 MB.
+- **The 3D view credits an imported elevation model** too, as the map does.
 - **Fixed: the 3D view ignored a map picked in Layers** (Android): satellite imagery, a
   background, a theme or another online map chosen while in 3D now shows there, the view carrying
   on from where it was. It took only what was chosen when it opened.

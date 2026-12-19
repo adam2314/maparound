@@ -139,6 +139,8 @@ fun Scene3DScreen(
     var preparing by remember { mutableStateOf<String?>(null) }
     // The view has drawn: its backdrop and credits, instead of the 2D map's.
     var drawn by remember { mutableStateOf(false) }
+    // An imported elevation model is credited, as on the 2D map.
+    val imported = LocalOfflineData.current.terrain.state.collectAsState().value.imported
 
     // The view eases back to the 2D map's look, then the screen closes with where it was.
     fun close() {
@@ -269,7 +271,7 @@ fun Scene3DScreen(
                     if (satellite) satelliteSource.attribution else null,
                     mapCredits.ifBlank { null },
                     // The relief: the 1° tiles (the apps), or the web app's own 3D tiles.
-                    terrainCredit(if (LocalOfflineData.current.webTerrain) LocalPrefs.current.terrain3dSource.value?.template else LocalPrefs.current.elevationSource.value),
+                    terrainCredit(if (LocalOfflineData.current.webTerrain) LocalPrefs.current.terrain3dSource.value?.template else LocalPrefs.current.elevationSource.value, imported),
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 3,

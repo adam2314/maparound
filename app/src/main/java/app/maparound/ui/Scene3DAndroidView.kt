@@ -86,6 +86,7 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
     // the 2D map shows meanwhile. Then it turns into the view in one go, with nothing popping in.
     var ready by remember { mutableStateOf(!args.intro) }
     val first = remember { FirstEngine() }
+    val engines = remember { Engines() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     LaunchedEffect(size.width > 0 && size.height > 0) {
         if (ready || size.width <= 0 || size.height <= 0) return@LaunchedEffect
@@ -112,7 +113,7 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
         }
         // The engine reads the relief that's there now; what the view shows first loads.
         args.onPreparing(T.map.loadingRelief)
-        val e3 = makeEngine(context, args.satellite, grid)
+        val e3 = engines.make(context, args.satellite, grid)
         first.engine = e3
         val plan = e3.engine.prepareIntro(args.camera, size.width.toFloat() / size.height, args.exaggeration, args.buildings)
         val since = System.currentTimeMillis()
@@ -134,8 +135,13 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
             shownLook = look
         }
     }
-    // Closed before the view came: the engine made for it goes too.
-    DisposableEffect(Unit) { onDispose { first.engine?.engine?.close(); first.engine = null } }
+    // Leaving 3D: every engine made here goes, whichever view had it (or none).
+    DisposableEffect(Unit) {
+        onDispose {
+            first.engine = null
+            engines.closeAll()
+        }
+    }
     LaunchedEffect(Unit) {
         var problem: String? = null
         while (true) {
@@ -175,7 +181,9 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
         AndroidView(
             factory = { ctx ->
                 // The engine that loaded the first view, else a new one (a rebuild, satellite on/off).
-                val e3 = first.engine?.also { first.engine = null } ?: makeEngine(ctx, args.satellite, grid)
+                val e3 = first.engine?.also { first.engine = null } ?: engines.make(ctx, args.satellite, grid)
+                // The view it replaces (a rebuild) closes its engine as it goes; any other made here goes now.
+                engines.keepOnly(e3)
                 // A rebuild (new elevation data) carries on where the view was, without the intro.
                 val start = lastCamera
                 Scene3DView(ctx, start ?: args.camera, e3.engine, intro = args.intro && start == null).also {
@@ -228,6 +236,38 @@ private class Engine3D(val engine: TerrainEngine) {
 /** The engine made before the first view, until the view takes it. */
 private class FirstEngine {
     var engine: Engine3D? = null
+}
+
+/**
+ * The engines a 3D view made (on the main thread): each holds MapLibre renderers for its pictures,
+ * whose memory is outside Java's, so none may outlive its view. A rebuild's new view keeps only its
+ * own; leaving 3D closes them all, and asks for the closed renderers' memory back.
+ */
+private class Engines {
+    private val made = ArrayList<Engine3D>()
+
+    fun make(ctx: Context, satellite: Boolean, grid: app.maparound.tools.CoordFormat?): Engine3D =
+        makeEngine(ctx, satellite, grid).also { made += it }
+
+    fun keepOnly(keep: Engine3D) {
+        made.filter { it !== keep }.forEach { it.engine.close() }
+        made.retainAll { it === keep }
+    }
+
+    fun closeAll() {
+        made.forEach { it.engine.close() }
+        made.clear()
+        // MapLibre frees a renderer when Java collects it, which nothing else prompts.
+        Thread({
+            Thread.sleep(GC_AFTER_MS)
+            Runtime.getRuntime().gc()
+            System.runFinalization()
+        }, "3d-closed").apply { isDaemon = true }.start()
+    }
+
+    private companion object {
+        const val GC_AFTER_MS = 3_000L
+    }
 }
 
 /**
