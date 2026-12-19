@@ -74,6 +74,11 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
     val showGrid = AppGraph.prefs.showGrid.collectAsState().value
     val gridFormat = AppGraph.prefs.coordFormat.collectAsState().value
     val grid = gridFormat.takeIf { showGrid }
+    // Layers works in 3D too: another map picked there (satellite imagery, a background, a theme, a
+    // map downloaded) rebuilds the view with it, carrying on from where it is. Not before the first
+    // view is there: that one may have been made with the old map, and is rebuilt once it is.
+    val look = mapLook()
+    var shownLook by remember { mutableStateOf(look) }
     // Elevation around the camera, fetched as the view moves; cells that didn't come aren't asked again.
     val tried = remember { HashSet<Pair<Int, Int>>() }
 
@@ -123,6 +128,12 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
         args.onPreparing(null)
         ready = true
     }
+    LaunchedEffect(look, ready) {
+        if (ready && look != shownLook) {
+            glView?.let { lastCamera = it.camera }
+            shownLook = look
+        }
+    }
     // Closed before the view came: the engine made for it goes too.
     DisposableEffect(Unit) { onDispose { first.engine?.engine?.close(); first.engine = null } }
     LaunchedEffect(Unit) {
@@ -160,7 +171,7 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     Box(args.modifier.onSizeChanged { size = it }) {
-    if (ready) key(terrainVersion, grid) {
+    if (ready) key(terrainVersion, grid, shownLook) {
         AndroidView(
             factory = { ctx ->
                 // The engine that loaded the first view, else a new one (a rebuild, satellite on/off).
@@ -188,6 +199,25 @@ fun Scene3DAndroidView(args: Scene3DViewArgs) {
         )
     }
     }
+}
+
+/** What [makeEngine] draws the map from, as the 2D map has it: the view is rebuilt when it changes. */
+@Composable
+private fun mapLook(): List<Any?> {
+    val prefs = AppGraph.prefs
+    return listOf(
+        prefs.baseLayer.collectAsState().value,
+        prefs.customSources.collectAsState().value,
+        prefs.mapTheme.collectAsState().value,
+        prefs.styleChoices.collectAsState().value,
+        prefs.contours.collectAsState().value,
+        prefs.trails.collectAsState().value,
+        prefs.mapBackground.collectAsState().value,
+        prefs.vectorOnBackground.collectAsState().value,
+        AppGraph.mapFiles.files.collectAsState().value,
+        AppGraph.rasters.maps.collectAsState().value,
+        AppGraph.streaming.maps.collectAsState().value,
+    )
 }
 
 /** The 3D view's engine, and the view it wakes when tiles are ready (set once the view exists). */
@@ -231,7 +261,7 @@ private fun makeEngine(ctx: Context, satellite: Boolean, grid: app.maparound.too
     val style = GlStyles.styleFor((base as? BaseMap.Offline)?.theme).build(base, service, forTextures = true)
     val maxZoom = online?.maxZoom?.coerceAtMost(18) ?: 17
     // An online map that isn't the world's (a region's, swisstopo, or IGN's imagery) hasn't got every
-    // tile: the world's (OSM France, or Esri's imagery) where it hasn't.
+    // tile: the world's (OpenStreetMap Germany's, or Esri's imagery) where it hasn't.
     val world = TileSources.builtIn.first { it.id == if (satellite) "esri_imagery" else TileSources.DEFAULT_ID }
     val worldStyle = online?.takeIf { it.id != world.id }?.let {
         GlStyles.styleFor(null).build(BaseMap.Online(world), service, forTextures = true)

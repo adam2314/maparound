@@ -45,6 +45,9 @@
   on the screen, its kept images and map pieces, the imported elevation model's heights and the
   transit lines read. A phone short of memory then has less reason to stop it. One phone stopped
   it after a long recording with 1.1 GB in use.
+- **Fixed: the 3D view ignored a map picked in Layers** (Android): satellite imagery, a
+  background, a theme or another online map chosen while in 3D now shows there, the view carrying
+  on from where it was. It took only what was chosen when it opened.
 - **On Samsung phones, the "Android stopped MapAround" message names Samsung's own list too**:
   besides setting Battery to Unrestricted in the app's settings, adding MapAround to Never
   sleeping apps (Settings → Battery → Background usage limits).
