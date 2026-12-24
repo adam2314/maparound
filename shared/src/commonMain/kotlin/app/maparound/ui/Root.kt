@@ -47,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +59,7 @@ import app.maparound.party.LocalParty
 import app.maparound.party.PartyEvent
 import app.maparound.share.Incoming
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 enum class Tab(val icon: ImageVector) {
     Map(Icons.Filled.Map),
@@ -123,14 +125,24 @@ fun MapAroundRoot(
     // Finish what was going on before the app was closed (downloads, recordings, party sharing).
     LaunchedEffect(Unit) { onStart() }
     val incoming by Incoming.pending.collectAsState()
+    // consume() changes `incoming`, which restarts the effect below and cancels it: the message is
+    // shown in a scope of its own, or it went at once (every message about something shared did:
+    // a link that couldn't be opened looked like MapAround ignoring it).
+    val messageScope = rememberCoroutineScope()
     LaunchedEffect(incoming) {
         when (val i = incoming) {
             null -> Unit
             is Incoming.Item.Message -> {
                 Incoming.consume()
-                snackbar.showSnackbar(i.text)
+                messageScope.launch { snackbar.showSnackbar(i.text) }
             }
-            else -> tab = Tab.Map // the map screen shows it
+            // The map screen shows it: Settings (over the whole screen on a phone) gives way too, or
+            // the map moved under it, out of sight; and "Opening the shared link…" goes, it's open.
+            else -> {
+                tab = Tab.Map
+                settingsOpen = false
+                snackbar.currentSnackbarData?.dismiss()
+            }
         }
     }
     // Party: open invites, announce joins and alerts.

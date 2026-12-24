@@ -44,6 +44,21 @@ class SharedLinksTest {
     }
 
     @Test
+    fun linksThatOnlyNameThePlace() {
+        // Where some places shared from Google Maps lead: their name and address, no position.
+        val search = "https://www.google.com/maps?q=2645+Haste+St,+Berkeley,+CA+94704&ftid=0x80857c2e3b98cb3d:0x8c19fea49dd3ba4d&entry=gps"
+        assertNull(SharedLinks.parse(search))
+        assertEquals("2645 Haste St, Berkeley, CA 94704", SharedLinks.placeName(search))
+        assertEquals("קפה לנדוור, דיזנגוף 1", SharedLinks.placeName("https://maps.google.com/maps?q=%D7%A7%D7%A4%D7%94+%D7%9C%D7%A0%D7%93%D7%95%D7%95%D7%A8,+%D7%93%D7%99%D7%96%D7%A0%D7%92%D7%95%D7%A3+1&ftid=0x1"))
+        assertEquals("Masada", SharedLinks.placeName("Look\nhttps://www.google.com/maps/place/Masada/data=!4m2!3m1!1s0x15029b4a6a9b9b0d:0x7b5e5d4b"))
+        assertEquals("Herzl 5, Tel Aviv", SharedLinks.placeName("geo:0,0?q=Herzl+5,+Tel+Aviv"))
+        // Links that say where, or aren't maps: nothing to look up.
+        assertNull(SharedLinks.placeName("https://www.google.com/maps/search/?api=1&query=32.0853%2C34.7818"))
+        assertNull(SharedLinks.placeName("https://www.google.com/search?q=pizza"))
+        assertNull(SharedLinks.placeName("see you at 7"))
+    }
+
+    @Test
     fun otherMapsAndPlainText() {
         assertAt(point("https://www.openstreetmap.org/?mlat=47.1301&mlon=9.5806#map=16/47.1301/9.5806"), 47.1301, 9.5806)
         assertAt(point("https://www.openstreetmap.org/#map=14/31.7683/35.2137"), 31.7683, 35.2137)

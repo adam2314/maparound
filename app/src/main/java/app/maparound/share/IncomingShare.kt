@@ -1,6 +1,7 @@
 package app.maparound.share
 
 import android.content.Context
+import androidx.car.app.CarContext
 import app.maparound.share.Incoming.Item
 import android.content.Intent
 import android.net.Uri
@@ -38,7 +39,8 @@ object IncomingShare {
         intent ?: return false
         val app = context.applicationContext
         when (intent.action) {
-            Intent.ACTION_VIEW -> {
+            // A navigation request on the phone (Android Auto's, sent to the activity): the place, as a link to it.
+            Intent.ACTION_VIEW, CarContext.ACTION_NAVIGATE -> {
                 val data = intent.data ?: return false
                 return when (data.scheme?.lowercase()) {
                     "content", "file" -> { importFile(app, data, intent.type); true }
@@ -46,14 +48,18 @@ object IncomingShare {
                 }
             }
             Intent.ACTION_SEND -> {
+                // What came, without its contents: to tell, next time, how an app that isn't understood shares.
+                android.util.Log.i(TAG, "Shared: type=${intent.type} extras=${runCatching { intent.extras?.keySet()?.joinToString() }.getOrNull()} clip=${intent.clipData?.itemCount}")
                 val stream = stream(intent)
-                if (stream != null) {
+                val text = sharedText(intent)
+                // A file shared as a file (GPX, .map) is the thing; beside shared text (a place's link
+                // with its picture, as from Google Maps) the text is.
+                if (stream != null && (intent.type?.startsWith("text/plain") != true || text.isBlank())) {
                     importFile(app, stream, intent.type)
                     return true
                 }
-                val text = listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getStringExtra(Intent.EXTRA_TEXT))
-                    .joinToString("\n").ifBlank { return false }
-                handleText(app, text)
+                // Never nothing at all: MapAround opening and showing nothing looks like it ignored the pin.
+                if (text.isBlank()) Incoming.pending.value = Item.Message(T.map.noLocationShared) else handleText(app, text)
                 return true
             }
             Intent.ACTION_SEND_MULTIPLE -> {
@@ -81,23 +87,43 @@ object IncomingShare {
         val near = AppGraph.prefs.lastPosition()?.let { app.maparound.routing.GeoPoint(it.lat, it.lon) }
         Incoming.fromText(text, near)?.let { Incoming.pending.value = it; return }
         val short = SharedLinks.shortLink(text)
-        if (short == null) {
+        if (short == null && SharedLinks.placeName(text) == null) {
             Incoming.pending.value = Item.Message(T.map.noLocationShared)
             return
         }
         Incoming.pending.value = Item.Message(T.map.openingSharedLink)
         scope.launch {
-            val resolved = withContext(Dispatchers.IO) { runCatching { resolve(short) }.getOrNull() }
+            val resolved = short?.let { withContext(Dispatchers.IO) { runCatching { resolve(it) }.getOrNull() } }
             // Keep a label from the original text (e.g. the place name above the link).
-            val label = text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && !it.contains("://") && it.length <= 60 }
+            val label = text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() && !it.contains("://") && !it.startsWith("geo:", ignoreCase = true) && it.length <= 60 }
             val shared = resolved?.let { SharedLinks.parse(it) }?.let { s ->
                 if (s is Shared.Point && s.label == null && label != null) s.copy(label = label) else s
             }
+                // A link that only names the place (some of Google Maps' places lead to their name and address).
+                ?: (resolved ?: text.takeIf { short == null })?.let(SharedLinks::placeName)?.let { name ->
+                    withContext(Dispatchers.IO) { lookUp(name, label, near) }
+                }
             if (shared != null) Incoming.pending.value = Incoming.of(shared)
             else Incoming.pending.value = Item.Message(
-                if (resolved == null) T.map.couldntOpenLink else T.map.linkWithoutCoordinates,
+                if (short != null && resolved == null) T.map.couldntOpenLink else T.map.linkWithoutCoordinates,
             )
         }
+    }
+
+    /**
+     * A place a link only names ("Café X, Herzl 5, Tel Aviv"), found with MapAround's search: the
+     * name whole, else its address alone (what follows the place's own name). With its address it
+     * is looked up as written (near [near], the search put Herzl 1 in Zikhron Ya'akov before Herzl
+     * 1, Haifa); a bare name near [near], where the map last was. Blocking.
+     */
+    private fun lookUp(name: String, label: String?, near: app.maparound.routing.GeoPoint?): Shared.Point? {
+        val address = name.substringAfter(',', "").trim()
+        for (query in listOf(name, address).filter { it.isNotEmpty() }.distinct()) {
+            val around = near.takeIf { ',' !in query }
+            val found = runCatching { app.maparound.search.SearchService.online(query, around) }.getOrNull()?.firstOrNull() ?: continue
+            return Shared.Point(found.lat, found.lon, label ?: name.substringBefore(',').trim(), null)
+        }
+        return null
     }
 
     /**
@@ -163,6 +189,7 @@ object IncomingShare {
 
     /** The biggest GPX file a link brings: a week's recording is a few MB. */
     private const val MAX_DOWNLOAD = 30_000_000
+    private const val TAG = "IncomingShare"
 
     /** Follows redirects by hand (Google short links), unwrapping consent pages. */
     private fun resolve(start: String): String? {
@@ -187,6 +214,25 @@ object IncomingShare {
             }
         }
         return url
+    }
+
+    /**
+     * The text shared: its subject and text, read as any text (apps such as Google Maps may send
+     * styled text, which reading it as a plain string misses: that ignored their pins), else
+     * what's in its clip (text, or a link).
+     */
+    private fun sharedText(intent: Intent): String {
+        val parts = listOfNotNull(
+            intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT),
+            intent.getCharSequenceExtra(Intent.EXTRA_TEXT),
+        ).map { it.toString() }.filter { it.isNotBlank() }
+        if (parts.isNotEmpty()) return parts.joinToString("\n")
+        val clip = intent.clipData ?: return ""
+        return (0 until clip.itemCount).mapNotNull { i ->
+            val item = clip.getItemAt(i)
+            item.text?.toString()?.takeIf { it.isNotBlank() }
+                ?: item.uri?.takeIf { it.scheme?.lowercase() in setOf("http", "https", "geo") }?.toString()
+        }.joinToString("\n")
     }
 
     private fun stream(intent: Intent): Uri? =

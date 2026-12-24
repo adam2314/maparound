@@ -52,6 +52,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Navigation requests ("navigate to X": Assistant, other apps). Android Auto looks for
+                 them here, on the phone's activity (quality guideline NF-6); in the car they reach
+                 the car service's session (MapAroundCarService below). -->
+            <intent-filter>
+                <action android:name="androidx.car.app.action.NAVIGATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="geo" />
+                <data android:scheme="geo.offline" />
+            </intent-filter>
             <!-- Locations from other apps: geo:lat,lon -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -158,6 +167,7 @@
         <!-- QR scanner (zxing): allow portrait. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:exported="false"
             android:screenOrientation="fullSensor"
             tools:replace="screenOrientation" />
 

@@ -945,6 +945,12 @@ fun MapScreen(
     NavigationEffects()
 
     // ---- things other apps shared with us ---------------------------------------------------------
+    // Over the map: Layers, its legend, search, the 3D view (taken here: what's shared closes them).
+    var showLayers by remember { mutableStateOf(false) }
+    var showLegend by remember { mutableStateOf(false) }
+    var scene3d by remember { mutableStateOf<app.maparound.three.Camera3D?>(null) }
+    var scene3dControl by remember { mutableStateOf<Scene3DControl?>(null) }
+    var searching by remember { mutableStateOf(false) }
     // The embedded map's track: its name, length and climb over the map (it isn't kept anywhere),
     // and only the last one given (another link in its address replaces it).
     var embedTitle by remember { mutableStateOf<String?>(null) }
@@ -956,7 +962,31 @@ fun MapScreen(
         // consume() changes `incoming`, which restarts this effect and cancels it: anything that waits
         // (a snackbar) goes in the screen's scope.
         LaunchedEffect(incoming) {
-            when (val i = incoming) {
+            val i = incoming
+            // What was left open over the map (search, Layers, the 3D view, a card, a dialog) gives
+            // way: what's shared is shown on the map, not moved to under it, out of sight.
+            if (i != null && i !is Incoming.Item.Message) {
+                searching = false
+                showLayers = false
+                showLegend = false
+                if (scene3d != null) {
+                    scene3d = null
+                    scene3dControl = null
+                    controller.endNavigation()
+                }
+                shareTarget = null
+                whatsHere = null
+                viewPhoto = null
+                editPlace = null
+                saveDialog = false
+                selectedPlace = null
+                selectedTrack = null
+                selectedParty = null
+                dataSelected = null
+                queried = null
+                showMe = false
+            }
+            when (i) {
                 is Incoming.Item.Point -> {
                     Incoming.consume()
                     val p = i.point
@@ -1018,8 +1048,6 @@ fun MapScreen(
     TakeIncoming()
 
 
-    var showLayers by remember { mutableStateOf(false) }
-    var showLegend by remember { mutableStateOf(false) }
     // The drawers over the map (tools, planner, a replayed history) folded away; open again each time they open.
     var toolsFolded by rememberSaveable { mutableStateOf(false) }
     var plannerFolded by rememberSaveable { mutableStateOf(false) }
@@ -1040,9 +1068,6 @@ fun MapScreen(
     val dataDrawer = !bigScreen && dataView && stats != null && pin == null && !navActive && !replayOn && !planner.active && !tools.active
     // A drawer over a phone's map: the zoom, record and 3D buttons give way to it.
     val drawerUp = !bigScreen && !navActive && (dataDrawer || tools.active || planner.active || replayOn)
-    var scene3d by remember { mutableStateOf<app.maparound.three.Camera3D?>(null) }
-    var scene3dControl by remember { mutableStateOf<Scene3DControl?>(null) }
-    var searching by remember { mutableStateOf(false) }
 
     /**
      * The map's button column, the same in 2D and 3D: search, layers, route and tools, 3D, the zoom

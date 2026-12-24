@@ -36,6 +36,22 @@ object SharedLinks {
             .find(text)?.value
 
     /**
+     * The place a link only names, without where it is: Google Maps' search (`?q=Café X, Herzl 5,
+     * Tel Aviv&ftid=0x…`, where some places shared from Google Maps lead) or place page without a
+     * position, or a geo: address (`geo:0,0?q=Herzl 5, Tel Aviv`). MapAround looks the name up.
+     * Null when the text has no such link (or its link says where: [parse]).
+     */
+    fun placeName(text: String): String? {
+        val link = Regex("""https?://(?:www\.|maps\.)?google\.[a-z.]+/[^\s]*|geo:[^\s]*""", RegexOption.IGNORE_CASE).find(text)?.value ?: return null
+        if (link.startsWith("http", ignoreCase = true) && !Regex("""//maps\.|/maps""", RegexOption.IGNORE_CASE).containsMatchIn(link)) return null
+        val raw = Regex("""[?&](?:q|query)=([^&#]+)""").find(link)?.groupValues?.get(1)
+            ?: Regex("""/maps/place/([^/@?#]+)""").find(link)?.groupValues?.get(1)
+            ?: return null
+        val name = runCatching { urlDecode(raw) }.getOrDefault(raw.replace('+', ' ')).trim()
+        return name.takeIf { it.isNotEmpty() && app.maparound.tools.Coords.parse(it) == null }
+    }
+
+    /**
      * A GPX file's address in a text: a link to a `.gpx` file, or the web app's `?gpx=<link>`.
      * Null if there's none.
      */
