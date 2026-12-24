@@ -80,6 +80,34 @@ object NavigationSession {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
+    /**
+     * Test drive ([TestDrive]): navigation drives itself along its route, and the GPS's fixes are
+     * left out. The car turns it on (Android Auto's auto drive) and off when its session ends.
+     * Navigation going on when it ends was made up, so it stops.
+     */
+    var testDrive: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) {
+                navigator?.let { drive(it, _state.value.progress?.alongM ?: 0.0) }
+            } else {
+                stop()
+                driveJob?.cancel()
+                driveJob = null
+                _driven.value = null
+            }
+        }
+
+    private val _driven = MutableStateFlow<GeoFix?>(null)
+
+    /**
+     * Where the test drive is: the car's position for the screens while [testDrive] is on, once a
+     * drive has started (it stays where the drive stopped). Null otherwise.
+     */
+    val driven: StateFlow<GeoFix?> = _driven.asStateFlow()
+    private var driveJob: Job? = null
+
     /** A place the route still has to go to, with its stop number (null = the destination). */
     private class Target(val point: GeoPoint, val number: Int?)
 
@@ -211,6 +239,8 @@ object NavigationSession {
         line = null
         lastFix = null
         _state.value = State(profile = _state.value.profile)
+        // A test drive halts where it was.
+        _driven.value = _driven.value?.copy(speedMps = 0f)
         speaker?.stop()
     }
 
@@ -221,6 +251,7 @@ object NavigationSession {
 
     fun onFix(fix: GeoFix) {
         val nav = navigator ?: return
+        if (testDrive) return // the test drive's position, not the GPS's
         val last = lastFix
         if (last != null && fix.timeMs <= last.timeMs) return // the same fix from another listener
         if (nowMillis() - fix.timeMs > STALE_MS) return // a cached "last known" position
@@ -299,8 +330,30 @@ object NavigationSession {
             progress = _state.value.progress.takeIf { fromHere },
         )
         readRoads(nav)
-        // Straight away from the last fix, so the new route is announced without waiting for GPS.
-        if (fromHere) lastFix?.let { apply(nav, it) }
+        if (testDrive) {
+            drive(nav, 0.0)
+        } else if (fromHere) {
+            // Straight away from the last fix, so the new route is announced without waiting for GPS.
+            lastFix?.let { apply(nav, it) }
+        }
+    }
+
+    /** The test drive along [nav]'s route from [fromM] metres along it, a fix a second, to its end. */
+    private fun drive(nav: Navigator, fromM: Double) {
+        driveJob?.cancel()
+        val drive = TestDrive(nav.route, nav.profile)
+        driveJob = scope.launch {
+            var along = fromM
+            while (navigator === nav) {
+                val fix = drive.fixAt(along, nowMillis())
+                _driven.value = fix
+                lastFix = fix
+                apply(nav, fix)
+                if (along >= drive.lengthM) break
+                delay(DRIVE_TICK_MS)
+                along += drive.speedMps * DRIVE_TICK_MS / 1000.0
+            }
+        }
     }
 
     /**
@@ -348,6 +401,8 @@ object NavigationSession {
         roadsJob = null
         endJob?.cancel()
         endJob = null
+        driveJob?.cancel()
+        driveJob = null
     }
 
     /** Times along a line that wasn't planned: a bike's and a car's speed, m/s. */
@@ -363,6 +418,9 @@ object NavigationSession {
     /** Roads read at once for a new route, then in batches of [ROADS_BATCH]. */
     private const val FIRST_ROADS = 4
     private const val ROADS_BATCH = 24
+
+    /** How often the test drive moves, ms. */
+    private const val DRIVE_TICK_MS = 1000L
 
     private const val STALE_MS = 60_000L
     private const val REROUTE_GAP_MS = 15_000L

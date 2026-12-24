@@ -199,7 +199,14 @@ open class NavTexts {
     open val carMap = "Map"
     open val carSatellite = "Satellite"
     open val carStarting = "Starting…"
-    open val carAllowLocation = "Allow location in MapAround on your phone"
+    /**
+     * Sends the driver to the phone: Android Auto requires saying to look at it only when it's
+     * safe (quality guideline VI-1), as [carNoOfflineMaps] does.
+     */
+    open val carAllowLocation = "When it's safe, allow location for MapAround on your phone"
+
+    /** A route is being calculated for the car (a place picked, "navigate to"). */
+    open val carFindingRoute = "Finding the route…"
 
     /** The planned route's length: "route 12.5 km". */
     open fun carRoute(distance: String) = "route $distance"
@@ -210,7 +217,10 @@ open class NavTexts {
 
     /** A track is being recorded. */
     open val carRecording = "recording"
-    open val carNoOfflineMaps = "no offline maps: download them on the phone"
+
+    /** Android Auto's test drive is on: navigation drives itself along the route. */
+    open val carTestDrive = "test drive"
+    open val carNoOfflineMaps = "no offline maps: download them on the phone when parked"
 
     /** The car's search (and Assistant's "navigate to X"); a command MapAround hasn't got. */
     open val carSearchHint = "Search for a place"
@@ -234,6 +244,9 @@ open class NavTexts {
 
     /** The route's turns as a list. */
     open val turns = "Turns"
+
+    /** A turn in the car's list that's behind us. */
+    open val turnPassed = "passed"
 }
 
 /** Hebrew. */
@@ -362,12 +375,14 @@ object NavTextsHe : NavTexts() {
     override val carMap = "מפה"
     override val carSatellite = "לוויין"
     override val carStarting = "בטעינה…"
-    override val carAllowLocation = "יש לאשר ל־MapAround גישה למיקום בטלפון"
+    override val carAllowLocation = "כשבטוח לעשות זאת, יש לאשר ל־MapAround גישה למיקום בטלפון"
+    override val carFindingRoute = "מחשבים מסלול…"
     override fun carRoute(distance: String) = "מסלול $distance"
     override val carPartySos = "SOS בקבוצה!"
     override fun carPartyOnMap(n: Int) = "קבוצה: $n במפה"
     override val carRecording = "בהקלטה"
-    override val carNoOfflineMaps = "אין מפות אופליין: אפשר להוריד אותן בטלפון"
+    override val carTestDrive = "נסיעת מבחן"
+    override val carNoOfflineMaps = "אין מפות אופליין: אפשר להוריד אותן בטלפון כשהרכב עומד"
     override val carSearchHint = "חיפוש מקום"
     override fun carNothingFound(query: String) = "לא נמצא דבר עבור „$query”"
     override val carNotSupported = "לא זמין ב־MapAround"
@@ -379,4 +394,5 @@ object NavTextsHe : NavTexts() {
     override fun more(amount: String) = "עוד $amount"
     override fun less(amount: String) = "$amount פחות"
     override val turns = "פניות"
+    override val turnPassed = "עברנו"
 }

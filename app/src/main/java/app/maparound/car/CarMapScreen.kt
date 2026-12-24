@@ -116,16 +116,22 @@ class CarMapScreen(
             .setActionStrip(actions.build())
             .setMapActionStrip(mapActions)
             .setPanModeListener { }
-        if (nav.active) {
-            template.setNavigationInfo(navigation.info(nav))
-            navigation.estimate(nav)?.let { template.setDestinationTravelEstimate(it) }
-        } else {
-            template.setNavigationInfo(MessageInfo.Builder(s.title).setText(s.text).build())
+        when {
+            nav.active -> {
+                template.setNavigationInfo(navigation.info(nav))
+                navigation.estimate(nav)?.let { template.setDestinationTravelEstimate(it) }
+            }
+            // A place picked or asked for: the route being found, or why there's none.
+            planner.active && planner.busy -> template.setNavigationInfo(MessageInfo.Builder(T.nav.carFindingRoute).build())
+            planner.active && planner.route == null && planner.error != null ->
+                template.setNavigationInfo(MessageInfo.Builder(T.nav.noRouteFound).setText(planner.error.orEmpty()).build())
+            else -> template.setNavigationInfo(MessageInfo.Builder(s.title).setText(s.text).build())
         }
         return template.build()
     }
 
-    private fun icon(res: Int) = CarIcon.Builder(IconCompat.createWithResource(carContext, res)).build()
+    /** One of the app's white icons, tinted by the car for its contrast rules (quality guideline VD-1). */
+    private fun icon(res: Int) = CarIcon.Builder(IconCompat.createWithResource(carContext, res)).setTint(CarColor.DEFAULT).build()
 
     /** A short label as a map button's icon ("2D"), white on clear so the car tints it as its own. */
     private fun textIcon(text: String): CarIcon {

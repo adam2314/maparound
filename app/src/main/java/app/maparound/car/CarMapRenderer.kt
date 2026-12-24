@@ -7,6 +7,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.location.Location
 import android.location.LocationManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
@@ -29,6 +30,7 @@ import app.maparound.routing.NavigationSession
 import app.maparound.routing.PlannerSession
 import app.maparound.routing.RouteProfile
 import app.maparound.share.GeoRequest
+import app.maparound.sensors.GeoFix
 import app.maparound.sensors.LocationSource
 import app.maparound.sensors.bestAltitude
 import app.maparound.sensors.hasLocationPermission
@@ -234,14 +236,15 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
     fun goTo(p: GeoPoint, profile: RouteProfile?, mode: GeoRequest.Mode) {
         setFollowing(false)
         map?.animateTo(p.lat, p.lon, minZoom = 13)
-        val me = location
-        if (me == null) {
+        val from = location?.let { GeoPoint(it.latitude, it.longitude) }
+            // A test drive needs no GPS: it starts where the map last was.
+            ?: here().takeIf { NavigationSession.testDrive }
+        if (from == null) {
             pending = Triple(p, profile, mode)
             return
         }
         pending = null
         val nav = NavigationSession.state.value
-        val from = GeoPoint(me.latitude, me.longitude)
         val via = mode == GeoRequest.Mode.ADD_STOP && nav.active
         val stops = if (via) listOfNotNull(from, p, nav.route?.points?.lastOrNull()) else listOf(from, p)
         // By car, or by jeep when that's what the planner was last set to.
@@ -344,16 +347,35 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
                 pushStatus()
             }
             LocationSource.updates(carContext).collect { loc ->
-                location = loc
-                pending?.let { (p, profile, mode) -> goTo(p, profile, mode) }
-                c.updateLocation(loc.toGeoFix())
-                // The navigation service feeds it too; the same fix counts once.
-                if (NavigationSession.state.value.active) NavigationSession.onFix(loc.toGeoFix())
-                if (following) centerOn(loc.latitude, loc.longitude)
-                pushStatus()
+                // A test drive's position stands in for the GPS's once it has started.
+                if (NavigationSession.driven.value == null) onLocation(c, loc)
             }
         }
+        s.launch {
+            NavigationSession.driven.collect { fix -> fix?.let { onLocation(c, it.toLocation()) } }
+        }
         pushStatus()
+    }
+
+    private fun onLocation(c: AndroidMapSurface, loc: Location) {
+        location = loc
+        pending?.let { (p, profile, mode) -> goTo(p, profile, mode) }
+        c.updateLocation(loc.toGeoFix())
+        // The navigation service feeds it too; the same fix counts once.
+        if (NavigationSession.state.value.active) NavigationSession.onFix(loc.toGeoFix())
+        if (following) centerOn(loc.latitude, loc.longitude)
+        pushStatus()
+    }
+
+    /** A test drive's fix as the GPS would give it. */
+    private fun GeoFix.toLocation() = Location(LocationManager.GPS_PROVIDER).also { l ->
+        l.latitude = lat
+        l.longitude = lon
+        accuracyM?.let { l.accuracy = it }
+        speedMps?.let { l.speed = it }
+        bearingDeg?.let { l.bearing = it }
+        l.time = timeMs
+        l.elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
     }
 
     private fun pushStatus() {
@@ -382,6 +404,7 @@ class CarMapRenderer(private val carContext: CarContext, lifecycle: Lifecycle) :
             parts += if (members.any { it.sos }) T.nav.carPartySos else T.nav.carPartyOnMap(members.count { it.position != null })
         }
         if (TrackRecorder.state.value.recording) parts += T.nav.carRecording
+        if (NavigationSession.testDrive) parts += T.nav.carTestDrive
         if (AppGraph.mapFiles.files.value.isEmpty() && TileSources.find(AppGraph.prefs.baseLayer.value, AppGraph.prefs.customSources.value) == null && !satellite) {
             parts += T.nav.carNoOfflineMaps
         }

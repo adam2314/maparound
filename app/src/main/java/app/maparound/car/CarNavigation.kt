@@ -66,6 +66,13 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
     override fun onCreate(owner: LifecycleOwner) {
         manager.setNavigationManagerCallback(object : NavigationManagerCallback {
             override fun onStopNavigation() = NavigationSession.stop()
+
+            // Android Auto's test drive (quality guideline NF-7, how its reviewers try navigation):
+            // from now on guidance drives along the route by itself, until this car session ends.
+            override fun onAutoDriveEnabled() {
+                Log.i(TAG, "Car: test drive on")
+                NavigationSession.testDrive = true
+            }
         })
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = s
@@ -93,6 +100,8 @@ class CarNavigation(private val carContext: CarContext, lifecycle: Lifecycle) : 
             tellCar("navigationEnded") { manager.navigationEnded() }
         }
         runCatching { manager.clearNavigationManagerCallback() }
+        // The test drive ends with the car session (navigation it drove stops).
+        NavigationSession.testDrive = false
     }
 
     private var lastStartTry = 0L

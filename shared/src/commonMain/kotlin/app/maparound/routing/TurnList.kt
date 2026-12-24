@@ -38,5 +38,5 @@ object TurnList {
         return left.mapIndexed { i, s -> if (i == 0) s.copy(gapM = (s.atM - alongM).coerceAtLeast(0.0)) else s }
     }
 
-    private const val JUST_PASSED_M = 5.0
+    const val JUST_PASSED_M = 5.0
 }

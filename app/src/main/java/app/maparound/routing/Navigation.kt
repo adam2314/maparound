@@ -151,6 +151,9 @@ class NavigationService : Service() {
     private var shownTitle = ""
     private var shownAt = 0L
 
+    /** What the shown instruction is about (the next maneuver, arriving, off the route…). */
+    private var shownStep: Any? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -216,7 +219,17 @@ class NavigationService : Service() {
             else -> T.nav.navigating
         }
         val now = System.currentTimeMillis()
-        if (title == shownTitle && now - shownAt < 3000) return
+        val step: Any? = when {
+            s.rerouting -> "rerouting"
+            p == null -> null
+            p.arrived -> "arrived"
+            p.offRoute -> "off"
+            else -> m?.index
+        }
+        // A new instruction pops up on the car while another app is on its screen.
+        val alert = step != shownStep
+        if (!alert && title == shownTitle && now - shownAt < 3000) return
+        shownStep = step
         shownTitle = title
         shownAt = now
         val text = when {
@@ -228,7 +241,7 @@ class NavigationService : Service() {
                 p.remainingS?.let { T.nav.arrivalInLine(Fmt.timeOfDay(now + it * 1000)) },
             ).joinToString(" · ")
         }
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(title, text))
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(title, text, alert))
     }
 
     /**
@@ -296,7 +309,12 @@ class NavigationService : Service() {
         )
     }
 
-    private fun notification(title: String, text: String): Notification {
+    /**
+     * [alert]: a new instruction, shown on the car as a heads-up (Android Auto's turn-by-turn
+     * notifications, quality guideline NF-3); distance updates only change the card in its rail.
+     * The phone's channel is quiet either way.
+     */
+    private fun notification(title: String, text: String, alert: Boolean = false): Notification {
         val open = openApp()
         val stop = stopNavigation()
         // On Android Auto too: the next turn as a card while another app is on the car screen (shown
@@ -319,7 +337,7 @@ class NavigationService : Service() {
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(!alert)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setContentIntent(open)
             .addAction(0, T.nav.stopNavigation, stop)
