@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The benchmark build only: tells it apart from the Play app on the same phone, in the
+     launcher, the share list and Android Auto. -->
+<resources>
+    <string name="app_name">MapAround bench</string>
+    <color name="ic_launcher_background">#5E35B1</color>
+</resources>
