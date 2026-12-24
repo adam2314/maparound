@@ -1,18 +1,22 @@
 <en-US>
-MapAround 1.2.1
-• Route B: another way there, shown with the planned route.
-• Jeep: a route profile that prefers dirt roads.
-• Turns: the route's turns as a list, in the car too.
-• Fuel, water, food… near you or along the route.
-• Lanes, exit signs and offline search of the whole region with addresses, with the next update of MapAround's maps.
-• Android Auto fixes; a location opened from WhatsApp shows its pin.
+MapAround 1.2.2
+• Places shared from Google Maps show on the map, also with a menu open.
+• House numbers on the buildings ahead while navigating.
+• Israel's cell sites, a data layer.
+• Import a finer elevation model for contours, shading and 3D.
+• Map names in Hebrew.
+• Android Auto: the Turns list stays open, each new turn pops up.
+• Offline search no longer closes the app; less memory in the background.
+• OSM France's maps are gone: its servers blocked the app.
 </en-US>
 <iw-IL>
-MapAround 1.2.1
-• מסלול חלופי: דרך נוספת, לצד המסלול המתוכנן.
-• ג׳יפ: פרופיל מסלול שמעדיף דרכי עפר.
-• פניות: פניות המסלול כרשימה, גם ברכב.
-• דלק, מים, אוכל… בסביבה או לאורך המסלול.
-• נתיבים, שלטי יציאה וחיפוש אופליין בכל האזור כולל כתובות, עם העדכון הבא של המפות של MapAround.
-• תיקונים ב־Android Auto; מיקום שנפתח מוואטסאפ מציג את הנעץ שלו.
+MapAround 1.2.2
+• מקומות ששותפו מגוגל מפות מוצגים במפה, גם כשתפריט פתוח.
+• מספרי הבתים על הבניינים שלפנינו בזמן ניווט.
+• אנטנות סלולריות בישראל, שכבת נתונים.
+• ייבוא מודל גובה מדויק יותר לקווי גובה, הצללה ותלת־ממד.
+• שמות המפות בעברית.
+• Android Auto: רשימת הפניות נשארת פתוחה, וכל פנייה חדשה קופצת.
+• חיפוש אופליין כבר לא סוגר את האפליקציה; פחות זיכרון ברקע.
+• המפות של OSM צרפת הוסרו: השרתים שלהם חסמו את האפליקציה.
 </iw-IL>

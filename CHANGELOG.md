@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 1.2.2 (version code 21)
 
 - **Map names in Hebrew.** In Hebrew the offline maps, their folders, the download notice, the
   Update card, the "No offline map here" region and MapAround's maps on the map are named in
@@ -62,6 +62,46 @@
   sleeping apps (Settings → Battery → Background usage limits).
 - **A data view's link opens what was tapped in it again** (the web app's address, `sel=`: a
   forecast, a country, a cell site): since 2026-12-11 it opened the layers without the card.
+- **Android Auto's test drive** (its quality guideline NF-7, which Google's review rejected
+  MapAround for on 2026-12-23): when Android Auto turns on auto drive (`adb shell dumpsys activity service
+  app.maparound/.car.MapAroundCarService AUTO_DRIVE`), navigation started afterwards drives
+  itself along the route at the route's pace, a position a second instead of the GPS's: the car's
+  map, the maneuver card, the voice and the arrival time follow it. It works without location
+  access too, starting from where the map last was. The car says "test drive" in its status line.
+  It ends with the car session, and navigation it drove stops then.
+- **Android Auto, checked against all of Google's quality guidelines for navigation apps:**
+  - **Fixed: the car's Turns list could close MapAround** a few turns after it was opened. It
+    dropped each turn passed, and Android Auto counts a list with other rows as a new screen and
+    closes the app at the sixth (AC-1). The list now keeps the turns it opened with, each turn
+    behind us marked "passed", and only the distances change. It closes when the route changes.
+  - **The car shows "Finding the route…"** while a route is calculated, and "No route found" with
+    the reason when there's none. Before, the map stayed as it was.
+  - **Sent to the phone only when it's safe** (VI-1): "When it's safe, allow location for
+    MapAround on your phone", and download maps "on the phone when parked".
+  - **Each new instruction pops up on the car** while another app is on its screen (NF-3); the
+    card in the car's rail keeps the distance. Before, only the first one did.
+  - **"Navigate to" requests are declared on the phone's activity too**, where Android Auto looks
+    for a navigation app's support for them (NF-6); the car's session handles them as before.
+  - The car's search, position and zoom buttons are tinted by the car (VD-1).
+- **Fixed: a place shared from another app (Google Maps) could open MapAround and show
+  nothing.** Three ways it went missing:
+  - Text sent as styled text, or only in the share's clip, wasn't read.
+  - A link with a picture beside it (a place's preview) was taken for a file to import.
+  - Every message about something shared vanished at once, so a link that couldn't be opened
+    looked ignored.
+  Now the pin shows, or a message says why not.
+- **Something shared while MapAround has a screen open over the map** shows on the map: Settings,
+  Layers, search, the 3D view, a card or a dialog closes for it (Settings stayed over the whole
+  screen on a phone, with the map moved under it, out of sight). "Opening the shared link…" goes
+  once it's open.
+- **Links that only name a place** are opened too: places shared from Google Maps that lead to
+  their name and address without a position (`…/maps?q=Café X, Herzl 5, Tel Aviv&ftid=…`), Google
+  Maps place pages without one, and geo: addresses (`geo:0,0?q=…`, as calendars and contacts
+  send). MapAround looks the name up with its search (online), its address alone if the whole
+  isn't found; where OpenStreetMap lacks the house number it can find a namesake (Herzl 1 in
+  Zikhron Ya'akov for Herzl 1, Haifa).
+- **The watch app targets Android 15** (API 35), which Google Play requires of Wear OS updates
+  since 2026-08-31; the phone app already targets Android 16.
 
 ## 1.2.1 (version code 20)
 

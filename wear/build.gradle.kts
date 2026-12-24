@@ -23,10 +23,11 @@ android {
         applicationId = "app.maparound"
         // Wear OS 3 and later.
         minSdk = 30
-        targetSdk = 34
+        // Google Play requires Wear OS updates to target Android 15 (API 35) or higher since 2026-08-31.
+        targetSdk = 35
         // Its own numbers, beside the phone app's in the same Play listing (phone 10 → watch 100010).
-        versionCode = 100020
-        versionName = "1.2.1"
+        versionCode = 100021
+        versionName = "1.2.2"
     }
 
     signingConfigs {
